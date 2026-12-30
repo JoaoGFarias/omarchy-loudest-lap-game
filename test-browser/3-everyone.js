@@ -6,7 +6,7 @@ async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); for (let i
   key('o', 'KeyO'); out.options = await until(() => T.state === 'options'); out.optionsFocus = document.activeElement.closest('#options') !== null; out.behindIsShut = $('title').inert;
   const rows = [...document.querySelectorAll('#settings .row')]; rows.find(r => r.querySelectorAll('button').length === 3).children[2].click(); out.calm = T.calm(); rows.at(-1).children[1].click(); out.log = $('log').value.includes('screen') && !/file:|\/home\//.test($('log').value);
   if (cut().length) errs.push(`options cut off: ${cut()}`); key('Escape'); await until(() => T.state === 'title'); if (cut().length) errs.push(`title cut off: ${cut()}`);
-  $('begin').click(); out.started = await until(() => T.state === 'playing'); await until(() => { T.tick(20); return !T.busy && T.mine(); }); await wait(700);
-  out.told = $('live').textContent.length > 3; out.board = $('mirror').children.length > 0; const first = $('mirror').querySelector('[tabindex="0"]'); first?.focus(); key('ArrowRight'); T.tick(2); await wait(150); out.focusFollows = document.activeElement.parentElement === $('mirror');
-  key('i', 'KeyI'); T.tick(2); await wait(250); out.info = $('alert').textContent.length > 10; key('Escape'); await until(() => T.state === 'paused'); await wait(100); out.pauseFocus = document.activeElement.closest('#paused') !== null; if (cut().length) errs.push(`pause cut off: ${cut()}`);
+  $('begin').click(); out.started = await until(() => T.state === 'playing'); for (let i = 0; i < 90 && !T.heard; i++) await wait(1000); await wait(900);
+  out.told = $('live').textContent.length > 3; $('b-guitar').focus(); const was = T.tone; $('b-guitar').click(); out.button = T.tone !== was;
+  key('i', 'KeyI'); await wait(250); out.info = $('alert').textContent.length > 10; key('Escape'); await until(() => T.state === 'paused'); await wait(100); out.pauseFocus = document.activeElement.closest('#paused') !== null; if (cut().length) errs.push(`pause cut off: ${cut()}`);
   return JSON.stringify({ ok: !errs.length && Object.values(out).every(Boolean), out, lang: document.documentElement.lang, errs }); }

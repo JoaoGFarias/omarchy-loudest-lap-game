@@ -51,7 +51,7 @@ export function biquad(kind, rate, freq, q = 0.707, db = 0) {
 
 // A loudspeaker box as its answer to one click. bands: filters in a row. echoes: [ms, share], the paths that reach the
 // microphone late and carve the notches a real box has.
-export function* cabinet(rate, { bands, echoes = [], seconds = 0.045 }) {
+export function* cabinet(rate, { bands, echoes = [], seconds = 0.0213 }) {
   const n = Math.round(rate * seconds), out = new Float32Array(n), row = bands.map(b => biquad(b[0], rate, b[1], b[2], b[3]));
   for (let i = 0; i < n; i++) { let x = i === 0 ? 1 : 0; for (const [ms, share] of echoes) if (i === Math.round(ms * rate / 1000)) x += share; for (const f of row) x = f(x); out[i] = x * Math.min(1, (n - 1 - i) / (n * 0.3)); }
   yield;
@@ -63,8 +63,8 @@ export function* cabinet(rate, { bands, echoes = [], seconds = 0.045 }) {
 export function answer(data, rate, f) { let re = 0, im = 0; const w = TAU_ * f / rate; for (let i = 0; i < data.length; i++) { re += data[i] * Math.cos(w * i); im += data[i] * Math.sin(w * i); } return Math.hypot(re, im); }
 
 export const CABS = {
-  crunch: { bands: [['high', 85, 0.8], ['peak', 130, 1.1, 3], ['peak', 480, 0.9, -3], ['peak', 2300, 0.9, 5], ['low', 5200, 0.8], ['low', 5600, 0.7]], echoes: [[0.42, 0.22], [1.3, -0.12], [2.9, 0.08]] },
-  wall: { bands: [['high', 75, 0.9], ['peak', 115, 1.2, 5], ['peak', 430, 0.8, -6], ['peak', 1600, 1.2, 2], ['peak', 3100, 1.3, 5], ['low', 4700, 0.9], ['low', 5000, 0.7]], echoes: [[0.31, 0.3], [0.9, -0.15], [2.2, 0.1], [4.1, -0.05]] },
+  crunch: { bands: [['high', 85, 0.8], ['peak', 130, 1.1, 3], ['peak', 480, 0.9, -3], ['peak', 2700, 0.8, 8], ['low', 5400, 0.9], ['low', 7000, 0.7]], echoes: [[0.42, 0.22], [1.3, -0.12], [2.9, 0.08]] },
+  wall: { bands: [['high', 75, 0.9], ['peak', 115, 1.2, 5], ['peak', 430, 0.8, -6], ['peak', 1600, 1.2, 2], ['peak', 3000, 1.3, 3.5], ['low', 4700, 0.9], ['low', 5000, 0.7]], echoes: [[0.31, 0.3], [0.9, -0.15], [2.2, 0.1], [4.1, -0.05]] },
   bass: { bands: [['high', 45, 0.8], ['peak', 90, 1, 3], ['peak', 700, 0.8, 2], ['low', 3600, 0.7], ['low', 4200, 0.7]], echoes: [[0.6, 0.15]] },
 };
 
@@ -119,8 +119,8 @@ export function* room(rate, side) {
 // Everything the band needs, as [name, maker]. Strings are made every second semitone; in between they are played a little faster.
 export function larder(rate) {
   const all = [];
-  for (let v = 0; v < 2; v++) for (let note = 40; note <= 68; note += 2) all.push([`ring${note}.${v}`, () => string(rate, { note, seconds: note < 56 ? 2.2 : 1.8, pick: 0.11 + v * 0.035, seed: v + 1 })]);
-  for (let v = 0; v < 2; v++) for (let note = 40; note <= 64; note += 2) all.push([`mute${note}.${v}`, () => string(rate, { note, seconds: 0.4, pick: 0.09 + v * 0.03, damp: 13, dampHigh: 0, lin: 0.024, click: 0.16, bright: 2600, seed: v + 5 })]);
+  for (let v = 0; v < 2; v++) for (let note = 40; note <= 68; note += 2) all.push([`ring${note}.${v}`, () => string(rate, { note, seconds: note < 56 ? 2.2 : 1.8, pick: 0.11 + v * 0.035, damp: 0.4, dampHigh: 4e-7, bright: 4200, seed: v + 1 })]);
+  for (let v = 0; v < 2; v++) for (let note = 40; note <= 64; note += 2) all.push([`mute${note}.${v}`, () => string(rate, { note, seconds: 0.4, pick: 0.09 + v * 0.03, damp: 11, dampHigh: 0, lin: 0.022, click: 0.16, bright: 3000, seed: v + 5 })]);
   for (let note = 62; note <= 90; note += 2) all.push([`lead${note}.0`, () => string(rate, { note, seconds: 1.8, pick: 0.17, pickup: 0.24, bright: 3000, damp: 0.5, dampHigh: 2.5e-7, seed: 3 })]);
   for (let note = 26; note <= 58; note += 2) all.push([`bass${note}.0`, () => string(rate, { note, seconds: 1.8, pick: 0.14, pickup: 0.2, bright: 2200, damp: 0.9, dampHigh: 2.2e-6, stiff: 9e-5, click: 0.09, seed: 4 })]);
   for (let v = 0; v < 2; v++) all.push([`dead.${v}`, () => string(rate, { note: 45 + v * 2, seconds: 0.09, damp: 55, dampHigh: 0, lin: 0.03, click: 0.7, seed: 9 + v })]);

@@ -122,8 +122,8 @@ function fillBar(show, song, seconds) {
   };
   const at = lines => lines[i % lines.length], solo = lead ? leader : null, stabs = solo === 'drums' ? part.stabs : part;
   if (!show.out.has('guitar')) line('guitar', 'rhythm', at(stabs.guitar));
-  if (!show.out.has('bass')) line('bass', 'bass', at(solo === 'bass' ? part.solos.bass : stabs.bass));
-  if (!show.out.has('keys')) line('keys', 'keys', at(solo === 'keys' ? part.solos.keys : stabs.keys));
+  if (!show.out.has('bass')) line('bass', solo === 'bass' ? 'solo' : 'bass', at(solo === 'bass' ? part.solos.bass : stabs.bass));
+  if (!show.out.has('keys')) line('keys', solo === 'keys' ? 'solo' : 'keys', at(solo === 'keys' ? part.solos.keys : stabs.keys));
   if (solo === 'guitar') line('guitar', 'solo', at(part.solos.guitar));
   // In verse and chorus whoever leads has the tune, each in its own range.
   if (!lead && leader && leader !== 'drums') line(leader, 'solo', at(part.tune), leader === 'bass' ? -24 : 0);

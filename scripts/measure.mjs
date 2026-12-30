@@ -1,8 +1,8 @@
-// What can be measured without ears: node scripts/measure.mjs [stems|listen|guitar|all]. Writes listen/ and pictures in listen/pictures/.
+// What can be measured without ears: node scripts/measure.mjs [stems listen guitar cost], or nothing for all. Writes listen/ and pictures in listen/pictures/.
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { render, wav, loudness } from './render.mjs';
-const what = process.argv[2] ?? 'all', dir = new URL('../listen/', import.meta.url).pathname, on = name => what === 'all' || what === name; fs.mkdirSync(`${dir}pictures`, { recursive: true });
+const what = process.argv.slice(2), dir = new URL('../listen/', import.meta.url).pathname, on = name => !what.length || what.includes(name); fs.mkdirSync(`${dir}pictures`, { recursive: true });
 const GUITARS = ['crunch', 'wall', 'saw'], SONG = ['exposure', 'depot'], jobs = [];
 if (on('stems')) for (const song of SONG) {
   for (const part of ['bass', 'drums', 'keys']) jobs.push({ name: `stem ${song} ${part}`, song, only: [part], order: ['drums', 'guitar', 'bass', 'keys'], bars: 16, bare: true });
@@ -13,12 +13,14 @@ if (on('stems')) for (const song of SONG) {
 const tour = { 20: [['askFront', 'keys']], 24: [['askFront', 'bass']], 28: [['askFront', 'drums']], 32: [['askFront', 'guitar'], ['askLastLap', true]] };
 if (on('listen')) for (const song of SONG) for (const guitar of GUITARS) jobs.push({ name: `listen ${song} ${guitar}`, song, guitar, bars: 40, ask: tour, repeat: 2 });
 if (on('guitar')) for (const guitar of GUITARS) for (const song of SONG) jobs.push({ name: `alone ${song} ${guitar}`, song, guitar, only: ['guitar'], bars: 24 });
+// What it costs: short pieces, many times, the quickest counts, since a busy computer only ever adds time.
+if (on('cost')) for (const guitar of GUITARS) for (const only of [null, ['guitar'], ['drums'], ['bass'], ['keys']]) if (only?.[0] === 'guitar' || !only || guitar === 'crunch') jobs.push({ name: `cost ${only ?? 'all'} ${guitar}`, song: 'exposure', guitar, only, skip: 16, bars: 4, repeat: 8 });
 const got = await render(jobs), rows = [];
 for (const [name, r] of Object.entries(got)) {
   if (r.error) { console.error(name, r.error); process.exitCode = 1; continue; }
-  const file = name.startsWith('stem') ? `${dir}pictures/${name.replaceAll(' ', '-')}.wav` : `${dir}${name.replace('listen ', '').replaceAll(' ', '-')}.wav`; fs.writeFileSync(file, wav(r.data));
+  const file = /^(stem|cost)/.test(name) ? `${dir}pictures/${name.replaceAll(' ', '-')}.wav` : `${dir}${name.replace('listen ', '').replaceAll(' ', '-')}.wav`; fs.writeFileSync(file, wav(r.data));
   let peak = 0, sum = 0, step = 0; for (let i = 0; i < r.data.length; i++) { const v = r.data[i]; peak = Math.max(peak, Math.abs(v)); sum += v * v; if (i > 1) step = Math.max(step, Math.abs(v - r.data[i - 2])); }
   const l = loudness(file); rows.push({ name, LUFS: l.lufs, 'true peak dB': l.truePeak, peak: +peak.toFixed(3), 'crest dB': +(20 * Math.log10(peak / Math.sqrt(sum / r.data.length))).toFixed(1), 'biggest step': +step.toFixed(3), 'processor %': +(r.cost * 100).toFixed(2) });
-  if (!name.startsWith('stem')) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-t', '26', '-i', file, '-lavfi', 'showspectrumpic=s=1400x600:legend=1:scale=log:fscale=log:start=40:stop=16000:drange=90', `${dir}pictures/${name.replaceAll(' ', '-')}.png`]);
+  if (!/^(stem|cost)/.test(name)) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-t', '26', '-i', file, '-lavfi', 'showspectrumpic=s=1400x600:legend=1:scale=log:fscale=log:start=40:stop=16000:drange=90', `${dir}pictures/${name.replaceAll(' ', '-')}.png`]);
 }
 console.table(rows);

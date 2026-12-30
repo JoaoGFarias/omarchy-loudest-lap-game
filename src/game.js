@@ -2,7 +2,7 @@
 const DARK = PALETTE.mode === 'dark', clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const TINT = { guitar: 'red', bass: 'blue', drums: 'yellow', keys: 'green' }, SONG_IDS = Object.keys(SONGS), AHEAD = 0.15, DECIDE = 0.1;
 const pots = kitchen(48000), stacks = {}, beat = {}, cards = {};
-let show_ = null, crew = null, nextAt = 0, bars = [], heard = null, loud = null, chosen = 0, seenTo = 0, tone = GUITARS.includes(saved.get('guitar', '')) ? saved.get('guitar', '') : 'crunch', lates = 0;
+let hall = null, quietAt = 0, show_ = null, crew = null, nextAt = 0, bars = [], heard = null, loud = null, chosen = 0, seenTo = 0, tone = GUITARS.includes(saved.get('guitar', '')) ? saved.get('guitar', '') : 'crunch', lates = 0;
 
 function build() {
   buildGlow(0.4, 0.7);
@@ -67,20 +67,24 @@ function update() {
 
 // The band is fed from here, once per picture: a bar is settled a tenth of a second before its line, and notes go out just before they sound.
 function feed() {
-  const on = state === 'playing' && !_muted, now = _audio?.currentTime ?? 0;
   if (pots.done < 1) { pots.step(state === 'playing' ? 9 : 5); put_('tuning', say('tuningUp', { n: Math.floor(pots.done * 100) })); if (state === 'playing') put_('song', say('tuningUp', { n: Math.floor(pots.done * 100) })); return; }
   put_('tuning', say('tuned'));
-  if (!_audio) return;
-  if (!crew) { if (state !== 'playing') return; crew = createBand(_audio, pots.pantry, { guitar: tone }); loud = null; log('info', 'band', { rate: _audio.sampleRate, delay: _audio.baseLatency }); }
+  if (!crew) {
+    if (state !== 'playing') return;
+    // The music has an audio context of its own: it may answer a little later than the clicks of the menus, and in return it doesn't stutter on a busy computer.
+    try { hall = new AudioContext({ latencyHint: 'playback' }); } catch { put_('song', say('noSound')); return; }
+    crew = createBand(hall, pots.pantry, { guitar: tone }); loud = null; log('info', 'band', { rate: hall.sampleRate, delay: hall.baseLatency });
+  }
+  const on = state === 'playing' && !_muted, now = hall.currentTime;
   if (on !== loud) { loud = on; crew.volume.gain.cancelScheduledValues(now); crew.volume.gain.setTargetAtTime(on ? 1 : 0, now, 0.03); }
-  if (state !== 'playing') { if (nextAt) { crew.stop(); nextAt = 0; bars = []; } return; }
-  if (_audio.state !== 'running') return;
+  if (state !== 'playing') { if (nextAt) { crew.stop(); nextAt = 0; bars = []; quietAt = now + 0.25; } if (quietAt && now > quietAt) { quietAt = 0; hall.suspend(); } return; }   // a paused band costs nothing
+  if (hall.state !== 'running') { hall.resume(); return; }
   if (nextAt < now - 0.2) nextAt = now + 0.15;                      // the start, or after a long stall
   while (nextAt < now + DECIDE) { const bar = nextBar(show_); crew.play(bar, nextAt); bars.push({ bar, t: nextAt }); nextAt += bar.seconds; }
   const late = crew.pump(now + AHEAD); if (late) { lates += late; log('warn', 'late notes', late); }
   while (bars.length > 1 && bars[1].t <= now) bars.shift();
   if (bars[0] && bars[0].t <= now) {
-    if (heard !== bars[0].bar) { heard = bars[0].bar; paint(); }
+    if (heard !== bars[0].bar) { const was = heard; heard = bars[0].bar; paint(); if (['song', 'section', 'leader', 'up'].some(k => heard[k] !== was?.[k])) tell(standing()); }
     for (const e of heard.events) { const at = bars[0].t + e.takes[0].at; if (at > seenTo && at <= now && !show_.out.has(e.part)) beat[e.part] = Math.max(beat[e.part], e.takes[0].force); }
   }
   seenTo = now;

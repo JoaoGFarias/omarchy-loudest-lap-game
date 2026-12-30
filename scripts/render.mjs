@@ -5,7 +5,7 @@ import { spawn, execFileSync } from 'node:child_process';
 const root = new URL('../', import.meta.url), lock = `${process.env.HOME}/.cache/game-vibes-dev/browser.lock`, kind = { js: 'text/javascript', html: 'text/html' };
 
 if (fs.existsSync(`${process.env.HOME}/.cache/game-vibes-dev/QUIET`)) { console.error('Quiet time: try again later.'); process.exit(3); }
-export function render(jobs, { port = 8791 } = {}) {
+export function render(jobs, { port = 8791 + process.pid % 500 } = {}) {
   return new Promise((resolve, reject) => {
     const got = {}; let browser;
     const server = http.createServer((q, a) => {

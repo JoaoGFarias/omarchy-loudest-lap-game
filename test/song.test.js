@@ -33,7 +33,7 @@ test('every bar of both songs, with every leader, on every lap', () => {
       const bar = S.nextBar(show); seen.add(bar.section); assert.equal(bar.leader, leader); assert.equal(bar.up, up ? 2 : 0); assert.equal(bar.of, 8); assert.equal(bar.seconds, 240 / SONGS[id].bpm);
       for (const e of bar.events) for (const t of e.takes) { assert.ok(t.at >= 0 && t.at < bar.seconds, `${id} ${bar.section} ${bar.at}`); assert.ok(t.force > 0.3 && t.force <= 1.14); }
       assert.deepEqual(bar.events.map(e => e.takes[0].at), bar.events.map(e => e.takes[0].at).toSorted((a, b) => a - b));
-      if (bar.section === 'lead') assert.equal(bar.events.some(e => e.voice === 'solo'), leader === 'guitar');
+      if (bar.section === 'lead') assert.deepEqual([...new Set(bar.events.filter(e => e.voice === 'solo').map(e => e.part))], leader === 'drums' ? [] : [leader]);
       else if (leader === 'drums') assert.ok(!bar.events.some(e => e.voice === 'solo'));
     }
     assert.deepEqual([...seen], ['verse', 'chorus', 'lead']);
