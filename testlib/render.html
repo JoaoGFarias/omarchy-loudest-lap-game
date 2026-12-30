@@ -12,7 +12,9 @@ async function render({ song, guitar = 'crunch', only = null, order = S.PARTS, b
   const total = list.reduce((s, b) => s + b.seconds, 0) + 0.8; let best = Infinity, out;
   for (let r = 0; r < repeat; r++) {
     const ctx = new OfflineAudioContext(2, Math.ceil(total * 48000), 48000), band = createBand(ctx, k.pantry, { guitar, bare }); let t = 0.05;
-    for (const bar of list) { band.play(bar, t); t += bar.seconds; } band.pump(Infinity);
+    for (const bar of list) { band.play(bar, t); t += bar.seconds; } band.pump(0.25);
+    // Notes go out a quarter of a second ahead, as in the game. All at once would make every waiting note cost time from the start.
+    for (let at = 0.1; at < total - 0.1; at += 0.1) ctx.suspend(at).then(() => { band.pump(ctx.currentTime + 0.25); ctx.resume(); });
     const a = performance.now(); out = await ctx.startRendering(); best = Math.min(best, performance.now() - a);
   }
   return { out, cost: best / 1000 / total };
