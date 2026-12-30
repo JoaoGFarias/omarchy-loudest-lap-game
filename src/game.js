@@ -1,6 +1,6 @@
 // ---- The sound test: four amplifiers in race order, and the buttons. What is played is in song.js, how it sounds in band.js. ----
 const DARK = PALETTE.mode === 'dark', clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const TINT = { guitar: 'red', bass: 'blue', drums: 'yellow', keys: 'green' }, SONG_IDS = Object.keys(SONGS), AHEAD = 0.15, DECIDE = 0.1;
+const TINT = { guitar: 'red', bass: 'blue', drums: 'yellow', keys: 'green' }, SONG_IDS = Object.keys(SONGS), AHEAD = 0.25, DECIDE = 0.12;
 const pots = kitchen(48000), stacks = {}, beat = {}, cards = {};
 let hall = null, quietAt = 0, show_ = null, crew = null, nextAt = 0, bars = [], heard = null, loud = null, chosen = 0, seenTo = 0, tone = GUITARS.includes(saved.get('guitar', '')) ? saved.get('guitar', '') : 'crunch', lates = 0;
 
@@ -25,7 +25,7 @@ function build() {
   $('b-song').onclick = otherSong; $('b-guitar').onclick = otherGuitar; $('b-section').onclick = nextSection; $('b-last').onclick = lastLap; fill($('b-section'), 'nextPart'); fill($('b-last'), 'lastLap'); $('band').setAttribute('aria-label', say('title'));
 }
 const placeX = i => (i - 1.5) * 3.8;
-function resized() { fitCamera(15.6, 7.5, { tilt: 0.42, target: [0, 0.6, 1.4], margin: 0.96 }); fitPixels(); }
+function resized() { const narrow = innerWidth < 701; fitCamera(15.6, 7.5, { tilt: 0.42, target: [0, narrow ? -4 : 0.6, 1.4], margin: 0.96 }); fitPixels(); }
 function reset() { score = 0; show_ = openShow(SONGS, SONG_IDS[0], { seed: FIXED_SEED ? 1 : Date.now() }); heard = null; nextAt = 0; bars = []; chosen = 0; paint(); }
 function herald(text, seconds = 1.6) { $('herald').textContent = text; $('herald').className = 'show'; clearTimeout(herald.timer); herald.timer = setTimeout(() => { $('herald').className = ''; }, seconds * 1000); }
 
@@ -66,8 +66,8 @@ function update() {
 }
 
 // The band is fed from here, once per picture: a bar is settled a tenth of a second before its line, and notes go out just before they sound.
-function feed() {
-  if (pots.done < 1) { pots.step(state === 'playing' ? 9 : 5); put_('tuning', say('tuningUp', { n: Math.floor(pots.done * 100) })); if (state === 'playing') put_('song', say('tuningUp', { n: Math.floor(pots.done * 100) })); return; }
+function feed(dt) {
+  if (pots.done < 1) { pots.step(Math.max(5, dt * 300)); put_('tuning', say('tuningUp', { n: Math.floor(pots.done * 100) })); if (state === 'playing') put_('song', say('tuningUp', { n: Math.floor(pots.done * 100) })); return; }
   put_('tuning', say('tuned'));
   if (!crew) {
     if (state !== 'playing') return;
@@ -91,7 +91,7 @@ function feed() {
 }
 function draw(dt) {
   document.body.classList.toggle('playing', state === 'playing');
-  feed();
+  feed(dt);
   const order = heard?.order ?? show_.order, still = calm();
   order.forEach((part, i) => {
     const s = stacks[part], quiet = show_.out.has(part), near = (a, b, k = 9) => still ? b : THREE.MathUtils.damp(a, b, k, dt), p = s.g.position;

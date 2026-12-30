@@ -22,7 +22,7 @@ export function kitchen(rate = 48000) {
 }
 
 // Loudness of each instrument before the mix, set by measuring: see scripts/measure.mjs.
-const LEVEL = { crunch: 0.33, wall: 0.107, saw: 0.26, soloCrunch: 0.19, soloWall: 0.117, soloSaw: 0.15, bass: 0.64, keys: 0.24, drums: 0.8 };
+const LEVEL = { crunch: 0.147, wall: 0.107, saw: 0.184, soloCrunch: 0.137, soloWall: 0.126, soloSaw: 0.112, bass: 0.7, keys: 0.32, drums: 0.8 };
 const KIT = { kick: [1, 0], snare: [0.8, 0.05], hat: [0.3, -0.35], open: [0.32, -0.35], ride: [0.3, 0.4], crash: [0.42, 0.3], high: [0.75, -0.25], mid: [0.75, 0.1], floor: [0.85, 0.35], stick: [0.5, 0] };
 
 export function createBand(ctx, pantry, { guitar = 'crunch', out = ctx.destination, bare = false } = {}) {
@@ -30,7 +30,7 @@ export function createBand(ctx, pantry, { guitar = 'crunch', out = ctx.destinati
   const chain = (...nodes) => { nodes.reduce((a, b) => (a.connect(b), b)); return nodes[0]; };
   const eq = (type, frequency, Q = 0.707, gain = 0) => node('BiquadFilter', { type, frequency, Q, gain }), amp = gain => node('Gain', { gain });
   let hands = [];                                                     // what is being held down, as [gain, when it ends]
-  const curves = {}, shaper = (drive, lean = 0) => node('WaveShaper', { curve: curves[`${drive} ${lean}`] ??= curve(drive, lean), oversample: '4x' });
+  const curves = {}, shaper = (drive, lean = 0, oversample = '4x') => node('WaveShaper', { curve: curves[`${drive} ${lean}`] ??= curve(drive, lean), oversample });
   const box = name => { const c = ctx.createConvolver(); c.normalize = false; c.buffer = pantry.get(`cab ${name}`); return c; };
   const pan = v => node('StereoPanner', { pan: v });
 
@@ -45,12 +45,12 @@ export function createBand(ctx, pantry, { guitar = 'crunch', out = ctx.destinati
   const rigs = {
     // Strings into a warm amplifier turned up halfway: the strokes stay clear, chords ring.
     crunch: into => {
-      const amp_ = (level, to, drive = 13) => chain(amp(0.6), eq('highpass', 110), eq('peaking', 900, 0.7, 5), shaper(drive, 0.35), eq('highpass', 70), eq('lowpass', 8500), amp(0.8), shaper(3), box('crunch'), amp(level), to);
+      const amp_ = (level, to, drive = 13) => chain(amp(0.6), eq('highpass', 110), eq('peaking', 900, 0.7, 5), shaper(drive, 0.35), eq('highpass', 70), eq('lowpass', 8500), amp(0.8), shaper(3, 0, '2x'), box('crunch'), amp(level), to);
       return { left: amp_(LEVEL.crunch, chain(pan(-0.95), into)), right: amp_(LEVEL.crunch, chain(pan(0.95), into)), solo: amp_(LEVEL.soloCrunch, soloBus, 18) };
     },
     // Strings into two stages of heavy gain with the low end cut before and put back after, and the middle scooped out.
     wall: into => {
-      const amp_ = (level, to, drive = 32) => chain(amp(0.75), eq('highpass', 160, 0.8), eq('peaking', 1100, 0.6, 6), shaper(drive, 0.2), eq('highpass', 120), eq('lowpass', 5200), amp(0.8), shaper(6), eq('peaking', 650, 0.7, -5), box('wall'), amp(level), to);
+      const amp_ = (level, to, drive = 32) => chain(amp(0.75), eq('highpass', 160, 0.8), eq('peaking', 1100, 0.6, 6), shaper(drive, 0.2), eq('highpass', 120), eq('lowpass', 5200), amp(0.8), shaper(6, 0, '2x'), eq('peaking', 650, 0.7, -5), box('wall'), amp(level), to);
       return { left: amp_(LEVEL.wall, chain(pan(-1), into)), right: amp_(LEVEL.wall, chain(pan(1), into)), solo: amp_(LEVEL.soloWall, soloBus, 34) };
     },
     // No strings at all: saw-tooth oscillators with a closing filter into the same kind of amplifier. The sound of an old console.
@@ -106,7 +106,7 @@ export function createBand(ctx, pantry, { guitar = 'crunch', out = ctx.destinati
 
   // ---- Bass: the low end clean, the top end dirty.
   const bassIn = amp(0.8), bassSum = amp(LEVEL.bass);
-  chain(bassIn, eq('lowpass', 260), shaper(1.6), bassSum); chain(bassIn, eq('highpass', 420), amp(1.2), shaper(6, 0.3), box('bass'), amp(0.4), bassSum); bassSum.connect(part.bass.input);
+  chain(bassIn, eq('lowpass', 260), shaper(1.6, 0, 'none'), bassSum); chain(bassIn, eq('highpass', 420), amp(1.2), shaper(6, 0.3, '2x'), box('bass'), amp(0.4), bassSum); bassSum.connect(part.bass.input);
   function pluckBass(n, t, force) {
     const wob = vibrato(n, t, n.long, 18, 5), hand = amp(1); hand.gain.setValueAtTime(1, Math.max(t, t + n.long - 0.02)); hand.gain.setTargetAtTime(0, t + n.long - 0.02, 0.01); hand.connect(bassIn); hands.push([hand, t + n.long]);
     for (const note of n.notes) { const near = Math.min(58, Math.max(26, note - note % 2)), src = ctx.createBufferSource(); src.buffer = pantry.get(`bass${near}.0`); movePitch(src.detune, (note - near) * 100, n, t, n.long, wob); chain(src, amp(force * 0.8), hand); src.start(t); src.stop(t + n.long + 0.08); }
@@ -114,12 +114,12 @@ export function createBand(ctx, pantry, { guitar = 'crunch', out = ctx.destinati
 
   // ---- Keys: an organ of sine waves through a turning loudspeaker, a little overdriven.
   const pipes = (...draw) => { const re = new Float32Array(17), im = new Float32Array(17); [1, 2, 3, 4, 6, 8, 10, 12, 16].forEach((h, i) => { im[h] = (draw[i] ?? 0) / 8; }); return ctx.createPeriodicWave(re, im, { disableNormalization: true }); };
-  const comp = pipes(6, 8, 6, 4, 2, 2), tune = pipes(7, 8, 8, 6, 3, 5, 1, 1, 4), keysIn = amp(0.3), keysOut = amp(LEVEL.keys), hot = shaper(2.6, 0.2);
+  const comp = pipes(6, 8, 6, 4, 2, 2), tune = pipes(7, 8, 8, 6, 3, 5, 1, 1, 4), keysIn = amp(0.3), keysOut = amp(LEVEL.keys), hot = shaper(2.6, 0.2, '2x');
   { const hp = eq('highpass', 90), lp = eq('lowpass', 5200); chain(keysIn, hp, hot, lp);
     for (const side of [-1, 1]) { const d = node('Delay', { delayTime: 0.003, maxDelayTime: 0.02 }), g = amp(0.85), swing = amp(0.00028 * side), beat_ = amp(0.16 * side); const o = node('Oscillator', { frequency: 6.3 }); chain(o, swing); swing.connect(d.delayTime); chain(o, beat_); beat_.connect(g.gain); o.start(); chain(lp, d, g, pan(side * 0.6), keysOut); } }
   keysOut.connect(part.keys.input);
   function press(n, t, force, solo) {
-    const wide = Math.sqrt(3 / (n.notes.length + 1)), hand = amp(0); hand.gain.setValueAtTime(0, t); hand.gain.linearRampToValueAtTime(force * (solo ? 0.75 : 0.42) * wide, t + 0.005); hand.gain.setValueAtTime(force * (solo ? 0.75 : 0.42) * wide, Math.max(t + 0.006, t + n.long - 0.02)); hand.gain.setTargetAtTime(0, Math.max(t + 0.006, t + n.long - 0.02), 0.009); hand.connect(keysIn); hands.push([hand, t + n.long]);
+    const wide = Math.sqrt(3 / (n.notes.length + 1)), hand = amp(0); hand.gain.setValueAtTime(0, t); hand.gain.linearRampToValueAtTime(force * (solo ? 0.58 : 0.42) * wide, t + 0.005); hand.gain.setValueAtTime(force * (solo ? 0.58 : 0.42) * wide, Math.max(t + 0.006, t + n.long - 0.02)); hand.gain.setTargetAtTime(0, Math.max(t + 0.006, t + n.long - 0.02), 0.009); hand.connect(keysIn); hands.push([hand, t + n.long]);
     const wob = vibrato(n, t, n.long, 8, 6.3);
     for (const note of n.notes) { const o = ctx.createOscillator(); o.setPeriodicWave(solo ? tune : comp); o.frequency.value = pitch(note) / 2; if (n.bend || n.slide || n.fall) movePitch(o.detune, 0, { ...n, kind: '' }, t, n.long, null); wob?.connect(o.detune); o.connect(hand); o.start(t); o.stop(t + n.long + 0.08); }
   }

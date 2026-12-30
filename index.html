@@ -54,6 +54,7 @@
   <p data-say="goal"></p>
   <p class="dim" id="tuning"></p>
   <button id="begin" class="plain" data-say="begin"></button>
+  <p class="dim" data-say="allKeys"></p>
   <p class="dim"><button id="to-options" class="plain" data-say="optionsKey"></button></p>
 </div></div>
 
@@ -219,32 +220,32 @@ function toward(spots, at, way) {
 }
 // Every word the game shows, by language. Texts name keys as {T}; numbers go in as {n}.
 const WORDS = {
-  en: { title: 'Loudest Lap', goal: 'A sound test. Whoever leads the race leads the song.', tuningUp: 'Tuning up: {n}%', tuned: 'In tune.', guitar: 'Guitar', bass: 'Bass', drums: 'Drums', keys: 'Keys',
+  en: { title: 'Loudest Lap', allKeys: 'All keys {?}', goal: 'A sound test. Whoever leads the race leads the song.', tuningUp: 'Tuning up: {n}%', tuned: 'In tune.', guitar: 'Guitar', bass: 'Bass', drums: 'Drums', keys: 'Keys',
     place: 'Place {n}', leads: 'Leads the song', quiet: 'Silent', soon: 'At the next bar', toFront: 'To the front', ahead: 'Ahead', behind: 'Behind', hush: 'Silence', revive: 'Bring back',
     song: 'Song: {name}', sound: 'Guitar sound: {name}', crunch: 'Crunch', wall: 'Wall', saw: 'Saw', nextPart: 'Next section', lastLap: 'Last lap, one tone up', verse: 'Verse', chorus: 'Chorus', lead: 'Lead', bar: '{part}, bar {n} of {of}',
     tip: 'Changes come in on the next bar line. Silence comes at once.', keysMove: 'Arrows', kFront: 'Guitar, bass, drums or keys to the front', kHush: 'Silence one of them, or bring it back', kMove: 'Choose a player, and move it ahead or behind', kSong: 'The other song', kGuitar: 'The next guitar sound', kSection: 'Jump to the next section', kLast: 'Last lap on or off',
     stands: '{song}. {where}. The order is {order}. Silent: {out}.', nobody: 'nobody', noSound: 'This browser gives no sound.' },
-  pt: { title: 'Loudest Lap', goal: 'Um teste de som. Quem lidera a corrida lidera a música.', tuningUp: 'Afinando: {n}%', tuned: 'Afinado.', guitar: 'Guitarra', bass: 'Baixo', drums: 'Bateria', keys: 'Teclado',
+  pt: { title: 'Loudest Lap', allKeys: 'Todas as teclas {?}', goal: 'Um teste de som. Quem lidera a corrida lidera a música.', tuningUp: 'Afinando: {n}%', tuned: 'Afinado.', guitar: 'Guitarra', bass: 'Baixo', drums: 'Bateria', keys: 'Teclado',
     place: 'Lugar {n}', leads: 'Lidera a música', quiet: 'Em silêncio', soon: 'No próximo compasso', toFront: 'Para a frente', ahead: 'Avançar', behind: 'Recuar', hush: 'Silenciar', revive: 'Trazer de volta',
     song: 'Música: {name}', sound: 'Som da guitarra: {name}', crunch: 'Quente', wall: 'Parede', saw: 'Serra', nextPart: 'Próxima parte', lastLap: 'Última volta, um tom acima', verse: 'Verso', chorus: 'Refrão', lead: 'Solo', bar: '{part}, compasso {n} de {of}',
     tip: 'As mudanças entram no próximo compasso. O silêncio vem na hora.', keysMove: 'Setas', kFront: 'Guitarra, baixo, bateria ou teclado para a frente', kHush: 'Silenciar um deles ou trazer de volta', kMove: 'Escolher um músico e avançar ou recuar', kSong: 'A outra música', kGuitar: 'O próximo som de guitarra', kSection: 'Ir para a próxima parte', kLast: 'Última volta: ligar ou desligar',
     stands: '{song}. {where}. A ordem é {order}. Em silêncio: {out}.', nobody: 'ninguém', noSound: 'Este navegador não oferece som.' },
-  es: { title: 'Loudest Lap', goal: 'Una prueba de sonido. Quien lidera la carrera lidera la canción.', tuningUp: 'Afinando: {n}%', tuned: 'Afinado.', guitar: 'Guitarra', bass: 'Bajo', drums: 'Batería', keys: 'Teclado',
+  es: { title: 'Loudest Lap', allKeys: 'Todas las teclas {?}', goal: 'Una prueba de sonido. Quien lidera la carrera lidera la canción.', tuningUp: 'Afinando: {n}%', tuned: 'Afinado.', guitar: 'Guitarra', bass: 'Bajo', drums: 'Batería', keys: 'Teclado',
     place: 'Puesto {n}', leads: 'Lidera la canción', quiet: 'En silencio', soon: 'En el próximo compás', toFront: 'Al frente', ahead: 'Adelantar', behind: 'Retrasar', hush: 'Silenciar', revive: 'Recuperar',
     song: 'Canción: {name}', sound: 'Sonido de guitarra: {name}', crunch: 'Cálido', wall: 'Muro', saw: 'Sierra', nextPart: 'Siguiente parte', lastLap: 'Última vuelta, un tono más alto', verse: 'Estrofa', chorus: 'Estribillo', lead: 'Solo', bar: '{part}, compás {n} de {of}',
     tip: 'Los cambios entran en el próximo compás. El silencio llega al momento.', keysMove: 'Flechas', kFront: 'Guitarra, bajo, batería o teclado al frente', kHush: 'Silenciar uno de ellos o recuperarlo', kMove: 'Elegir un músico y adelantarlo o retrasarlo', kSong: 'La otra canción', kGuitar: 'El siguiente sonido de guitarra', kSection: 'Saltar a la siguiente parte', kLast: 'Última vuelta: sí o no',
     stands: '{song}. {where}. El orden es {order}. En silencio: {out}.', nobody: 'nadie', noSound: 'Este navegador no ofrece sonido.' },
-  fr: { title: 'Loudest Lap', goal: 'Un test de son. Qui mène la course mène la chanson.', tuningUp: 'Accordage : {n} %', tuned: 'Accordé.', guitar: 'Guitare', bass: 'Basse', drums: 'Batterie', keys: 'Clavier',
+  fr: { title: 'Loudest Lap', allKeys: 'Toutes les touches {?}', goal: 'Un test de son. Qui mène la course mène la chanson.', tuningUp: 'Accordage : {n} %', tuned: 'Accordé.', guitar: 'Guitare', bass: 'Basse', drums: 'Batterie', keys: 'Clavier',
     place: 'Place {n}', leads: 'Mène la chanson', quiet: 'Silencieux', soon: 'À la prochaine mesure', toFront: 'En tête', ahead: 'Avancer', behind: 'Reculer', hush: 'Couper', revive: 'Faire revenir',
     song: 'Chanson : {name}', sound: 'Son de guitare : {name}', crunch: 'Chaud', wall: 'Mur', saw: 'Scie', nextPart: 'Partie suivante', lastLap: 'Dernier tour, un ton plus haut', verse: 'Couplet', chorus: 'Refrain', lead: 'Solo', bar: '{part}, mesure {n} sur {of}',
     tip: 'Les changements arrivent à la prochaine mesure. Le silence est immédiat.', keysMove: 'Flèches', kFront: 'Guitare, basse, batterie ou clavier en tête', kHush: 'Couper l’un d’eux ou le faire revenir', kMove: 'Choisir un musicien, l’avancer ou le reculer', kSong: 'L’autre chanson', kGuitar: 'Le son de guitare suivant', kSection: 'Passer à la partie suivante', kLast: 'Dernier tour : oui ou non',
     stands: '{song}. {where}. L’ordre est {order}. Silencieux : {out}.', nobody: 'personne', noSound: 'Ce navigateur ne donne pas de son.' },
-  de: { title: 'Loudest Lap', goal: 'Ein Klangtest. Wer das Rennen anführt, führt das Lied an.', tuningUp: 'Stimmen: {n} %', tuned: 'Gestimmt.', guitar: 'Gitarre', bass: 'Bass', drums: 'Schlagzeug', keys: 'Orgel',
+  de: { title: 'Loudest Lap', allKeys: 'Alle Tasten {?}', goal: 'Ein Klangtest. Wer das Rennen anführt, führt das Lied an.', tuningUp: 'Stimmen: {n} %', tuned: 'Gestimmt.', guitar: 'Gitarre', bass: 'Bass', drums: 'Schlagzeug', keys: 'Orgel',
     place: 'Platz {n}', leads: 'Führt das Lied an', quiet: 'Stumm', soon: 'Ab dem nächsten Takt', toFront: 'Nach vorn', ahead: 'Vor', behind: 'Zurück', hush: 'Stumm', revive: 'Zurückholen',
     song: 'Lied: {name}', sound: 'Gitarrenklang: {name}', crunch: 'Warm', wall: 'Wand', saw: 'Säge', nextPart: 'Nächster Teil', lastLap: 'Letzte Runde, ein Ton höher', verse: 'Strophe', chorus: 'Refrain', lead: 'Solo', bar: '{part}, Takt {n} von {of}',
     tip: 'Änderungen kommen mit dem nächsten Takt. Stumm wird es sofort.', keysMove: 'Pfeile', kFront: 'Gitarre, Bass, Schlagzeug oder Orgel nach vorn', kHush: 'Jemanden stumm schalten oder zurückholen', kMove: 'Jemanden wählen und vor- oder zurücksetzen', kSong: 'Das andere Lied', kGuitar: 'Der nächste Gitarrenklang', kSection: 'Zum nächsten Teil springen', kLast: 'Letzte Runde an oder aus',
     stands: '{song}. {where}. Die Reihenfolge ist {order}. Stumm: {out}.', nobody: 'niemand', noSound: 'Dieser Browser gibt keinen Ton aus.' },
-  zh: { title: 'Loudest Lap', goal: '声音测试。谁领跑，谁就领奏。', tuningUp: '正在调音：{n}%', tuned: '调音完成。', guitar: '吉他', bass: '贝斯', drums: '鼓', keys: '键盘',
+  zh: { title: 'Loudest Lap', allKeys: '全部按键 {?}', goal: '声音测试。谁领跑，谁就领奏。', tuningUp: '正在调音：{n}%', tuned: '调音完成。', guitar: '吉他', bass: '贝斯', drums: '鼓', keys: '键盘',
     place: '第 {n} 位', leads: '领奏', quiet: '静音', soon: '下一小节生效', toFront: '到最前', ahead: '前移', behind: '后移', hush: '静音', revive: '恢复',
     song: '歌曲：{name}', sound: '吉他音色：{name}', crunch: '温暖', wall: '音墙', saw: '锯齿', nextPart: '下一段', lastLap: '最后一圈，升高一个全音', verse: '主歌', chorus: '副歌', lead: '独奏', bar: '{part}，第 {n} 小节，共 {of} 小节',
     tip: '改动从下一小节开始生效，静音立即生效。', keysMove: '方向键', kFront: '让吉他、贝斯、鼓或键盘到最前', kHush: '让其中一个静音或恢复', kMove: '选择乐手，前移或后移', kSong: '换另一首歌', kGuitar: '下一种吉他音色', kSection: '跳到下一段', kLast: '开关最后一圈',
@@ -1048,7 +1049,7 @@ function kitchen(rate = 48000) {
 }
 
 // Loudness of each instrument before the mix, set by measuring: see scripts/measure.mjs.
-const LEVEL = { crunch: 0.33, wall: 0.107, saw: 0.26, soloCrunch: 0.19, soloWall: 0.117, soloSaw: 0.15, bass: 0.64, keys: 0.24, drums: 0.8 };
+const LEVEL = { crunch: 0.147, wall: 0.107, saw: 0.184, soloCrunch: 0.137, soloWall: 0.126, soloSaw: 0.112, bass: 0.7, keys: 0.32, drums: 0.8 };
 const KIT = { kick: [1, 0], snare: [0.8, 0.05], hat: [0.3, -0.35], open: [0.32, -0.35], ride: [0.3, 0.4], crash: [0.42, 0.3], high: [0.75, -0.25], mid: [0.75, 0.1], floor: [0.85, 0.35], stick: [0.5, 0] };
 
 function createBand(ctx, pantry, { guitar = 'crunch', out = ctx.destination, bare = false } = {}) {
@@ -1056,7 +1057,7 @@ function createBand(ctx, pantry, { guitar = 'crunch', out = ctx.destination, bar
   const chain = (...nodes) => { nodes.reduce((a, b) => (a.connect(b), b)); return nodes[0]; };
   const eq = (type, frequency, Q = 0.707, gain = 0) => node('BiquadFilter', { type, frequency, Q, gain }), amp = gain => node('Gain', { gain });
   let hands = [];                                                     // what is being held down, as [gain, when it ends]
-  const curves = {}, shaper = (drive, lean = 0) => node('WaveShaper', { curve: curves[`${drive} ${lean}`] ??= curve(drive, lean), oversample: '4x' });
+  const curves = {}, shaper = (drive, lean = 0, oversample = '4x') => node('WaveShaper', { curve: curves[`${drive} ${lean}`] ??= curve(drive, lean), oversample });
   const box = name => { const c = ctx.createConvolver(); c.normalize = false; c.buffer = pantry.get(`cab ${name}`); return c; };
   const pan = v => node('StereoPanner', { pan: v });
 
@@ -1071,12 +1072,12 @@ function createBand(ctx, pantry, { guitar = 'crunch', out = ctx.destination, bar
   const rigs = {
     // Strings into a warm amplifier turned up halfway: the strokes stay clear, chords ring.
     crunch: into => {
-      const amp_ = (level, to, drive = 13) => chain(amp(0.6), eq('highpass', 110), eq('peaking', 900, 0.7, 5), shaper(drive, 0.35), eq('highpass', 70), eq('lowpass', 8500), amp(0.8), shaper(3), box('crunch'), amp(level), to);
+      const amp_ = (level, to, drive = 13) => chain(amp(0.6), eq('highpass', 110), eq('peaking', 900, 0.7, 5), shaper(drive, 0.35), eq('highpass', 70), eq('lowpass', 8500), amp(0.8), shaper(3, 0, '2x'), box('crunch'), amp(level), to);
       return { left: amp_(LEVEL.crunch, chain(pan(-0.95), into)), right: amp_(LEVEL.crunch, chain(pan(0.95), into)), solo: amp_(LEVEL.soloCrunch, soloBus, 18) };
     },
     // Strings into two stages of heavy gain with the low end cut before and put back after, and the middle scooped out.
     wall: into => {
-      const amp_ = (level, to, drive = 32) => chain(amp(0.75), eq('highpass', 160, 0.8), eq('peaking', 1100, 0.6, 6), shaper(drive, 0.2), eq('highpass', 120), eq('lowpass', 5200), amp(0.8), shaper(6), eq('peaking', 650, 0.7, -5), box('wall'), amp(level), to);
+      const amp_ = (level, to, drive = 32) => chain(amp(0.75), eq('highpass', 160, 0.8), eq('peaking', 1100, 0.6, 6), shaper(drive, 0.2), eq('highpass', 120), eq('lowpass', 5200), amp(0.8), shaper(6, 0, '2x'), eq('peaking', 650, 0.7, -5), box('wall'), amp(level), to);
       return { left: amp_(LEVEL.wall, chain(pan(-1), into)), right: amp_(LEVEL.wall, chain(pan(1), into)), solo: amp_(LEVEL.soloWall, soloBus, 34) };
     },
     // No strings at all: saw-tooth oscillators with a closing filter into the same kind of amplifier. The sound of an old console.
@@ -1132,7 +1133,7 @@ function createBand(ctx, pantry, { guitar = 'crunch', out = ctx.destination, bar
 
   // ---- Bass: the low end clean, the top end dirty.
   const bassIn = amp(0.8), bassSum = amp(LEVEL.bass);
-  chain(bassIn, eq('lowpass', 260), shaper(1.6), bassSum); chain(bassIn, eq('highpass', 420), amp(1.2), shaper(6, 0.3), box('bass'), amp(0.4), bassSum); bassSum.connect(part.bass.input);
+  chain(bassIn, eq('lowpass', 260), shaper(1.6, 0, 'none'), bassSum); chain(bassIn, eq('highpass', 420), amp(1.2), shaper(6, 0.3, '2x'), box('bass'), amp(0.4), bassSum); bassSum.connect(part.bass.input);
   function pluckBass(n, t, force) {
     const wob = vibrato(n, t, n.long, 18, 5), hand = amp(1); hand.gain.setValueAtTime(1, Math.max(t, t + n.long - 0.02)); hand.gain.setTargetAtTime(0, t + n.long - 0.02, 0.01); hand.connect(bassIn); hands.push([hand, t + n.long]);
     for (const note of n.notes) { const near = Math.min(58, Math.max(26, note - note % 2)), src = ctx.createBufferSource(); src.buffer = pantry.get(`bass${near}.0`); movePitch(src.detune, (note - near) * 100, n, t, n.long, wob); chain(src, amp(force * 0.8), hand); src.start(t); src.stop(t + n.long + 0.08); }
@@ -1140,12 +1141,12 @@ function createBand(ctx, pantry, { guitar = 'crunch', out = ctx.destination, bar
 
   // ---- Keys: an organ of sine waves through a turning loudspeaker, a little overdriven.
   const pipes = (...draw) => { const re = new Float32Array(17), im = new Float32Array(17); [1, 2, 3, 4, 6, 8, 10, 12, 16].forEach((h, i) => { im[h] = (draw[i] ?? 0) / 8; }); return ctx.createPeriodicWave(re, im, { disableNormalization: true }); };
-  const comp = pipes(6, 8, 6, 4, 2, 2), tune = pipes(7, 8, 8, 6, 3, 5, 1, 1, 4), keysIn = amp(0.3), keysOut = amp(LEVEL.keys), hot = shaper(2.6, 0.2);
+  const comp = pipes(6, 8, 6, 4, 2, 2), tune = pipes(7, 8, 8, 6, 3, 5, 1, 1, 4), keysIn = amp(0.3), keysOut = amp(LEVEL.keys), hot = shaper(2.6, 0.2, '2x');
   { const hp = eq('highpass', 90), lp = eq('lowpass', 5200); chain(keysIn, hp, hot, lp);
     for (const side of [-1, 1]) { const d = node('Delay', { delayTime: 0.003, maxDelayTime: 0.02 }), g = amp(0.85), swing = amp(0.00028 * side), beat_ = amp(0.16 * side); const o = node('Oscillator', { frequency: 6.3 }); chain(o, swing); swing.connect(d.delayTime); chain(o, beat_); beat_.connect(g.gain); o.start(); chain(lp, d, g, pan(side * 0.6), keysOut); } }
   keysOut.connect(part.keys.input);
   function press(n, t, force, solo) {
-    const wide = Math.sqrt(3 / (n.notes.length + 1)), hand = amp(0); hand.gain.setValueAtTime(0, t); hand.gain.linearRampToValueAtTime(force * (solo ? 0.75 : 0.42) * wide, t + 0.005); hand.gain.setValueAtTime(force * (solo ? 0.75 : 0.42) * wide, Math.max(t + 0.006, t + n.long - 0.02)); hand.gain.setTargetAtTime(0, Math.max(t + 0.006, t + n.long - 0.02), 0.009); hand.connect(keysIn); hands.push([hand, t + n.long]);
+    const wide = Math.sqrt(3 / (n.notes.length + 1)), hand = amp(0); hand.gain.setValueAtTime(0, t); hand.gain.linearRampToValueAtTime(force * (solo ? 0.58 : 0.42) * wide, t + 0.005); hand.gain.setValueAtTime(force * (solo ? 0.58 : 0.42) * wide, Math.max(t + 0.006, t + n.long - 0.02)); hand.gain.setTargetAtTime(0, Math.max(t + 0.006, t + n.long - 0.02), 0.009); hand.connect(keysIn); hands.push([hand, t + n.long]);
     const wob = vibrato(n, t, n.long, 8, 6.3);
     for (const note of n.notes) { const o = ctx.createOscillator(); o.setPeriodicWave(solo ? tune : comp); o.frequency.value = pitch(note) / 2; if (n.bend || n.slide || n.fall) movePitch(o.detune, 0, { ...n, kind: '' }, t, n.long, null); wob?.connect(o.detune); o.connect(hand); o.start(t); o.stop(t + n.long + 0.08); }
   }
@@ -1240,7 +1241,7 @@ function fuse(group, keep = new Set()) {
 const scrap = group => { scene.remove(group); group.traverse(o => { if (o.userData.fused) o.geometry.dispose(); }); };
 // ---- The sound test: four amplifiers in race order, and the buttons. What is played is in song.js, how it sounds in band.js. ----
 const DARK = PALETTE.mode === 'dark', clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const TINT = { guitar: 'red', bass: 'blue', drums: 'yellow', keys: 'green' }, SONG_IDS = Object.keys(SONGS), AHEAD = 0.15, DECIDE = 0.1;
+const TINT = { guitar: 'red', bass: 'blue', drums: 'yellow', keys: 'green' }, SONG_IDS = Object.keys(SONGS), AHEAD = 0.25, DECIDE = 0.12;
 const pots = kitchen(48000), stacks = {}, beat = {}, cards = {};
 let hall = null, quietAt = 0, show_ = null, crew = null, nextAt = 0, bars = [], heard = null, loud = null, chosen = 0, seenTo = 0, tone = GUITARS.includes(saved.get('guitar', '')) ? saved.get('guitar', '') : 'crunch', lates = 0;
 
@@ -1265,7 +1266,7 @@ function build() {
   $('b-song').onclick = otherSong; $('b-guitar').onclick = otherGuitar; $('b-section').onclick = nextSection; $('b-last').onclick = lastLap; fill($('b-section'), 'nextPart'); fill($('b-last'), 'lastLap'); $('band').setAttribute('aria-label', say('title'));
 }
 const placeX = i => (i - 1.5) * 3.8;
-function resized() { fitCamera(15.6, 7.5, { tilt: 0.42, target: [0, 0.6, 1.4], margin: 0.96 }); fitPixels(); }
+function resized() { const narrow = innerWidth < 701; fitCamera(15.6, 7.5, { tilt: 0.42, target: [0, narrow ? -4 : 0.6, 1.4], margin: 0.96 }); fitPixels(); }
 function reset() { score = 0; show_ = openShow(SONGS, SONG_IDS[0], { seed: FIXED_SEED ? 1 : Date.now() }); heard = null; nextAt = 0; bars = []; chosen = 0; paint(); }
 function herald(text, seconds = 1.6) { $('herald').textContent = text; $('herald').className = 'show'; clearTimeout(herald.timer); herald.timer = setTimeout(() => { $('herald').className = ''; }, seconds * 1000); }
 
@@ -1306,8 +1307,8 @@ function update() {
 }
 
 // The band is fed from here, once per picture: a bar is settled a tenth of a second before its line, and notes go out just before they sound.
-function feed() {
-  if (pots.done < 1) { pots.step(state === 'playing' ? 9 : 5); put_('tuning', say('tuningUp', { n: Math.floor(pots.done * 100) })); if (state === 'playing') put_('song', say('tuningUp', { n: Math.floor(pots.done * 100) })); return; }
+function feed(dt) {
+  if (pots.done < 1) { pots.step(Math.max(5, dt * 300)); put_('tuning', say('tuningUp', { n: Math.floor(pots.done * 100) })); if (state === 'playing') put_('song', say('tuningUp', { n: Math.floor(pots.done * 100) })); return; }
   put_('tuning', say('tuned'));
   if (!crew) {
     if (state !== 'playing') return;
@@ -1331,7 +1332,7 @@ function feed() {
 }
 function draw(dt) {
   document.body.classList.toggle('playing', state === 'playing');
-  feed();
+  feed(dt);
   const order = heard?.order ?? show_.order, still = calm();
   order.forEach((part, i) => {
     const s = stacks[part], quiet = show_.out.has(part), near = (a, b, k = 9) => still ? b : THREE.MathUtils.damp(a, b, k, dt), p = s.g.position;

@@ -2,7 +2,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import { spawn, execFileSync } from 'node:child_process';
-const root = new URL('../', import.meta.url), lock = process.env.BROWSER_LOCK ?? `${process.env.HOME}/.cache/game-vibes-dev/browser.lock`, kind = { js: 'text/javascript', html: 'text/html' };
+const root = new URL('../', import.meta.url), lane = process.env.IN_LANE ? [] : [`${process.env.HOME}/.cache/game-vibes-dev/lane.sh`], kind = { js: 'text/javascript', html: 'text/html' };
 
 if (fs.existsSync(`${process.env.HOME}/.cache/game-vibes-dev/QUIET`)) { console.error('Quiet time: try again later.'); process.exit(3); }
 export function render(jobs, { port = 8791 + process.pid % 500 } = {}) {
@@ -21,8 +21,8 @@ export function render(jobs, { port = 8791 + process.pid % 500 } = {}) {
       }
       try { a.setHeader('content-type', kind[url.pathname.split('.').pop()] ?? 'text/plain'); a.end(fs.readFileSync(new URL(`.${url.pathname}`, root))); } catch { a.statusCode = 404; a.end(); }
     }).listen(port, '127.0.0.1', () => {
-      // The lock is held for as long as the browser runs: until `read` sees the end of our side.
-      browser = spawn('flock', [lock, 'nice', '-n', '10', 'bash', '-c', `[ -e ~/.cache/game-vibes-dev/QUIET ] && { echo "Quiet time began while waiting: try again later." >&2; exit 3; }; cd "$(mktemp -d)" && playwright-cli -s=loudest-lap-render open http://127.0.0.1:${port}/testlib/render.html >/dev/null; read -r _; playwright-cli -s=loudest-lap-render close >/dev/null`], { stdio: ['pipe', 'inherit', 'inherit'] });
+      // The lane is taken (unless whoever called us holds one: IN_LANE=1) for as long as the browser runs: until `read` sees the end of our side.
+      { const [run, ...rest] = [...lane, 'nice', '-n', '19', 'bash', '-c', `[ -e ~/.cache/game-vibes-dev/QUIET ] && { echo "Quiet time began while waiting: try again later." >&2; exit 3; }; cd "$(mktemp -d)" && playwright-cli -s=loudest-lap-render open http://127.0.0.1:${port}/testlib/render.html >/dev/null; read -r _; playwright-cli -s=loudest-lap-render close >/dev/null`]; browser = spawn(run, rest, { stdio: ['pipe', 'inherit', 'inherit'] }); }
       browser.on('error', reject); browser.on('exit', code => { if (code === 3) process.exit(3); });
     });
   });
