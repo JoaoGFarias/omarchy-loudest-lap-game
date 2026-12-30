@@ -1,0 +1,4 @@
+.playwright-cli/
+scratch.html
+node_modules/
+listen/

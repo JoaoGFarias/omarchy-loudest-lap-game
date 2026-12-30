@@ -1,0 +1,1 @@
+window.T = { get state() { return state; }, get show() { return show_; }, get heard() { return heard; }, get crew() { return crew; }, get late() { return lates; }, get audio() { return _audio; }, get tone() { return tone; }, pots, show_: show, showScreen: show, calm, name: NAME, words: WORDS[LANG] };

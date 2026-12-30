@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><title>render</title><script type="module">
+import { SONGS } from '/src/songs.js';
+import * as S from '/src/song.js';
+import { createBand, kitchen } from '/src/band.js';
+const jobs = await (await fetch('/jobs')).json(), k = kitchen(48000); k.step(1e9);
+// `only`: the parts that sound. `ask`: what happens before which bar, such as { "4": [["askFront", "keys"]] }.
+async function render({ song, guitar = 'crunch', only = null, order = S.PARTS, bars = 8, skip = 0, up = false, bare = false, ask = {}, repeat = 1, events = null }) {
+  const show = S.openShow(SONGS, song, { order, seed: 3 }); if (up) S.askLastLap(show, true);
+  const list = []; for (let i = 0; i < skip + bars; i++) { for (const [what, ...rest] of ask[i] ?? []) S[what](show, ...rest); const bar = S.nextBar(show); if (i >= skip) list.push(bar); }
+  if (events) list.forEach((bar, i) => { bar.events = events[i]; });
+  if (only) for (const bar of list) bar.events = bar.events.filter(e => only.includes(e.part) || only.includes(`${e.part} ${e.voice}`));
+  const total = list.reduce((s, b) => s + b.seconds, 0) + 0.8; let best = Infinity, out;
+  for (let r = 0; r < repeat; r++) {
+    const ctx = new OfflineAudioContext(2, Math.ceil(total * 48000), 48000), band = createBand(ctx, k.pantry, { guitar, bare }); let t = 0.05;
+    for (const bar of list) { band.play(bar, t); t += bar.seconds; } band.pump(Infinity);
+    const a = performance.now(); out = await ctx.startRendering(); best = Math.min(best, performance.now() - a);
+  }
+  return { out, cost: best / 1000 / total };
+}
+for (const job of jobs) {
+  try {
+    const { out, cost } = await render(job), n = out.length, both = new Float32Array(n * 2), [l, r] = [0, 1].map(c => out.getChannelData(c));
+    for (let i = 0; i < n; i++) { both[2 * i] = l[i]; both[2 * i + 1] = r[i]; }
+    await fetch(`/done?name=${encodeURIComponent(job.name)}&cost=${cost}`, { method: 'POST', body: both.buffer });
+  } catch (e) { await fetch(`/done?name=${encodeURIComponent(job.name)}&error=${encodeURIComponent(e.stack)}`, { method: 'POST', body: '' }); }
+}
+document.title = 'done';
+</script>
