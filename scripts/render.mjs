@@ -5,7 +5,8 @@ import { spawn, execFileSync } from 'node:child_process';
 const root = new URL('../', import.meta.url), lane = process.env.IN_LANE ? [] : [`${process.env.HOME}/.cache/game-vibes-dev/lane.sh`], kind = { js: 'text/javascript', html: 'text/html' };
 
 if (fs.existsSync(`${process.env.HOME}/.cache/game-vibes-dev/QUIET`)) { console.error('Quiet time: try again later.'); process.exit(3); }
-export function render(jobs, { port = 8791 + process.pid % 500 } = {}) {
+// `each` gets every result as soon as it is there, so that nothing is lost if the run is cut short.
+export function render(jobs, { port = 8791 + process.pid % 500, each = () => {} } = {}) {
   return new Promise((resolve, reject) => {
     const got = {}; let browser;
     const server = http.createServer((q, a) => {
@@ -15,6 +16,7 @@ export function render(jobs, { port = 8791 + process.pid % 500 } = {}) {
         const parts = []; q.on('data', d => parts.push(d)).on('end', () => {
           a.end(); const name = url.searchParams.get('name'), error = url.searchParams.get('error'), raw = Buffer.concat(parts);
           got[name] = error ? { error } : { cost: Number(url.searchParams.get('cost')), data: new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)) };
+          each(name, got[name]);
           if (Object.keys(got).length === jobs.length) { server.close(); server.closeAllConnections(); browser.stdin.end(); resolve(got); }
         });
         return;
