@@ -2,7 +2,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import { spawn, execFileSync } from 'node:child_process';
-const root = new URL('../', import.meta.url), lock = `${process.env.HOME}/.cache/game-vibes-dev/browser.lock`, kind = { js: 'text/javascript', html: 'text/html' };
+const root = new URL('../', import.meta.url), lock = process.env.BROWSER_LOCK ?? `${process.env.HOME}/.cache/game-vibes-dev/browser.lock`, kind = { js: 'text/javascript', html: 'text/html' };
 
 if (fs.existsSync(`${process.env.HOME}/.cache/game-vibes-dev/QUIET`)) { console.error('Quiet time: try again later.'); process.exit(3); }
 export function render(jobs, { port = 8791 + process.pid % 500 } = {}) {
