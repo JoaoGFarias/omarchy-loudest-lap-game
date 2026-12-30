@@ -1019,7 +1019,7 @@ function larder(rate) {
   const all = [];
   for (let v = 0; v < 2; v++) for (let note = 40; note <= 68; note += 2) all.push([`ring${note}.${v}`, () => string(rate, { note, seconds: note < 56 ? 2.2 : 1.8, pick: 0.11 + v * 0.035, damp: 0.4, dampHigh: 4e-7, bright: 4200, seed: v + 1 })]);
   for (let v = 0; v < 2; v++) for (let note = 40; note <= 64; note += 2) all.push([`mute${note}.${v}`, () => string(rate, { note, seconds: 0.4, pick: 0.09 + v * 0.03, damp: 10, dampHigh: 0, lin: 0.017, click: 0.12, bright: 3000, seed: v + 5 })]);
-  for (let note = 62; note <= 90; note += 2) all.push([`lead${note}.0`, () => string(rate, { note, seconds: 1.8, pick: 0.17, pickup: 0.24, bright: 3000, damp: 0.5, dampHigh: 2.5e-7, seed: 3 })]);
+  for (let note = 62; note <= 90; note += 2) all.push([`lead${note}.0`, () => string(rate, { note, seconds: 1.8, pick: 0.13, pickup: 0.4, bright: 3000, damp: 0.5, dampHigh: 2.5e-7, seed: 3 })]);
   for (let note = 26; note <= 58; note += 2) all.push([`bass${note}.0`, () => string(rate, { note, seconds: 1.8, pick: 0.14, pickup: 0.2, bright: 2200, damp: 0.9, dampHigh: 2.2e-6, stiff: 9e-5, click: 0.09, seed: 4 })]);
   for (let v = 0; v < 2; v++) all.push([`dead.${v}`, () => string(rate, { note: 45 + v * 2, seconds: 0.09, damp: 55, dampHigh: 0, lin: 0.03, click: 0.7, seed: 9 + v })]);
   for (const [name, make] of Object.entries(DRUMS)) for (let v = 0; v < (['crash', 'open', 'ride', 'stick'].includes(name) ? 1 : 3); v++) all.push([`${name}.${v}`, () => make(rate, v)]);
