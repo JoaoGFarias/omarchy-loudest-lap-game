@@ -22,8 +22,8 @@ export function kitchen(rate = 48000) {
 }
 
 // Loudness of each instrument before the mix, set by measuring: see scripts/measure.mjs.
-const LEVEL = { crunch: 0.147, wall: 0.107, saw: 0.184, soloCrunch: 0.137, soloWall: 0.126, soloSaw: 0.112, bass: 0.7, keys: 0.32, drums: 0.8 };
-const KIT = { kick: [1, 0], snare: [0.8, 0.05], hat: [0.3, -0.35], open: [0.32, -0.35], ride: [0.3, 0.4], crash: [0.42, 0.3], high: [0.75, -0.25], mid: [0.75, 0.1], floor: [0.85, 0.35], stick: [0.5, 0] };
+const LEVEL = { crunch: 0.147, wall: 0.107, saw: 0.184, soloCrunch: 0.137, soloWall: 0.126, soloSaw: 0.112, bass: 0.7, keys: 0.32, drums: 1 };
+const KIT = { kick: [1, 0], snare: [0.8, 0.05], hat: [0.5, -0.35], open: [0.5, -0.35], ride: [0.46, 0.4], crash: [0.6, 0.3], high: [0.75, -0.25], mid: [0.75, 0.1], floor: [0.85, 0.35], stick: [0.5, 0] };
 
 export function createBand(ctx, pantry, { guitar = 'crunch', out = ctx.destination, bare = false } = {}) {
   const node = (kind, set = {}, ...to) => { const n = ctx[`create${kind}`](); for (const [k, v] of Object.entries(set)) { if (n[k] instanceof AudioParam) n[k].value = v; else n[k] = v; } for (const t of to) n.connect(t); return n; };
