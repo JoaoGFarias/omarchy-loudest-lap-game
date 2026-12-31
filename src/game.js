@@ -29,7 +29,7 @@ const single = () => ({ mode: 'race', track: setup.track, laps: LAPS, field: [..
 const preview = () => setup.mode === 'trial' ? alone() : single();
 const go = () => { round = preview(); startRound(); };
 function toTitle() { round = preview(); reset(); show('title'); openPage(menu.page); }
-function resized() { fitPixels(); for (const s of seats) s.eye = null; layDials(); }
+function resized() { fitPixels(); for (const s of seats) s.eye = null; if (race) layDials(); }
 
 function reset() {
   const t = trackOf(round.track), lap = round.mode === 'trial' ? keptFor(round.track) : null, pulse = 120 / SONGS[t.song].bpm * tempo / 100, seed = FIXED_SEED ? 1 : Math.floor(Math.random() * 1e6);
