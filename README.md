@@ -29,6 +29,8 @@ It is not published yet. With this folder in `~/Games/vibes/`, it appears in Gam
 | Esc or P | Pause and resume |
 | M | Sound on or off |
 
+Every key and every gamepad button can be changed, in the options (`O`) under Controls: two keys and one button for each action. If something else already had the key, the two swap. Button names follow the gamepad: PlayStation, Xbox, Nintendo, or numbers for any other. `Esc` always pauses.
+
 On the title, up and down go through the list, left and right change what is chosen there.
 
 With a gamepad, the stick steers, A is the throttle, X brakes, B slides, RB, LB and Y fire front, rear and boost, pressing the right stick puts the van back on the road, and Start pauses. On the title, pause, end and options screens the stick or the cross goes from button to button, A presses and B goes back.
