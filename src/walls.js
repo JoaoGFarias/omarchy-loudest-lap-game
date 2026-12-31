@@ -9,7 +9,7 @@ export function rails(road, van, near) {
   let worst = null;
   for (let k = 0; k < 3; k++) {
     const c = circles(van)[k], at = onRoad(road, c.x, c.z, near), side = Math.sign(at.across), deep = Math.abs(at.across) + c.r - at.piece.half;
-    if (at.hole || deep <= 0 || van.y - at.y > RAIL) continue;
+    if (at.hole || at.piece.open || deep <= 0 || van.y - at.y > RAIL) continue;
     // Inwards, straight across the road.
     const nx = Math.sin(at.angle) * side, nz = -Math.cos(at.angle) * side, x = c.x + nx * (deep - c.r), z = c.z + nz * (deep - c.r);
     van.x += nx * deep; van.z += nz * deep;

@@ -1,0 +1,32 @@
+// ---- Dials: the map, the places, and for each player place, lap, health and what is left to fire. ----
+let mapCard = null, mapFit = null;
+function drawMap() {
+  const c = document.createElement('canvas'); c.width = 340; c.height = 240; const { road } = place_, turn = (x, z) => [(x - z) * Math.SQRT1_2, (x + z) * Math.SQRT1_2 * 0.72], all = Array.from({ length: 160 }, (_, i) => { const p = spot(road, i / 160 * road.length); return [...turn(p.x, p.z), p.y]; }), xs = all.map(p => p[0]), ys = all.map(p => p[1] - p[2] * 0.8), k = Math.min(300 / (Math.max(...xs) - Math.min(...xs)), 200 / (Math.max(...ys) - Math.min(...ys)));
+  const ox = 170 - k * (Math.max(...xs) + Math.min(...xs)) / 2, oy = 120 - k * (Math.max(...ys) + Math.min(...ys)) / 2; mapFit = (x, z, y = 0) => { const [a, b] = turn(x, z); return [ox + a * k, oy + (b - y * 0.8) * k]; };
+  const g = c.getContext('2d'), line = (list, w, color) => { g.strokeStyle = color; g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'butt'; g.beginPath(); list.forEach((p, i) => { g[i ? 'lineTo' : 'moveTo'](ox + p[0] * k, oy + (p[1] - p[2] * 0.8) * k); }); g.stroke(); }, ring_ = [...all, all[0], all[1]], runs = []; for (const p of ring_) if (p[2] > 1.5) { if (!runs.open) runs.push(runs.open = []); runs.open.push(p); } else runs.open = null;
+  line(ring_, 17, PALETTE.background); line(ring_, 11, css(blendOf(FG, BG, 0.25))); for (const raised of runs) { line(raised, 19, PALETTE.background); line(raised, 11, css(blendOf(FG, DARK ? '#ffffff' : '#000000', 0.3))); } const a = mapFit(spot(road, 0, -7).x, spot(road, 0, -7).z), b = mapFit(spot(road, 0, 7).x, spot(road, 0, 7).z); g.strokeStyle = PALETTE.accent; g.lineWidth = 6; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); mapCard = c;
+}
+const raceNews = () => { const { leader } = heard; put_('leads', leader ? `♪ ${say('playing', { song: SONGS[heard.song].title, part: say(leader) })}` : ''); };
+// Health and charges of one van, as text and shapes: three filled dots are three charges.
+const KEYS_FOR = { front: 'F', rear: 'G', boost: 'H' };
+function pack(el, r) {
+  const n = Math.max(0, Math.ceil(r.health)), key = `${n} ${SLOTS.map(s => r.arms[s].left)}`; if (el.said === key && el.childElementCount) return; el.said = key;
+  if (!el.childElementCount) el.innerHTML = `<div class="health"><i></i><b></b></div><div class="arms">${SLOTS.map(s => `<span><u>${seats.length > 1 ? '' : KEYS_FOR[s]}</u> <em></em> <s></s></span>`).join('')}</div>`;
+  const bar = el.firstChild; bar.firstChild.style.width = `${100 * n / r.full}%`; bar.classList.toggle('low', n < r.full * 0.35); bar.lastChild.textContent = `♥ ${n}`;
+  SLOTS.forEach((s, k) => { const row = el.lastChild.children[k], { kind, left: charges, of } = r.arms[s]; row.children[1].textContent = say(`w_${kind}`); row.children[2].textContent = '●'.repeat(charges) + '○'.repeat(of - charges); row.classList.toggle('empty', !charges); });
+}
+function layDials() {
+  const many = seats.length > 1; document.body.classList.toggle('many', many); document.body.classList.toggle('band', race.racers.length > 1); $('d-pack').hidden = !race.arms || many; $('d-pack').replaceChildren(); $('d-pack').said = ''; $('order').replaceChildren();
+}
+function dials(going) {
+  if (!going) return; const r = me(), { van } = r; put_('lap', say('lapOf', { n: Math.min(race.laps, r.lap + 1), of: race.laps })); put_('clock', formatLap(r.done !== null ? r.times.at(-1) : r.lapTime)); const kmh = String(Math.round(speedOf(van) * 3.6)); if (kmh !== dials.kmh) { dials.kmh = kmh; $('kmh').innerHTML = `${kmh} <small>km/h</small>`; }
+  if (race.racers.length > 1) {
+    put_('place', placeText(placeOf(race, r) + 1, race.racers.length)); put_('record', ''); const key = race.order.map(i => `${i}${race.racers[i].down ? 'x' : ''}`).join(); if (key !== dials.order || !$('order').childElementCount) { dials.order = key; $('order').replaceChildren(...race.order.map(i => { const o = race.racers[i], li = document.createElement('li'), s = document.createElement('i'); s.textContent = TAGS[o.part]; s.style.color = `var(--${TINT[o.part]})`; li.append(s, ` ${nameOf(o).split(' ')[0]}${o.down ? ' ✕' : ''}`); li.className = isMe(i) ? 'mine' : ''; return li; })); }
+  } else { put_('place', ''); put_('record', bestLine(r.record)); }
+  if (race.arms && seats.length === 1) pack($('d-pack'), r);
+  // How far from the ghost: said anew at each tile, so that it can be read.
+  if (r.at.piece.n !== gapAt) { gapAt = r.at.piece.n; const by = race.over ? null : gap(r); put_('gap', by === null || Math.abs(by) > 60 ? '' : `${by > 0 ? '+' : '−'}${Math.abs(by).toLocaleString(LANG, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`); $('gap').className = by > 0 ? 'off' : 'up'; }
+  const wheel = seats[0].wheel, hint = seats.length > 1 ? '' : !running(race) ? (wheel === 'mouse' ? 'kMouse' : `s_${style}`) : r.times.length < 1 && race.time > 3 && race.time < 14 ? (race.arms ? (wheel === 'keys' ? 'hintArms' : '') : style === 'turn' && wheel === 'keys' ? 'hintBrake' : '') : ''; if (hint !== hinted) { hinted = hint; if (hint) fill($('hint'), hint); else $('hint').textContent = ''; }
+  const c = $('map').getContext('2d'); c.clearRect(0, 0, 340, 240); c.drawImage(mapCard, 0, 0); const dot = (p, part, size, color) => { const [x, y] = mapFit(p.x, p.z, p.y); sign(c, part, x, y, size + 5, PALETTE.background); sign(c, part, x, y, size, color); };
+  if (ghost_.visible) dot(ghostAt(r.ghost, r.lapTime), 'drums', 6, css(blendOf(FG, PALETTE.cyan, 0.4))); for (const o of [...race.racers].sort((a, b) => !!isMe(a.i) - !!isMe(b.i))) if (!o.down) dot(o.van, o.part, isMe(o.i) ? 12 : 9, PALETTE[TINT[o.part]]);
+}

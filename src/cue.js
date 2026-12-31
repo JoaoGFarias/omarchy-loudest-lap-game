@@ -1,21 +1,25 @@
 // The race conducts the band: who leads, who is silent, and what the last lap does. It only asks; song.js decides at
-// the bar line. Later each van carries one part. With one van, the guitar is yours and your best lap plays the keys.
-import { askOrder, askSection, askLastLap, wreck, mend, wanted } from './song.js';
+// the bar line. Each van carries one part. A van alone has the guitar, and its best lap plays the keys.
+import { askOrder, askSection, askLastLap, wreck, mend, wanted, PARTS } from './song.js';
 import { gap } from './race.js';
 
 export const MINE = 'guitar', GHOST = 'keys';
 const CLEAR = 0.15, SETTLED = 3;                                     // seconds that count as really ahead; bars before a new lap may change the section
 export const orderFor = lead => lead === MINE ? [MINE, 'drums', 'bass', GHOST] : [GHOST, MINE, 'drums', 'bass'];
+// The parts as the vans lie; parts nobody carries come last.
+export const partsOf = race => { const list = race.order.map(i => race.racers[i].part); return [...list, ...PARTS.filter(p => !list.includes(p))]; };
 
 // Once a step, before the race's events are cleared.
 export function conduct(show, race) {
-  const by = gap(race), first = wanted(show)[0], lead = by === null ? MINE : by > CLEAR ? GHOST : by < -CLEAR ? MINE : first;
-  if (lead !== first) askOrder(show, orderFor(lead));
+  const now = wanted(show), alone = race.racers.length === 1; let order;
+  if (alone) { const by = gap(race.racers[0]), lead = by === null || by < -CLEAR ? MINE : by > CLEAR ? GHOST : now[0]; order = lead === now[0] ? now : orderFor(lead); } else order = partsOf(race);
+  if (order.join() !== now.join()) askOrder(show, order);
   for (const e of race.events) {
-    if (e.what === 'fell') wreck(show, MINE);
-    if (e.what === 'back') mend(show, MINE);
-    if (e.what === 'lap' && e.last) askLastLap(show, true);
-    if (e.what === 'lap' && show.since >= SETTLED) askSection(show);
+    if (e.what === 'fell' || e.what === 'wreck') wreck(show, race.racers[e.who].part);
+    if (e.what === 'back') mend(show, race.racers[e.who].part);
+    if (e.what !== 'lap' || e.who !== race.order[0]) continue;        // only the first over the line moves the song on
+    if (e.last) askLastLap(show, true);
+    if (show.since >= SETTLED) askSection(show);
   }
 }
 // The last bar of a race: everybody's first stroke of it, all together, and held.

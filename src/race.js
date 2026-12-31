@@ -1,21 +1,31 @@
-// A race: the countdown, laps, falling and coming back, and the ghost to beat. No drawing in here: tick() leaves
-// what happened in race.events, as data. The same hands at the same steps always give the same race.
-import { spot, lineAt, onRoad, groundAt, turnTo, nextTo } from './road.js';
-import { newVan, drive, fly, speedOf, spec } from './motor.js';
-import { rails, RAIL } from './walls.js';
+// A race: the countdown, laps, places, falling, wrecks and coming back, and with one van alone the ghost to beat. No
+// drawing in here: tick() leaves what happened in race.events, as data; `who` is the number of the van it happened to.
+// The same hands at the same steps always give the same race.
+import { spot, lineAt, onRoad, turnTo, nextTo } from './road.js';
+import { newVan, drive, fly, speedOf, spec, collide } from './motor.js';
+import { rails } from './walls.js';
 import { wheels } from './steer.js';
 import { helped } from './help.js';
 import { planOf } from './plan.js';
 import { newTape, note, lapOf, ghostTime } from './ghost.js';
+import { ready, holeAt, groundOf, meetThings, change } from './things.js';
+import { SLOTS, loaded, reload, fire, shotsOn, under, cool, hurt } from './arms.js';
 
 export const COUNT = 4, GRID = 7;                                    // stick clicks before the start; metres behind the line
-const KNOCK = 3, LOST = 0.8, STUCK = 2.5, AGAIN = 9, BACKWARDS = 1.2;
-// ghost: { time, list } of the lap to beat, or null. pulse: seconds between two clicks of the countdown.
-export function newRace(road, { laps = 4, ghost = null, kind = 'stopgap', pulse = 0.8 } = {}) {
-  const at = spot(road, -GRID);
-  const van = newVan(kind, at);
-  return { plan: planOf(road, spec(van)), road, laps, ghost, pulse, van, at: onRoad(road, at.x, at.z, at.piece.n), way: -GRID, count: COUNT * pulse, clicks: null, time: 0, lap: 0, lapTime: 0, times: [],
-    best: ghost?.time ?? null, tape: newTape(), record: ghost, off: false, down: 0, still: 0, wrong: 0, warned: false, over: null, events: [] };
+const KNOCK = 3, LOST = 0.8, WRECK = 2.5, STUCK = 2.5, AGAIN = 9, BACKWARDS = 1.2, SPARED = 1.6, ROW = 6.5;
+// Harm by a rail or another van: only what is harder than BRUISE metres a second counts.
+const BRUISE = 7, BY_RAIL = 1.3, BY_VAN = 2.2;
+
+// field: the vans, first on the grid first: { part, name, kind, tune, load, charges, human }. pulse: seconds between two
+// clicks of the countdown. changed: with what the last lap changes from the start. ghost: { time, list } of the lap to beat for one van alone, or null. arms: whether they carry any.
+export function newRace(road, { laps = 4, ghost = null, field = [{ human: true }], pulse = 0.8, arms = field.length > 1, changed = false } = {}) {
+  const race = { road, laps, pulse, arms, count: COUNT * pulse, clicks: null, time: 0, racers: [], shots: [], traps: [], over: null, events: [], things: ready(road), changed: false }; if (changed) { change(race); race.events = []; }
+  field.forEach(({ part = 'guitar', name = '', kind = 'stopgap', tune, load, charges, human = false }, i) => {
+    const at = spot(road, -GRID - Math.floor(i / 2) * ROW, field.length > 1 ? (i % 2 ? 1.8 : -1.8) : 0), van = newVan(kind, at); if (tune) van.tune = tune; van.sure = !!spec(van).sure; const full = spec(van).health;
+    race.racers.push({ i, part, name, human, road, van, plan: planOf(road, spec(van)), at: onRoad(road, at.x, at.z, at.piece.n), way: -GRID - Math.floor(i / 2) * ROW, lap: 0, lapTime: 0, times: [], ghost, best: ghost?.time ?? null, tape: newTape(), record: ghost,
+      off: false, down: 0, wrecked: false, still: 0, wrong: 0, warned: false, done: null, health: full, full, arms: loaded(load, charges), boost: 0, slip: 0, safe: 0, struck: 0, money: 0, held: {}, from: null, hits: 0, kills: 0, wrecks: 0, falls: 0 });
+  });
+  race.order = race.racers.map(r => r.i); return race;
 }
 export const running = race => race.count <= 0;
 // The way to go from here to the racing line a little ahead: what a player who points means by "along the road".
@@ -24,56 +34,81 @@ export function roadAhead({ road, van, at }) {
   return Math.atan2(goal.z - van.z, goal.x - van.x);
 }
 // How far behind the ghost, in seconds; less than nothing is ahead of it, and null is no ghost, or no lap yet.
-export const gap = race => race.ghost && race.way > 0 ? race.lapTime - ghostTime(race.ghost, race.way - race.lap * race.road.length) : null;
+export const gap = racer => racer.ghost && racer.way > 0 ? racer.lapTime - ghostTime(racer.ghost, racer.way - racer.lap * racer.road.length) : null;
+export const placeOf = (race, racer) => race.order.indexOf(racer.i);
 
-export function tick(race, hands, dt, how = {}) {
-  const { road, van, events } = race;
+// hands: one for each van: { gas, steer, hand, point } and whether { front, rear, boost } are pressed. how: { auto, help } for each.
+export function tick(race, hands, dt, how = []) {
+  const { racers, events } = race;
   if (!running(race)) {
     race.count -= dt; const n = Math.max(0, Math.ceil(race.count / race.pulse - 1e-9));
     if (n !== race.clicks) { race.clicks = n; events.push({ what: 'count', n }); }
     return;
   }
   race.time += dt;
-  if (race.down) { race.down += dt; fly(van, null, dt); van.x += van.vx * dt; van.z += van.vz * dt; if (race.down > LOST) rescue(race); clock(race, dt); return; }
-  const was = race.at, wish = wheels(van, hands, roadAhead(race), how), { gas, steer, hand } = how.help ? helped(van, was, road, wish, race.plan) : wish;
-  drive(van, { gas, steer, hand }, dt, van.air ? undefined : groundAt(was), was.slope * Math.cos(van.angle - was.angle));
-  if (!race.off) { const hit = rails(road, van, was.piece.n); if (hit) events.push({ what: hit.hard > KNOCK ? 'knock' : 'scrape', ...hit }); }
-  const at = race.at = onRoad(road, van.x, van.z, was.piece.n);
+  for (const r of racers) move(race, r, hands[r.i] ?? {}, dt, how[r.i] ?? {});
+  for (const a of racers) for (const b of racers) if (a.i < b.i && !a.down && !b.down && !a.safe && !b.safe) meet(race, a, b);
+  if (race.arms) shotsOn(race, dt);
+  if (race.laps > 1 && racers.length > 1 && racers.some(r => r.lap >= race.laps - 1)) change(race);
+  for (const r of racers) if (r.health <= 0 && !r.down) { r.down = dt; r.wrecked = true; }
+  race.order = [...racers].sort((a, b) => (a.done ?? Infinity) - (b.done ?? Infinity) || b.way - a.way || a.i - b.i).map(r => r.i);
+  if (!race.over && racers.every(r => r.done !== null || (!r.human && racers.some(q => q.human)))) { const [first] = race.order.map(i => racers[i]); race.over = { time: first.done ?? race.time, order: [...race.order], times: racers[0].times, fastest: Math.min(...racers[0].times) }; events.push({ what: 'over' }); }
+}
+function meet(race, a, b) {
+  const hard = collide(a.van, b.van); if (!hard) return;
+  race.events.push({ what: 'bump', who: a.i, with: b.i, hard, x: (a.van.x + b.van.x) / 2, z: (a.van.z + b.van.z) / 2 }); if (!race.arms || hard < BRUISE) return;
+  const ma = spec(a.van).heavy, mb = spec(b.van).heavy, harm = (hard - BRUISE) * BY_VAN; hurt(race, a, harm * mb / (ma + mb), b.i); hurt(race, b, harm * ma / (ma + mb), a.i);
+}
+
+function move(race, racer, hands, dt, how) {
+  const { road, van } = racer, tell = (what, more) => race.events.push({ what, who: racer.i, ...more });
+  if (racer.down) {
+    racer.down += dt; if (!racer.wrecked) { fly(van, null, dt); van.x += van.vx * dt; van.z += van.vz * dt; }
+    if (racer.down > (racer.wrecked ? WRECK : LOST)) rescue(race, racer); clock(race, racer, dt); return;
+  }
+  cool(racer, dt); if (race.arms) for (const slot of SLOTS) { if (hands[slot] && !racer.held[slot]) fire(race, racer, slot); racer.held[slot] = !!hands[slot]; }
+  const was = racer.at, wish = wheels(van, hands, roadAhead(racer), how), { gas, steer, hand } = how.help ? helped(van, was, road, wish, racer.plan) : wish;
+  drive(van, { gas, steer, hand }, dt, van.air ? under(race, racer, { grip: 1, drag: 0 }) : under(race, racer, groundOf(race, was)), was.slope * Math.cos(van.angle - was.angle));
+  if (!racer.off) { const hit = rails(road, van, was.piece.n); if (hit) { tell(hit.hard > KNOCK ? 'knock' : 'scrape', hit); if (race.arms && hit.hard > BRUISE) hurt(race, racer, (hit.hard - BRUISE) * BY_RAIL); } }
+  const at = racer.at = onRoad(road, van.x, van.z, was.piece.n);
   // Over the rail and outside, or into a gap: nothing carries it any more.
-  if (Math.abs(at.across) > at.piece.half + 0.5 || van.y < at.y - 1) race.off = true;
-  const flew = van.high, hard = fly(van, race.off || at.hole ? null : { y: at.y, climb: at.slope * (van.vx * Math.cos(at.angle) + van.vz * Math.sin(at.angle)) }, dt);
-  if (hard) events.push({ what: 'land', hard, flew });
-  if (van.y < at.y - 3) { race.down = dt; events.push({ what: 'fell' }); }
+  if (Math.abs(at.across) > at.piece.half + 0.5 || van.y < at.y - 1) racer.off = true;
+  const hole = !racer.off && holeAt(race, at), flew = van.high, hard = fly(van, racer.off || hole ? null : { y: at.y, climb: at.slope * (van.vx * Math.cos(at.angle) + van.vz * Math.sin(at.angle)) }, dt);
+  if (!racer.off) { const harm = meetThings(race, racer, was, dt, tell); if (race.arms) hurt(race, racer, harm); }
+  if (hard) tell('land', { hard, flew });
+  if (van.y < at.y - 3) { racer.down = dt; racer.falls++; tell('fell'); }
   const step = turnTo((at.s - was.s) / road.length * Math.PI * 2) / (Math.PI * 2) * road.length;       // over the line, the distance starts again
-  race.way += step; clock(race, dt);
+  racer.way += step; clock(race, racer, dt);
   // Standing still with a foot down means stuck; going back for a while means lost.
-  race.still = gas && speedOf(van) < 1.5 ? race.still + dt : 0; if (race.still > STUCK) rescue(race);
-  race.wrong = step < -0.01 ? race.wrong + dt : 0; if (!race.wrong) race.warned = false;
-  if (race.wrong > BACKWARDS && !race.warned) { race.warned = true; events.push({ what: 'wrong' }); }
+  racer.still = gas && speedOf(van) < 1.5 ? racer.still + dt : 0; if (racer.still > STUCK) rescue(race, racer);
+  racer.wrong = step < -0.01 ? racer.wrong + dt : 0; if (!racer.wrong) racer.warned = false;
+  if (racer.wrong > BACKWARDS && !racer.warned) { racer.warned = true; tell('wrong'); }
 }
 
 // The lap's clock runs from line to line, so that a standing start costs nothing in it.
-function clock(race, dt) {
-  const { road, van } = race, end = (race.lap + 1) * road.length;
-  if (race.way < 0 || race.over) return;
-  if (race.way >= end) {
-    const time = race.lapTime, lap = lapOf(race.tape, time), best = race.best === null || time < race.best;
-    race.times.push(time); race.lap++; if (best) { race.best = time; race.record = race.ghost = lap; }
-    race.tape = newTape(); race.lapTime = 0;
-    race.events.push({ what: 'lap', n: race.lap, time, best, last: race.lap === race.laps - 1 });
-    if (race.lap === race.laps) { race.over = { time: race.time, times: race.times, fastest: Math.min(...race.times) }; race.events.push({ what: 'over' }); return; }
+function clock(race, racer, dt) {
+  const { road, van } = racer, end = (racer.lap + 1) * road.length;
+  if (racer.way < 0 || racer.done !== null) return;
+  if (racer.way >= end) {
+    const time = racer.lapTime, lap = lapOf(racer.tape, time), best = racer.best === null || time < racer.best;
+    racer.times.push(time); racer.lap++; if (best) { racer.best = time; racer.record = lap; if (race.racers.length === 1) racer.ghost = lap; }
+    racer.tape = newTape(); racer.lapTime = 0; reload(racer);
+    race.events.push({ what: 'lap', who: racer.i, n: racer.lap, time, best, last: racer.lap === race.laps - 1 });
+    if (racer.lap === race.laps) { racer.done = race.time; race.events.push({ what: 'done', who: racer.i }); return; }
   }
-  note(race.tape, race.lapTime, van, race.way - race.lap * road.length); race.lapTime += dt;
+  if (racer.human) note(racer.tape, racer.lapTime, van, racer.way - racer.lap * road.length); racer.lapTime += dt;
 }
 
 // Back on the road, at the last tile with room to get going: never on a slope or a gap, nor just before one.
 export function gateBefore(road, n) {
-  while ('jud'.includes(nextTo(road, n).kind) || [1, 2, 3].some(k => nextTo(road, n + k).kind === 'j')) n--;
+  const bad = p => 'jud'.includes(p.kind) || p.open || p.things.some(t => ['hole', 'crust', 'rake', 'blade', 'pane'].includes(t.what));
+  while (bad(nextTo(road, n)) || [1, 2, 3].some(k => nextTo(road, n + k).kind === 'j' || (k < 3 && nextTo(road, n + k).things.some(t => t.what === 'hole')))) n--;
   return nextTo(road, n);
 }
-export function rescue(race) {
-  const { road, van } = race, p = gateBefore(road, race.at.piece.n), at = spot(road, p.s + 1), back = turnTo((at.piece.s + 1 - race.at.s) / road.length * Math.PI * 2) / (Math.PI * 2) * road.length;
+export function rescue(race, racer) {
+  const { road, van } = racer, p = gateBefore(road, racer.at.piece.n), at = spot(road, p.s + 1), back = turnTo((at.piece.s + 1 - racer.at.s) / road.length * Math.PI * 2) / (Math.PI * 2) * road.length;
   Object.assign(van, { x: at.x, y: at.y, z: at.z, angle: at.angle, vx: Math.cos(at.angle) * AGAIN, vz: Math.sin(at.angle) * AGAIN, vy: 0, spin: 0, air: false, high: 0, loose: 0 });
-  race.way += back; Object.assign(race, { at: onRoad(road, at.x, at.z, p.n), off: false, down: 0, still: 0, wrong: 0 });
-  race.events.push({ what: 'back' });
+  if (racer.wrecked) racer.health = racer.full;
+  racer.way += back; Object.assign(racer, { at: onRoad(road, at.x, at.z, p.n), off: false, down: 0, wrecked: false, still: 0, wrong: 0, slip: 0, boost: 0, safe: SPARED });
+  race.events.push({ what: 'back', who: racer.i });
 }

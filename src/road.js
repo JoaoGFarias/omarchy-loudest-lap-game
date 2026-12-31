@@ -6,7 +6,11 @@
 export const TILE = 12, HALF = 5, RISE = 3;                         // a tile, half a road's width, one level
 const ROUND = 2, BUMP = 0.8, WIDTH = { n: 3.4, w: 5.8 }, HARD = Math.PI / 2;
 // What lies on a road, and what it does to a van: how much it holds, and how much it drags.
-export const GROUND = { road: { grip: 1, drag: 0 }, soft: { grip: 0.75, drag: 0.75 }, slick: { grip: 0.2, drag: 0 } };
+export const GROUND = { road: { grip: 1, drag: 0 }, soft: { grip: 0.75, drag: 0.75 }, slick: { grip: 0.2, drag: 0 }, wet: { grip: 0.45, drag: 0 } };
+// Everything else that can lie or stand on a tile: see things.js.
+const THINGS = ['hole', 'crust', 'belt', 'gust', 'woofer', 'rake', 'blade', 'pane', 'sprinkler', 'cash', 'dark', 'open'];
+// What a careful line keeps away from, and what it looks for.
+const SHUN = t => !t.last && (GROUND[t.what] || t.what === 'hole' || t.what === 'blade' || t.push < 0 && t.what === 'belt'), SEEK = t => !t.last && t.what === 'belt' && t.push > 0;
 
 export function letters(text) {
   return text.trim().split(/\s+/).flatMap(word => {
@@ -28,9 +32,8 @@ export function buildRoad({ id, road: text, things = [] }) {
     pieces.push(p); dir = (dir + turn + 4) % 4; level += up; s += long;
   }
   for (const t of things) {
-    if (!pieces[t.at]) throw Error(`${id}: nothing can lie at ${t.at}`);
-    if (!GROUND[t.what]) throw Error(`${id}: no such ground: ${t.what}`);
-    pieces[t.at].things.push(t);
+    if (!GROUND[t.what] && !THINGS.includes(t.what)) throw Error(`${id}: no such thing: ${t.what}`);
+    for (const at of [t.at].flat()) { if (!pieces[at]) throw Error(`${id}: nothing can lie at ${at}`); pieces[at].things.push({ ...t, at }); if (t.what === 'open') pieces[at].open = true; }
   }
   const road = { id, text, pieces, length: s, end: { x, z, dir, level } };
   road.line = racingLine(road);
@@ -81,19 +84,22 @@ export function onRoad(road, x, z, near) {
   const { piece, across, past } = best, a = Math.min(piece.long, Math.max(0, best.a));
   return { piece, across, past, s: piece.s + a, angle: piece.angle + (piece.turn ? piece.turn * a / piece.radius : 0), ...height(road, piece, a), hole: piece.kind === 'j' };
 }
-// What is under the wheels there. A thing covers its side of the tile: side -1 left, 0 the middle, 1 right.
-export function groundAt(at) {
-  for (const t of at.piece.things) if (Math.abs(at.across - t.side * at.piece.half * 0.55) < at.piece.half * 0.45) return GROUND[t.what];
-  return GROUND.road;
-}
+// A thing covers its side of the tile: side -1 left, 0 the middle, 1 right.
+export const covers = (piece, side, across, spare = 0) => Math.abs(across - side * piece.half * 0.55) < piece.half * 0.45 + spare;
 
 // The racing line, as points every few metres with how far across it runs there and how tight it is. Each point moves
 // sideways until it bends as much as its neighbours do on average, again and again: so the bends grow wide and even.
 const STEP_ = 4, SPARE = 1.9;
 const bendOf = (a, b, c) => 2 * ((b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x)) / (Math.hypot(b.x - a.x, b.z - a.z) * Math.hypot(c.x - b.x, c.z - b.z) * Math.hypot(c.x - a.x, c.z - a.z));
+// How far left and right the line may run on a tile: not over what is bad there all the time.
+function room(piece) {
+  const far = piece.half - SPARE, edge = piece.half * 0.1 - 1.2; let lo = -far, hi = far;
+  for (const t of piece.things) { const side = SEEK(t) ? -t.side : SHUN(t) ? t.side : null; if (side === null) continue; if (side > 0) hi = edge; else if (side < 0) lo = -edge; else lo = Math.min(far, piece.half * 0.45 + 1.1); }
+  return { lo, hi };
+}
 export function racingLine(road) {
-  const n = Math.round(road.length / STEP_), points = Array.from({ length: n }, (_, i) => { const s = i / n * road.length, { piece, x, z, angle } = spot(road, s); return { s, x, z, mx: x, mz: z, nx: -Math.sin(angle), nz: Math.cos(angle), room: piece.half - SPARE, across: 0 }; });
-  const at = i => points[mod(i, n)], move = (p, across) => { p.across = Math.min(p.room, Math.max(-p.room, across)); p.x = p.mx + p.nx * p.across; p.z = p.mz + p.nz * p.across; }, NUDGE = 0.01;
+  const n = Math.round(road.length / STEP_), points = Array.from({ length: n }, (_, i) => { const s = i / n * road.length, { piece, x, z, angle } = spot(road, s); return { s, x, z, mx: x, mz: z, nx: -Math.sin(angle), nz: Math.cos(angle), ...room(piece), across: 0 }; });
+  const at = i => points[mod(i, n)], move = (p, across) => { p.across = Math.min(p.hi, Math.max(p.lo, across)); p.x = p.mx + p.nx * p.across; p.z = p.mz + p.nz * p.across; }, NUDGE = 0.01;
   for (let turn = 0; turn < 400; turn++) for (let i = 0; i < n; i++) {
     const [a, b, p, c, d] = [at(i - 2), at(i - 1), points[i], at(i + 1), at(i + 2)], goal = (bendOf(a, b, p) + bendOf(p, c, d)) / 2, now = bendOf(b, p, c), from = p.across;
     const more = bendOf(b, { x: p.x + p.nx * NUDGE, z: p.z + p.nz * NUDGE }, c);
