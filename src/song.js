@@ -9,7 +9,7 @@
 //   :3        three steps long (one if left out)
 // Drums are rows of steps: x a stroke, X a hard one, o a soft one, . nothing.
 export const PARTS = ['guitar', 'bass', 'drums', 'keys'];
-export const PLACE_DB = [1.5, -2, -4, -5.5];                       // how loud each place in the race plays
+export const PLACE_DB = [1, -1.5, -3, -4];                       // how loud each place in the race plays
 const LETTERS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, STROKES = { x: 0.8, X: 1, o: 0.4 };
 
 export function midi(name) {

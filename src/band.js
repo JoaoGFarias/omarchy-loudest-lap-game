@@ -22,7 +22,7 @@ export function kitchen(rate = 48000) {
 }
 
 // Loudness of each instrument before the mix, set by measuring: see scripts/measure.mjs.
-const LEVEL = { crunch: 0.147, wall: 0.107, saw: 0.184, soloCrunch: 0.137, soloWall: 0.126, soloSaw: 0.112, bass: 0.7, keys: 0.32, drums: 1 };
+const LEVEL = { crunch: 0.147, wall: 0.107, saw: 0.184, soloCrunch: 0.107, soloWall: 0.1, soloSaw: 0.108, bass: 0.7, keys: 0.32, drums: 1 };
 const KIT = { kick: [1, 0], snare: [0.8, 0.05], hat: [0.5, -0.35], open: [0.5, -0.35], ride: [0.46, 0.4], crash: [0.6, 0.3], high: [0.75, -0.25], mid: [0.75, 0.1], floor: [0.85, 0.35], stick: [0.5, 0] };
 
 export function createBand(ctx, pantry, { guitar = 'crunch', out = ctx.destination, bare = false } = {}) {
@@ -153,7 +153,7 @@ export function createBand(ctx, pantry, { guitar = 'crunch', out = ctx.destinati
         const { e, k, t, force } = queue.shift(); if (t < ctx.currentTime - 0.03) { late++; continue; }
         const at = Math.max(t, ctx.currentTime);
         if (e.part === 'drums') hit(e.voice, at, force);
-        else if (e.part === 'bass') pluckBass(e, at, e.voice === 'solo' ? force * 1.5 : force);
+        else if (e.part === 'bass') pluckBass(e, at, e.voice === 'solo' ? force * 1.2 : force);
         else if (e.part === 'keys') press(e, at, force, e.voice === 'solo');
         else strum(e.voice === 'solo' ? rig.solo : k ? rig.right : rig.left, e, at, force, k, e.voice === 'solo');
       }
