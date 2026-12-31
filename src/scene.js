@@ -40,7 +40,7 @@ function tideLines(m) {
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHigh;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHigh = position.y;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHigh;').replace('#include <color_fragment>', `#include <color_fragment>
-      float level = (vHigh + 0.75) / ${LEDGE.toFixed(2)}, part = fract(level), up = smoothstep(0.18, 0.3, level);
+      float level = (vHigh + 0.75) / ${LEDGE.toFixed(2)}, part = fract(level), up = smoothstep(0.3, 0.42, level);
       diffuseColor.rgb = mix(diffuseColor.rgb, ${at(HUES.chalk)}, up * 0.62 * (smoothstep(0.22, 0.27, part) - smoothstep(0.5, 0.55, part)));
       diffuseColor.rgb = mix(diffuseColor.rgb, ${at(HUES.damp)}, up * 0.5 * smoothstep(0.62, 0.68, part));
       diffuseColor.rgb = mix(diffuseColor.rgb, ${at(HUES.chalk)}, 0.5 * (smoothstep(-0.93, -0.9, vHigh) - smoothstep(-0.88, -0.85, vHigh)));
@@ -113,8 +113,8 @@ function drain() {
   place_.hole = { x, z, r: R - 0.6 };
   const add = (geometry, material, y = 0) => { const o = new THREE.Mesh(geometry, material); o.position.set(x, y, z); o.receiveShadow = true; g.add(o); return o; };
   const lathe = (list, m) => add(new THREE.LatheGeometry(list.map(([r, y]) => new THREE.Vector2(r, y)), 56), m);
-  lathe([[R + 1.2, -2.4], [R + 1.1, -0.2], [R + 0.6, 0.15], [R - 0.2, 0.1], [R - 0.9, -0.5]], M_.side).castShadow = true; lathe([[R - 0.9, -0.5], [R - 3, -3], [R - 4.6, -7], [R - 5.2, -14]], stone(blendOf(HUES.slab, '#000000', 0.45))); add(new THREE.CircleGeometry(R - 4.6, 40).rotateX(-Math.PI / 2), M_.hole, -8);
-  const fall = lathe([[R + 0.2, 0.22], [R - 0.9, -0.36], [R - 2.95, -2.9], [R - 4.5, -7]], M_.swirl.clone()); fall.material.map = M_.swirl.map.clone(); fall.material.map.repeat.set(5, 1); fall.material.transparent = true; fall.material.opacity = 0.62;
+  lathe([[R + 1.2, -2.4], [R + 1.1, -0.2], [R + 0.6, 0.15], [R - 0.2, 0.1], [R - 0.9, -0.5]], M_.side).castShadow = true; lathe([[R - 0.9, -0.5], [R - 3, -3], [R - 4.6, -7], [R - 5.2, -14]], stone(blendOf(HUES.slab, '#000000', 0.45))); add(new THREE.CircleGeometry(R - 3.4, 40).rotateX(-Math.PI / 2), M_.hole, -4.2);
+  const fall = lathe([[R + 0.2, 0.22], [R - 0.9, -0.36], [R - 2.95, -2.9], [R - 3.4, -4.1]], M_.swirl.clone()); fall.material.map = M_.swirl.map.clone(); fall.material.map.repeat.set(5, 1); fall.material.transparent = true; fall.material.opacity = 0.62; fall.material.color.set(DARK ? '#7d8798' : '#a9b0bb');
   const ring = new THREE.RingGeometry(R + 0.9, R + 8.5, 72, 3).rotateX(-Math.PI / 2), at_ = ring.attributes.position, uv = ring.attributes.uv; for (let i = 0; i < at_.count; i++) uv.setXY(i, Math.atan2(at_.getZ(i), at_.getX(i)) / (Math.PI * 2) * 4, (Math.hypot(at_.getX(i), at_.getZ(i)) - R) / 9);
   // The seam, where the angle jumps, is hidden by splitting the ring in two halves that each count on.
   for (let i = 0; i < ring.index.count; i += 3) { const c = [0, 1, 2].map(k => ring.index.getX(i + k)), u = c.map(k => uv.getX(k)); if (Math.max(...u) - Math.min(...u) > 2) c.forEach((k, j) => { if (u[j] < 0) uv.setX(k, u[j] + 4); }); }
@@ -128,6 +128,8 @@ function village() {
   const { open, still, roll } = place_, [a, b] = open, { x, z } = place_.eye = a, k = Math.min(1, a.r / 11);
   still.put(M_.wall, SHAPES.box, place(x, 4, z, 0.1, 5 * k, 10, 5 * k)); still.put(M_.roof, SHAPES.roof, place(x, 11.6, z, 0.1, 6 * k, 5.4, 6 * k)); still.put(M_.dark, SHAPES.box, place(x, 6.6, z, 0.1, 5.1 * k, 2, 1.2)); still.put(M_.dark, SHAPES.box, place(x, 6.6, z, 0.1, 1.2, 2, 5.1 * k)); still.put(M_.pale, SHAPES.box, place(x, 2.1, z, 0.1, 5.12 * k, 0.5, 5.12 * k)); still.put(M_.moss, SHAPES.box, place(x, 0.4, z, 0.1, 5.16 * k, 1.6, 5.16 * k)); still.put(M_.rail, SHAPES.box, place(x, 15, z, 0.1, 0.16, 2, 0.16)); still.put(M_.rail, SHAPES.box, place(x, 15.2, z, 0.1, 1, 0.16, 0.16));
   for (let n = 0, tries = 0; n < 4 && tries < 60; tries++) { const t = roll() * 6.28, d = 6 + roll() * 9, hx = x + Math.cos(t) * d, hz = z + Math.sin(t) * d; if (place_.off(hx, hz) < 10 || place_.houses?.some(h => Math.hypot(h[0] - hx, h[1] - hz) < 7.5)) continue; (place_.houses ??= []).push([hx, hz]); n++; house(hx, hz, roll() * 0.6, 4 + roll() * 1.5, 3.4 + roll()); }
+  // Each loop of the road has something of its own in it.
+  open.slice(2).forEach((o, n) => { if (o.r < 6) return; house(o.x - 2, o.z - 2.5, 0.1 + n * 0.5, 5.5, 4.2); boat(o.x + 3, o.z + 3.4, 2.4 - n, n ? M_.yellow : M_.red, n ? -0.28 : 0.3); (place_.houses ??= []).push([o.x - 2, o.z - 2.5], [o.x + 3, o.z + 3.4]); });
   pool(b.x, b.z, b.r + 3); boat(b.x + 1, b.z + 1, 0.7, M_.blue, 0.24);
 }
 function house(x, z, turn, l, w) { const { still, roll } = place_, cos = Math.cos(turn), sin = Math.sin(turn), wall = (f, s, a, b, h) => still.put(M_.wall, SHAPES.box, place(x + cos * f - sin * s, h / 2 - 0.7, z + sin * f + cos * s, turn, a, h, b)); wall(-l / 2, 0, 0.4, w, 2.6 + roll()); wall(l / 2, 0, 0.4, w, 3.6 + roll()); wall(0, -w / 2, l, 0.4, 2.4 + roll()); wall(-l * 0.3, w / 2, l * 0.4, 0.4, 1.7 + roll()); wall(l * 0.34, w / 2, l * 0.32, 0.4, 2.2); still.put(M_.dark, SHAPES.box, place(x, -0.5, z, turn, l, 0.2, w)); still.put(M_.wood, SHAPES.box, place(x, 2.1, z, turn, l, 0.18, 0.2, 0.12)); }

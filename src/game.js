@@ -22,7 +22,7 @@ function build() {
 }
 const go = () => { setMode('race'); startRound(); };
 function chooseTrack(id) { if (track === id) return; track = id; saved.set('track', id); setMode('race'); reset(); } function chooseStyle(s) { style = s; saved.set('style', s); } const otherTrack = () => chooseTrack(TRACK_IDS[(TRACK_IDS.indexOf(track) + 1) % TRACK_IDS.length]);
-function paintTitle() { for (const [id, now] of [['tracks', track], ['styles', style]]) for (const b of $(id).querySelectorAll('button')) { b.classList.toggle('on', b.dataset.value === now); b.setAttribute('aria-pressed', b.dataset.value === now); } put_('about', `${say(`a_${track}`)} ${bestLine(kept())}`); put_('way', say(`s_${style}`)); }
+function paintTitle() { for (const [id, now] of [['tracks', track], ['styles', style]]) for (const b of $(id).querySelectorAll('button')) { b.classList.toggle('on', b.dataset.value === now); b.setAttribute('aria-pressed', b.dataset.value === now); } put_('about', sentences([say(`a_${track}`), bestLine(kept())], LANG)); put_('way', say(`s_${style}`)); }
 function toTitle() { setMode('race'); reset(); show('title'); paintTitle(); }
 
 // The race and the sound test share one window: each has its own things, lens and light.

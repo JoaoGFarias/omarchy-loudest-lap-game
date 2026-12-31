@@ -34,7 +34,7 @@
   .race .screen { background: none; } .race #title { place-items: center start; padding-left: 4vw; box-sizing: border-box; } .race #title > div { max-width: min(92vw, 560px); margin: auto auto auto 0; }
   #title .row > span { min-width: 5.4em; text-align: right; align-self: center; } #title .row { justify-content: flex-start; } #about, #way { min-height: 1.3em; font-size: 15px !important; }
   @media (max-width: 700px) { .race #title { padding: 0; place-items: center; } .race #title > div { margin: auto; } #d-map canvas { width: 110px; height: 78px; } #clock, #kmh { font-size: 22px; } #hint { bottom: 120px; max-width: 80vw; } }
-  @media (max-height: 420px) { #d-map canvas { width: 110px; height: 78px; } #clock, #kmh { font-size: 22px; } #title .row { flex-wrap: nowrap; } }
+  @media (max-height: 420px) { #d-map canvas { width: 110px; height: 78px; } #clock, #kmh { font-size: 22px; } #title .row { flex-wrap: nowrap; } #title .row > span, #about, #way { font-size: 13px !important; } #hint { bottom: 10px; font-size: 12px; max-width: 46vw; padding: 5px 10px !important; } #herald { font-size: 16px; top: 44px; padding: 5px 14px; white-space: nowrap; } #lap, #record { font-size: 13px; } }
   #title h1 { margin-bottom: 6px; } #title p { margin: 5px 0; } #title .row { margin: 9px 0; }
   #panel { flex-direction: column; align-items: stretch; gap: 6px; } #panel .row { margin: 0; justify-content: flex-start; } #tip { margin-right: auto; }
   #band { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
