@@ -1,7 +1,7 @@
 // ---- The race on screen: input, camera, van, sounds and dials. The rules are in race.js and the parts it uses. ----
 const TICKS = 1 / 120, HOLD = 2.8, SPEEDS = [60, 70, 80, 90, 100], STYLES = ['turn', 'point'], TRACK_IDS = TRACKS.map(t => t.id);
 const picked = (key, among, first) => { const v = saved.get(key, first); return among.includes(v) ? v : first; };
-let mode = 'race', track = picked('track', TRACK_IDS, TRACK_IDS[0]), style = picked('style', STYLES, 'turn'), tempo = picked('tempo', SPEEDS, 100), autoGas = saved.get('autoGas', false) === true, showGhost = saved.get('showGhost', true) !== false;
+let mode = 'race', track = picked('track', TRACK_IDS, TRACK_IDS[0]), style = picked('style', STYLES, 'turn'), tempo = picked('tempo', SPEEDS, 100), autoGas = saved.get('autoGas', false) === true, showGhost = saved.get('showGhost', true) !== false, help = saved.get('help', true) !== false;
 let race, demo, wheel = 'keys', left = 0, done = 0, van_, ghost_, ring, spotMark, rideNoise = null, eye = null, mapCard = null, mapFit = null, scrape = 0, hinted = '', slidFor = 0, gapAt = -1, tickBy = 0;
 const ROADS = new Map(), trackOf = id => TRACKS.find(t => t.id === id), roadOf = id => { if (!ROADS.has(id)) ROADS.set(id, buildRoad(trackOf(id))); return ROADS.get(id); };
 const lapKey = () => `lap-${track}-${markOf(trackOf(track))}-${tempo}`, bestKey = () => `best-${track}-${tempo}`, formatLap = s => formatScore(s * 1000), kept = () => { const lap = saved.get(lapKey(), null); return sound_(lap) ? lap : null; };
@@ -51,11 +51,10 @@ function hands() {
   if (wheel === 'mouse') {
     const at = pickPlane(van.y + 0.5), dx = at ? at.x - van.x : 0, dz = at ? at.z - van.z : 0; hands.at = at;
     if (Math.hypot(dx, dz) < 4.5) return { gas: speedOf(van) > 2 ? -1 : 0, steer: 0, hand: hands.right };
-    return { point: Math.atan2(dz, dx), hand: hands.right };
+    return { point: Math.atan2(dz, dx), gas, hand: hands.right };
   }
   if (style === 'point') {
-    if (gas < 0) return { gas: -1, steer: 0, hand };
-    const point = s ? pointOf(s.x, s.y) : pointOf(across, down); return point === null ? { gas: gas || (autoGas ? 1 : 0), steer: 0, hand } : { point, hand };
+    const point = s ? pointOf(s.x, s.y) : pointOf(across, down); return point === null ? { gas: gas || (autoGas ? 1 : 0), steer: 0, hand } : { point, gas, hand };
   }
   if (s) return { gas, steer: clamp(Math.sign(s.x) * Math.max(0, Math.abs(s.x) - 0.18) / 0.72, -1, 1), hand };
   return { gas: clamp(gas - down, -1, 1), steer: across, hand };
@@ -66,7 +65,7 @@ function update(dt) {
   if (mode === 'sound') { updateTest(); return; }
   if (wasPressed('info')) urge(whereItStands()); if (wasPressed('rescue') && running(race) && !race.down && !race.over) rescue(race);
   const wish = race.over ? think(demo, race, dt) : hands(); left += dt * tempo / 100;
-  while (left >= TICKS) { left -= TICKS; tick(race, wish, TICKS, { auto: autoGas }); conduct(show_, race); for (const e of race.events.splice(0)) happen(e); }
+  while (left >= TICKS) { left -= TICKS; tick(race, wish, TICKS, { auto: autoGas, help: help && !race.over }); conduct(show_, race); for (const e of race.events.splice(0)) happen(e); }
   if (race.over && (done += dt) > HOLD) finishRace();
 }
 const byNow = () => { const by = race.over ? null : gap(race), n = by === null ? 0 : Math.round(Math.abs(by) * 10) / 10; return n ? say(by > 0 ? 'gapBehind' : 'gapAhead', { n }) : ''; };
@@ -174,6 +173,7 @@ function gameOptions(setting) {
   const keep = (key, value) => saved.set(key, value), again = () => { if (_optionsFrom !== 'title') return; reset(); paintTitle(); };
   setting(say('optSteer'), [say('turnStyle'), say('pointStyle')], STYLES.indexOf(style), n => { chooseStyle(STYLES[n]); paintTitle(); });
   setting(say('optGas'), [say('byHand'), say('auto')], autoGas ? 1 : 0, n => { autoGas = n === 1; keep('autoGas', autoGas); });
+  setting(say('optHelp'), [say('on'), say('off')], help ? 0 : 1, n => { help = n === 0; keep('help', help); });
   setting(say('optSpeed'), SPEEDS.map(n => say('percent', { n })), SPEEDS.indexOf(tempo), n => { if (tempo === SPEEDS[n]) return; tempo = SPEEDS[n]; keep('tempo', tempo); if (mode === 'race' && _optionsFrom !== 'title') { reset(); _optionsFrom = 'title'; } again(); });
   setting(say('optGhost'), [say('on'), say('off')], showGhost ? 0 : 1, n => { showGhost = n === 0; keep('showGhost', showGhost); });
 }

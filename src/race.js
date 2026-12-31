@@ -1,9 +1,11 @@
 // A race: the countdown, laps, falling and coming back, and the ghost to beat. No drawing in here: tick() leaves
 // what happened in race.events, as data. The same hands at the same steps always give the same race.
-import { spot, onRoad, groundAt, turnTo, nextTo } from './road.js';
-import { newVan, drive, fly, speedOf } from './motor.js';
+import { spot, lineAt, onRoad, groundAt, turnTo, nextTo } from './road.js';
+import { newVan, drive, fly, speedOf, spec } from './motor.js';
 import { rails, RAIL } from './walls.js';
 import { wheels } from './steer.js';
+import { helped } from './help.js';
+import { planOf } from './plan.js';
 import { newTape, note, lapOf, ghostTime } from './ghost.js';
 
 export const COUNT = 4, GRID = 7;                                    // stick clicks before the start; metres behind the line
@@ -11,12 +13,16 @@ const KNOCK = 3, LOST = 0.8, STUCK = 2.5, AGAIN = 9, BACKWARDS = 1.2;
 // ghost: { time, list } of the lap to beat, or null. pulse: seconds between two clicks of the countdown.
 export function newRace(road, { laps = 4, ghost = null, kind = 'stopgap', pulse = 0.8 } = {}) {
   const at = spot(road, -GRID);
-  return { road, laps, ghost, pulse, van: newVan(kind, at), at: onRoad(road, at.x, at.z, at.piece.n), way: -GRID, count: COUNT * pulse, clicks: COUNT + 1, time: 0, lap: 0, lapTime: 0, times: [],
+  const van = newVan(kind, at);
+  return { plan: planOf(road, spec(van)), road, laps, ghost, pulse, van, at: onRoad(road, at.x, at.z, at.piece.n), way: -GRID, count: COUNT * pulse, clicks: COUNT + 1, time: 0, lap: 0, lapTime: 0, times: [],
     best: ghost?.time ?? null, tape: newTape(), record: ghost, off: false, down: 0, still: 0, wrong: 0, warned: false, over: null, events: [] };
 }
 export const running = race => race.count <= 0;
-// The way the road goes a little ahead of the van: what a player looks at.
-export const roadAhead = race => spot(race.road, race.at.s + 3 + speedOf(race.van) * 0.3).angle;
+// The way to go from here to the racing line a little ahead: what a player who points means by "along the road".
+export function roadAhead({ road, van, at }) {
+  const far = at.s + 4 + speedOf(van) * 0.36, goal = spot(road, far, lineAt(road, far).across);
+  return Math.atan2(goal.z - van.z, goal.x - van.x);
+}
 // How far behind the ghost, in seconds; less than nothing is ahead of it, and null is no ghost, or no lap yet.
 export const gap = race => race.ghost && race.way > 0 ? race.lapTime - ghostTime(race.ghost, race.way - race.lap * race.road.length) : null;
 
@@ -29,7 +35,7 @@ export function tick(race, hands, dt, how = {}) {
   }
   race.time += dt;
   if (race.down) { race.down += dt; van.vy -= 13 * dt; van.y += van.vy * dt; van.x += van.vx * dt; van.z += van.vz * dt; if (race.down > LOST) rescue(race); clock(race, dt); return; }
-  const { gas, steer, hand } = wheels(van, hands, roadAhead(race), how), was = race.at;
+  const was = race.at, wish = wheels(van, hands, roadAhead(race), how), { gas, steer, hand } = how.help ? helped(van, was, road, wish, race.plan) : wish;
   drive(van, { gas, steer, hand }, dt, van.air ? undefined : groundAt(was), was.slope * Math.cos(van.angle - was.angle));
   if (!race.off) { const hit = rails(road, van, was.piece.n); if (hit) events.push({ what: hit.hard > KNOCK ? 'knock' : 'scrape', ...hit }); }
   const at = race.at = onRoad(road, van.x, van.z, was.piece.n);

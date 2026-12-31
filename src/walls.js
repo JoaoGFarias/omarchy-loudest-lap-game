@@ -17,7 +17,7 @@ export function rails(road, van, near) {
     // Stryker disable next-line EqualityOperator: with no closing speed the push is nothing either way
     if (into <= 0) continue;
     // Springs back a little, and rubs: a scrape along a rail costs speed, but never stops a van dead.
-    const push = into * 1.25 / easeAt(van, x, z, nx, nz), tx = -nz, tz = nx, along = vx * tx + vz * tz, rub = -Math.sign(along) * Math.min(Math.abs(along) * 0.2, push * 0.12);
+    const push = into * 1.25 / easeAt(van, x, z, nx, nz), tx = -nz, tz = nx, along = vx * tx + vz * tz, rub = -Math.sign(along) * Math.min(Math.abs(along) * 0.3, push * 0.3);
     shove(van, x, z, nx * push + tx * rub, nz * push + tz * rub);
     // And it helps the nose round to the road's way, the more the harder it hit, so that nobody stays pinned to it.
     van.spin += Math.max(-1.6, Math.min(1.6, turnTo(at.angle - van.angle))) * Math.min(1, into / 5);
