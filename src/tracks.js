@@ -5,13 +5,12 @@ export const STOPS = [
   { id: 'drain', tracks: ['plughole', 'spillway', 'tidemark', 'low_water'] }, { id: 'pans', tracks: ['crust', 'brine', 'rake', 'conveyor'] }, { id: 'ridge', tracks: ['crosswind', 'blade', 'washboard', 'long_drop'] },
   { id: 'glass', tracks: ['pane', 'sprinkler', 'two_aisles', 'compost'] }, { id: 'mast', tracks: ['spiral', 'woofer', 'lights_out', 'sign_off'] },
 ];
-// ready: it has its scenery and its words too. The others are only driven by the tests so far.
-export const PLANNED = [
+export const TRACKS = [
   // The Drain: an emptied reservoir.
-  { id: 'plughole', ready: true, song: 'exposure', road: 's5 R s u s r s3 b s3 R s d s r s2', things: [{ at: 6, side: -1, what: 'soft' }, { at: [9, 10], side: 1, what: 'soft', last: true }] },
+  { id: 'plughole', song: 'exposure', road: 's5 R s u s r s3 b s3 R s d s r s2', things: [{ at: 6, side: -1, what: 'soft' }, { at: [9, 10], side: 1, what: 'soft', last: true }] },
   { id: 'spillway', song: 'depot', road: 's3 l s2 r s r s u2 d2 s r s6 R s2 r s2', things: [{ at: 18, side: 1, what: 'slick' }, { at: [19, 21], side: -1, what: 'slick', last: true }, { at: [13, 14], side: 1, what: 'cash' }] },
   { id: 'tidemark', song: 'exposure', road: 's3 r u s d s2 R u s d s3 r s4 r s l s r s2', things: [{ at: 5, side: -1, what: 'hole' }, { at: 11, side: 1, what: 'hole' }, { at: 17, side: 0, what: 'cash' }, { at: 18, side: -1, what: 'hole', last: true }] },
-  { id: 'low_water', ready: true, song: 'depot', road: 's3 r s2 R s2 r s u2 s d2 s2 l2 s4 l s', things: [{ at: 21, side: 1, what: 'soft' }, { at: [20, 22], side: -1, what: 'soft', last: true }] },
+  { id: 'low_water', song: 'depot', road: 's3 r s2 R s2 r s u2 s d2 s2 l2 s4 l s', things: [{ at: 21, side: 1, what: 'soft' }, { at: [20, 22], side: -1, what: 'soft', last: true }] },
   // The Pans: a salt works.
   { id: 'crust', song: 'depot', road: 's3 r s5 r s2 b s4 r s3 r s l s r s2', things: [{ at: [5, 6, 7], side: 1, what: 'crust' }, { at: [5, 6, 7], side: -1, what: 'soft' }, { at: [15, 16], side: 1, what: 'crust' }, { at: [15, 16], side: -1, what: 'soft' }, { at: 19, side: 0, what: 'cash' }, { at: 20, side: 1, what: 'soft', last: true }] },
   { id: 'brine', song: 'depot', road: 's3 r2 s4 l s2 r s2 r s5 r2 L s2', things: [{ at: 6, side: 1, what: 'slick' }, { at: 8, side: -1, what: 'slick' }, { at: 14, side: -1, what: 'slick' }, { at: 18, side: 1, what: 'slick' }, { at: 20, side: -1, what: 'slick', last: true }, { at: 10, side: 1, what: 'slick', last: true }, { at: 19, side: -1, what: 'cash' }] },
@@ -33,5 +32,4 @@ export const PLANNED = [
   { id: 'lights_out', song: 'exposure', road: 's3 r s2 r b L R l r s2 r s6 r s4', things: [{ at: [6, 7, 8, 9, 10, 11], side: 0, what: 'dark' }, { at: [16, 17, 18], side: 0, what: 'dark' }, { at: [12, 13, 14, 15, 19, 20, 21, 22], side: 0, what: 'dark', last: true }, { at: 17, side: 1, what: 'cash' }] },
   { id: 'sign_off', song: 'exposure', road: 's3 r s u r R u s2 d r s r d r s5 l2 s2', things: [{ at: [9, 10], side: -1, what: 'hole' }, { at: [18, 19, 20], side: 1, what: 'belt', push: 9 }, { at: [18, 19, 20], side: -1, what: 'belt', push: -9 }, { at: 19, side: -1, what: 'cash' }, { at: 13, side: 1, what: 'woofer', push: 5, beats: 4 }, { at: 17, side: 1, what: 'blade', beats: 4, last: true }] },
 ];
-export const TRACKS = PLANNED.filter(t => t.ready);
 export const stopOf = id => STOPS.find(s => s.tracks.includes(id));

@@ -4,7 +4,7 @@ import { newDriver, think, easeFor, DRIVERS } from '../src/rival.js';
 import { newRace, tick } from '../src/race.js';
 import { buildRoad, spot, onRoad, lineAt } from '../src/road.js';
 import { contest, BAND } from '../testlib/drives.js';
-import { PLANNED as TRACKS } from '../src/tracks.js';
+import { TRACKS } from '../src/tracks.js';
 import { PARTS } from '../src/song.js';
 
 const DT = 1 / 120, road = buildRoad({ id: 'x', road: 's9 r s2 r s9 r s2 r' });

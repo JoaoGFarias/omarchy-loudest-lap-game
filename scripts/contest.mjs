@@ -1,5 +1,5 @@
 // Races of four bots: node scripts/contest.mjs [races] [nerve]. Who wins, from which place on the grid, how many shots and wrecks.
-import { PLANNED as TRACKS } from '../src/tracks.js';
+import { TRACKS } from '../src/tracks.js';
 import { buildRoad } from '../src/road.js';
 import { contest, BAND } from '../testlib/drives.js';
 const races = Number(process.argv[2] ?? 40), nerve = Number(process.argv[3] ?? 1.1), only = process.argv[4];

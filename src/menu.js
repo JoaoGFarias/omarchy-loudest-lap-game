@@ -3,14 +3,35 @@
 const menu = { page: 'home', at: 0, sure: null }, pages = {};
 const list_ = () => pages[menu.page]().filter(Boolean);
 const choice = (id, label, key, among, name, note, more = {}) => ({ id, label, value: name(setup[key]), note: note?.(setup[key]), by: n => { setup[key] = among[(among.indexOf(setup[key]) + n + among.length) % among.length]; saved.set('setup', setup); more.then?.(); }, ...more });
-const vanNote = k => { const v = VANS[k]; return `${say(`va_${k}`)} ${say('vanNumbers', { push: v.push, top: Math.round(v.top * 3.6), grip: v.grip, health: v.health })}`; };
+const vanNote = (k, v = VANS[k]) => { return `${say(`va_${k}`)} ${say('vanNumbers', { push: Math.round(v.push * 10) / 10, top: Math.round(v.top * 3.6), grip: Math.round(v.grip * 10) / 10, health: v.health })}`; };
 const refresh = () => { round = preview(); reset(); };
-const trackItem = () => choice('track', say('optTrack'), 'track', TRACK_IDS, t => say(`t_${t}`), t => sentences([say(`a_${t}`), setup.mode === 'trial' ? bestLine(keptFor(t)) : ''], LANG), { then: refresh });
+const trackItem = () => choice('track', say('optTrack'), 'track', TRACK_IDS, t => say(`t_${t}`), t => sentences([`${say(`stop_${stopOf(t).id}`)}.`, say(`a_${t}`), setup.mode === 'trial' ? bestLine(keptFor(t)) : ''], LANG), { then: refresh });
 const driverItem = () => choice('driver', say('driver'), 'driver', Object.keys(DRIVERS), d => `${TAGS[DRIVERS[d].part]} ${DRIVERS[d].called}`, d => `${say(DRIVERS[d].part)}. ${say(`d_${d}`)}`, { then: refresh });
 const armItems = () => SLOTS.map(slot => choice(slot, say(slot), slot, KINDS[slot], k => say(`w_${k}`), k => say(`wa_${k}`)));
 pages.home = () => { const racing = setup.mode === 'race'; return [
+  { id: 'season', label: say('page_season'), value: say(`stop_${STOPS[nextRace(tour).stop].id}`), note: say('seasonNote'), act: () => toTour() },
   choice('mode', say('mode'), 'mode', ['race', 'trial'], m => say(`m_${m}`), m => say(`ma_${m}`), { then: refresh }), trackItem(),
   ...(racing ? [driverItem(), choice('van', say('van'), 'van', Object.keys(VANS), v => say(`v_${v}`), vanNote, { then: refresh }), ...armItems(), choice('level', say('level'), 'level', LEVELS, l => say(l), l => say(`la_${l}`), { then: refresh })] : []) ]; };
+
+// The tour: which race, in which van, and what the story has come to.
+let tour = seasonFrom(saved.get('season', null)) ?? newSeason(), leg = nextRace(tour);
+const keepTour = () => { if (!FIXED_SEED) saved.set('season', tour); }, money = n => n.toLocaleString(LANG), lastOpen = () => STOPS.reduce((m, _, i) => isOpen(tour, i) ? i : m, 0);
+const toTour = () => { leg = nextRace(tour); menu.page = 'season'; refresh(); openPage('season'); tell($('tale').textContent); };
+const turnLeg = change => { change(); refresh(); };
+const legNote = () => { const { guest } = raceAt(leg.stop, leg.n), was = tour.places[leg.stop][leg.n], id = raceAt(leg.stop, leg.n).track; return sentences([guest ? say('encoreNote', { name: guest.called }) : say(`a_${id}`), was === null ? say('notDriven') : say('bestPlace', { n: was + 1 })], LANG); };
+pages.season = () => { const { track, guest } = raceAt(leg.stop, leg.n), open = lastOpen() + 1; return [
+  { id: 'stop', label: say('stopLabel'), value: say(`stop_${STOPS[leg.stop].id}`), note: say('pointsHere', { n: pointsAt(tour, leg.stop), of: ENOUGH }), by: n => turnLeg(() => { leg = { stop: (leg.stop + n + open) % open, n: 0 }; const at = tour.places[leg.stop].indexOf(null); leg.n = Math.max(0, at); }) },
+  { id: 'race', label: say('raceLabel'), value: say(guest ? 'encore' : 'raceNo', { n: leg.n + 1, track: say(`t_${track}`) }), note: legNote(), by: n => turnLeg(() => { leg.n = (leg.n + n + RACES) % RACES; }) },
+  driverItem(), { id: 'tourVan', label: say('van'), value: say(`v_${tour.van}`), note: vanNote(tour.van, tuned(tour.van, tour.parts)), by: n => turnLeg(() => { tour.van = tour.owned[(tour.owned.indexOf(tour.van) + n + tour.owned.length) % tour.owned.length]; keepTour(); }) },
+  ...armItems(), choice('level', say('level'), 'level', LEVELS, l => say(l), l => say(`la_${l}`), { then: refresh }),
+  { id: 'garage', label: say('page_garage'), value: money(tour.money), note: say('moneyIs', { n: money(tour.money) }), act: () => openPage('garage') },
+  { id: 'over', label: say('startOver'), note: say('seasonNote'), sure: say('sureOver'), act: () => { tour = newSeason(); keepTour(); toTour(); } }, { id: 'back', label: say('backTo'), act: () => { menu.page = 'home'; refresh(); openPage('home'); } } ]; };
+pages.season.press = () => go(); pages.season.text = () => say(`tale_${isWon(tour) ? STOPS.length : lastOpen()}`);
+const goods = (id, item, label, value, note) => { const price = priceOf(tour, item); return { id, label, value: price === null ? say('soldOut') : money(price), note: price !== null && price > tour.money ? sentences([note, say('tooDear', { n: money(tour.money) })], LANG) : sentences([note, value], LANG), off: price === null, act: () => { if (buy(tour, item)) { keepTour(); refresh(); sound(660, 0.12, 'triangle', 990, 0.2); tell(say('bought')); } else sound(200, 0.12, 'triangle', 150, 0.2); } }; };
+pages.garage = () => [
+  ...Object.keys(UPGRADES).map(k => goods(k, { part: k }, say(`p_${k}`), say('stepsDone', { n: tour.parts[k] }), say(`pa_${k}`))), ...SLOTS.map(s => goods(s, { charge: s }, say('chargeFor', { what: say(s) }), `${tour.charges[s]}`, say('chargeNote'))),
+  ...Object.keys(VANS).filter(k => !tour.owned.includes(k)).map(k => goods(k, { van: k }, say('newVan', { what: say(`v_${k}`) }), '', vanNote(k))), { id: 'back', label: say('backTo'), act: () => openPage('season') } ];
+pages.garage.back = 'season'; pages.garage.title = () => `${say('page_garage')}. ${say('moneyIs', { n: money(tour.money) })}`;
 
 function buildMenu() { $('menu').addEventListener('focusin', event => { const at = Number(event.target.closest('.item')?.dataset.at); if (Number.isInteger(at) && at !== menu.at) { menu.at = at; menu.sure = null; markItem(); } }); openPage('home'); }
 function openPage(id, at = 0) { menu.page = id; menu.at = at; menu.sure = null; paintMenu(); }
@@ -22,7 +43,7 @@ function paintMenu() {
     if (item.by) { const label = document.createElement('span'); label.textContent = item.label; const name = `${item.label}: ${item.value}`; row.append(label, button('‹', `${name}. ${say('previous')}`, () => turnItem(item, -1), 'less'), button(item.value, `${name}. ${item.note ?? ''}`, () => turnItem(item, 1), 'main'), button('›', `${name}. ${say('next')}`, () => turnItem(item, 1), 'more')); }
     else { const b = button(item.label, [item.label, item.value, item.note].filter(Boolean).join('. '), () => doItem(item), 'main'); if (item.value) { const s = document.createElement('small'); s.textContent = ` ${item.value}`; b.append(s); } row.append(b); }
     return row; }));
-  $('page-name').hidden = menu.page === 'home'; $('goal').hidden = menu.page !== 'home'; $('begin').hidden = menu.page !== 'home'; if (menu.page !== 'home') put_('page-name', pages[menu.page].title?.() ?? say(`page_${menu.page}`)); markItem(); if (inside) ($('menu').children[menu.at]?.querySelector(`[data-part=${part}]`) ?? $('menu').children[menu.at]?.querySelector('[data-part=main]'))?.focus({ preventScroll: false });
+  $('page-name').hidden = menu.page === 'home'; $('goal').hidden = menu.page !== 'home'; $('begin').hidden = menu.page !== 'home' && !pages[menu.page].press; $('tale').textContent = pages[menu.page].text?.() ?? ''; $('tale').hidden = !pages[menu.page].text; if (menu.page !== 'home') put_('page-name', pages[menu.page].title?.() ?? say(`page_${menu.page}`)); markItem(); if (inside) ($('menu').children[menu.at]?.querySelector(`[data-part=${part}]`) ?? $('menu').children[menu.at]?.querySelector('[data-part=main]'))?.focus({ preventScroll: false });
 }
 function markItem() { const list = list_(); [...$('menu').children].forEach((row, i) => row.classList.toggle('on', i === menu.at)); put_('note', list[menu.at]?.note ?? ''); }
 const turnItem = (item, n) => { item.by(n); sound(520, 0.05, 'triangle', 620, 0.1); paintMenu(); };
@@ -38,7 +59,7 @@ function screenInput(key) {
     const list = list_(), by = has('left') ? -1 : has('right') ? 1 : 0, to = has('up') ? -1 : has('down') ? 1 : 0, chosen = $('menu').contains(document.activeElement);
     if (to) { focusItem(chosen ? (menu.at + to + list.length) % list.length : to > 0 ? 0 : list.length - 1); return true; }
     if (by) { if (!chosen) focusItem(menu.at); const item = list[menu.at]; if (item.by) { turnItem(item, by); $('menu').children[menu.at].querySelector('[data-part=main]').focus(); } return true; }
-    if (menu.page !== 'home' && (key === 'Escape' || key === 't' || key === 'Backspace')) { openPage(pages[menu.page].back ?? 'home'); return true; }
+    if (menu.page !== 'home' && (key === 'Escape' || key === 't' || key === 'Backspace')) { if (menu.page === 'season') { menu.page = 'home'; refresh(); } openPage(pages[menu.page].back ?? 'home'); return true; }
     if (has('action')) { wheel0 = 'keys'; press(); return true; } return false;
   }
   if (key === 't') { toTitle(); return true; } if (key === 'n' && !$('other').hidden) { $('other').click(); return true; } if (has('action')) { onwards(); return true; } return false;

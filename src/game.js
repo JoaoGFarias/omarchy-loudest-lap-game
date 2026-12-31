@@ -8,7 +8,7 @@ let race, round, drivers = [], seats = [], vans = [], ghost_, rings = [], rideNo
 const ROADS = new Map(), trackOf = id => TRACKS.find(t => t.id === id), roadOf = id => { if (!ROADS.has(id)) ROADS.set(id, buildRoad(trackOf(id))); return ROADS.get(id); };
 const lapKey = () => `lap-${round.track}-${markOf(trackOf(round.track))}-${tempo}`, bestKey = () => `best-${round.track}-${tempo}`, formatLap = s => formatScore(s * 1000), keptFor = id => { const lap = saved.get(`lap-${id}-${markOf(trackOf(id))}-${tempo}`, null); return sound_(lap) ? lap : null; };
 const bestLine = lap => lap ? say('bestLap', { time: formatLap(lap.time) }) : say('noBest');
-const isMe = i => seats.find(s => s.i === i), me = () => seats[0].me, nameOf = r => DRIVERS[r.name].called;
+const isMe = i => seats.find(s => s.i === i), me = () => seats[0].me, nameOf = r => (r.name === 'guest' ? round.guest : DRIVERS[r.name]).called;
 
 function build() {
   buildGlow(0.42, 0.78); materials(); readyVans(); buildDust(); buildArms(); ghost_ = ghostView(); scene.add(ghost_);
@@ -26,7 +26,13 @@ const myself = () => ({ name: setup.driver, part: DRIVERS[setup.driver].part, ki
 // A round as data: { mode, track, laps, field }, with whoever is human in the order of the seats.
 const alone = () => ({ mode: 'trial', track: setup.track, laps: LAPS, field: [{ name: 'marla', part: 'guitar', human: true }] });
 const single = () => ({ mode: 'race', track: setup.track, laps: LAPS, field: [...Object.keys(DRIVERS).filter(n => n !== setup.driver).map(n => rival(n)), myself()] });
-const preview = () => setup.mode === 'trial' ? alone() : single();
+// A race of the tour: one's own van with its parts, and rivals who have bought some too.
+function tourRound() {
+  const { track, changed, guest } = raceAt(leg.stop, leg.n), parts = rivalParts(leg.stop), out = guest && (guest.instead === setup.driver ? Object.keys(DRIVERS).find(n => n !== setup.driver) : guest.instead), charges = Object.fromEntries(SLOTS.map(s => [s, CHARGES + RIVALS[leg.stop]]));
+  const field = Object.keys(DRIVERS).filter(n => n !== setup.driver).map(n => { const r = rival(n); if (n === out) Object.assign(r, { name: 'guest', kind: guest.kind, how: { ...r.how, ways: guest.ways } }); return { ...r, tune: tuned(r.kind, parts), charges }; });
+  return { mode: 'season', track, laps: LAPS, changed, guest, ...leg, field: [...field, { ...myself(), kind: tour.van, tune: tuned(tour.van, tour.parts), charges: tour.charges }] };
+}
+const preview = () => menu.page !== 'home' ? tourRound() : setup.mode === 'trial' ? alone() : single();
 const go = () => { round = preview(); startRound(); };
 function toTitle() { round = preview(); reset(); show('title'); openPage(menu.page); }
 function resized() { fitPixels(); for (const s of seats) s.eye = null; if (race) layDials(); }
@@ -34,7 +40,7 @@ function resized() { fitPixels(); for (const s of seats) s.eye = null; if (race)
 function reset() {
   const t = trackOf(round.track), lap = round.mode === 'trial' ? keptFor(round.track) : null, pulse = 120 / SONGS[t.song].bpm * tempo / 100, seed = FIXED_SEED ? 1 : Math.floor(Math.random() * 1e6);
   if (place_?.id !== round.track) { buildPlace(t, roadOf(round.track)); place_.id = round.track; drawMap(); }
-  race = newRace(roadOf(round.track), { laps: round.laps, ghost: lap, pulse, field: round.field, arms: round.mode !== 'trial' });
+  race = newRace(roadOf(round.track), { laps: round.laps, ghost: lap, pulse, field: round.field, arms: round.mode !== 'trial', changed: !!round.changed });
   drivers = race.racers.map((r, i) => newDriver(race.road, r.van, { ...SKILL.normal, seed: seed + i, ...round.field[i].how }));
   const looks_ = JSON.stringify(race.racers.map(r => [r.van.kind, r.part])); if (vans.looks !== looks_) { for (const v of vans) { scene.remove(v); v.traverse(o => { if (o.isMesh && !Object.values(SHAPES).includes(o.geometry) && o.geometry !== WHEEL && o.geometry !== HUB) o.geometry.dispose(); }); } vans = race.racers.map(r => { const v = vanView(new THREE.Color(PALETTE[TINT[r.part]]), r.van.kind, r.part); v.add(v.tag = tagView(r.part)); scene.add(v); return v; }); vans.looks = looks_; }
   for (const v of vans) Object.assign(v, { tip: 0, lean: 0, press: 0, pushed: 0, slid: 0, scrape: 0 });
@@ -109,13 +115,19 @@ function lapped(e, r, one) {
   if (one && e.n < race.laps) herald(e.last ? say('lastNow') : text, 2.4); tell(text); if (e.last) urge(say('lastNow')); sound(e.best ? 660 : 520, 0.14, 'triangle', e.best ? 1320 : 780, 0.2); log('info', 'lap', { track: round.track, mode: round.mode, tempo, style, wheel: seats[0].wheel, time: e.time });
 }
 function countdown(n) { $('count').className = n ? 'show' : 'show go'; [...$('count').children].forEach((d, i) => d.classList.toggle('lit', i < COUNT + 1 - n)); if (!n) setTimeout(() => { $('count').className = ''; }, 700); }
+// What a race of the tour pays, and what it opens.
+function prize(place, r) {
+  if (round.mode !== 'season') return ''; const { pay, opened } = settleRace(tour, round.stop, round.n, place, { found: r.money, kills: r.kills }); keepTour();
+  return sentences([say('paid', { pay: money(pay), money: money(tour.money) }), opened ? (round.stop + 1 < STOPS.length ? say('stopOpened', { stop: say(`stop_${STOPS[round.stop + 1].id}`) }) : say('tourWon')) : ''], LANG);
+}
 function finishRace() {
   const { time, fastest, order } = race.over, r = me(); hush(); $('over-list').replaceChildren();
   if (round.mode === 'trial') { score = Math.round(fastest * 1000); endRound(true, { title: say('finished'), detail: say('result', { time: formatLap(time), lap: formatLap(fastest) }) }); $('over-best').textContent ||= bestLine(r.record); return; }
   for (const i of order) { const o = race.racers[i], li = document.createElement('li'); li.textContent = `${TAGS[o.part]} ${nameOf(o)}  ${o.done === null ? '' : formatLap(o.done)}`; li.className = isMe(i) ? 'mine' : ''; $('over-list').append(li); }
-  score = 0; best = 0; endRound(true, { title: seats.length > 1 ? say('wins', { name: nameOf(race.racers[order[0]]) }) : placeText(order.indexOf(r.i) + 1, order.length), detail: say('yourRace', { hits: r.hits, wrecks: r.kills, lost: r.wrecks }) });
+  score = 0; best = 0; endRound(true, { title: seats.length > 1 ? say('wins', { name: nameOf(race.racers[order[0]]) }) : placeText(order.indexOf(r.i) + 1, order.length), detail: sentences([say('yourRace', { hits: r.hits, wrecks: r.kills, lost: r.wrecks }), prize(order.indexOf(r.i), r)], LANG) });
+  fill($('again'), round.mode === 'season' ? 'toTour' : 'again');
 }
-const onwards = () => startRound();
+const onwards = () => { if (round.mode === 'season') { leg = nextRace(tour); toTitle(); } else startRound(); };
 
 // ---- What the van sounds like: an engine under the music, tyres that complain, and iron on iron.
 function fireSound(kind, k) {

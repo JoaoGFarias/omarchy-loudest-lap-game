@@ -23,16 +23,24 @@ const place = (x, y, z, turn = 0, sx = 1, sy = sx, sz = sx, tip = 0, roll = 0) =
 const SHAPES = { box: new THREE.BoxGeometry(1, 1, 1), tube: new THREE.CylinderGeometry(0.5, 0.5, 1, 12), cone: new THREE.CylinderGeometry(0, 0.5, 1, 10), roof: new THREE.CylinderGeometry(0, 0.72, 1, 4).rotateY(Math.PI / 4), rock: new THREE.IcosahedronGeometry(0.5, 0), ball: new THREE.SphereGeometry(0.5, 12, 8), tyre: new THREE.TorusGeometry(0.38, 0.16, 6, 14).rotateX(Math.PI / 2) };
 
 let place_ = null, M_ = null;                                       // the place as it stands: its group, moving parts and road
-function materials() {
+function materials(stop = 'drain') {
   const road = painter(256, 256, (c, w, h) => { const roll = dice(4); c.fillStyle = css(HUES.road); c.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { c.globalAlpha = 0.05 + roll() * 0.07; c.fillStyle = roll() < 0.5 ? '#000000' : '#ffffff'; c.fillRect(roll() * w, roll() * h, 1 + roll() * 3, 1 + roll() * 3); }
     c.globalAlpha = 0.22; c.fillStyle = '#000000'; c.fillRect(0, 0, w, 3); c.fillRect(0, 127, w, 2); c.globalAlpha = 0.09; for (const x of [70, 150]) c.fillRect(x, 0, 36, h); });
   // Cracked mud: the borders between the nearest of scattered points.
   const mud = painter(384, 384, (c, w) => { const roll = dice(9), n = 9, cell = w / n, points = Array.from({ length: n * n }, () => [roll(), roll(), roll()]), data = c.createImageData(w, w); for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { let a = 1e9, b = 1e9, tone_ = 0; const cx = Math.floor(x / cell), cy = Math.floor(y / cell); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = points[((cy + j + n) % n) * n + (cx + i + n) % n], d = Math.hypot((cx + i + p[0]) * cell - x, (cy + j + p[1]) * cell - y); if (d < a) { b = a; a = d; tone_ = p[2]; } else if (d < b) b = d; } const edge = Math.min(1, (b - a) / 3.4), v = 255 * (0.78 + 0.13 * edge + 0.09 * tone_ * edge); data.data.set([v, v, v, 255], (y * w + x) * 4); } c.putImageData(data, 0, 0); });
   const flat = (color, more) => { const m = stone(color, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...more }); m.userData.flat = true; return m; };
+  // Ground without cracks, and belts with arrows the way they run (up in the picture is ahead).
+  const sand = painter(256, 256, (c, w, h) => { const roll = dice(21); c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { c.globalAlpha = 0.04 + roll() * 0.09; c.fillStyle = '#000000'; c.fillRect(roll() * w, roll() * h, 1 + roll() * 4, 1 + roll() * 3); } });
+  const arrows = (color, back) => painter(256, 128, (c, w, h) => { if (back) { c.translate(0, h); c.scale(1, -1); } c.fillStyle = css(HUES.dark); c.fillRect(0, 0, w, h); c.fillStyle = color; for (let x = 0; x < w; x += 64) for (let y = 0; y < h; y += 64) { c.beginPath(); c.moveTo(x + 8, y + 44); c.lineTo(x + 32, y + 14); c.lineTo(x + 56, y + 44); c.lineTo(x + 56, y + 56); c.lineTo(x + 32, y + 28); c.lineTo(x + 8, y + 56); c.fill(); } });
   const swirl = painter(512, 128, (c, w, h) => { const roll = dice(5); c.fillStyle = css(HUES.water); c.fillRect(0, 0, w, h); c.strokeStyle = css(blendOf(HUES.water, '#ffffff', 0.6)); for (let i = 0; i < 46; i++) { const x = roll() * w, y = roll() * h, long = 40 + roll() * 120; c.globalAlpha = 0.12 + roll() * 0.4; c.lineWidth = 1 + roll() * 2.5; for (const o of [0, -w]) { c.beginPath(); c.moveTo(x + o, y); c.quadraticCurveTo(x + o + long / 2, y + 4, x + o + long, y + 14); c.stroke(); } } });
-  M_ = { deck: stone('#ffffff', { map: road }), side: stone(HUES.slab), pier: stone(blendOf(HUES.slab, HUES.dark, 0.25)), line: flat(HUES.line), kerb: flat(PALETTE.red), arrow: flat(PALETTE.yellow), rail: stone(HUES.iron, { roughness: 0.4, metalness: 0.35 }), band: stone(PALETTE.accent, { roughness: 0.5 }), soft: flat(HUES.damp, { map: mud }), slick: flat(HUES.dark, { roughness: 0.1, metalness: 0.5 }),
-    mud: tideLines(stone('#ffffff', { map: mud, vertexColors: true, side: THREE.FrontSide })), wall: stone(HUES.wall), dark: stone(HUES.dark), wood: stone(blendOf(blendOf(BG, PALETTE.orange, 0.42), HUES.dark, 0.3)), rock: stone(blendOf(HUES.mud, FG, 0.25), { flatShading: true }), red: stone(PALETTE.red), blue: stone(PALETTE.blue), pale: stone(HUES.line), yellow: stone(PALETTE.yellow), moss: stone(HUES.moss), roof: stone(blendOf(PALETTE.red, HUES.dark, 0.45)),
+  M_ = { deck: stone('#ffffff', { map: road }), side: stone(HUES.slab), pier: stone(blendOf(HUES.slab, HUES.dark, 0.25)), line: flat(HUES.line), kerb: flat(PALETTE.red), arrow: flat(PALETTE.yellow), rail: stone(HUES.iron, { roughness: 0.4, metalness: 0.35 }), band: stone(PALETTE.accent, { roughness: 0.5 }), soft: flat(HUES.damp, { map: stop === 'drain' ? mud : sand }), slick: flat(HUES.dark, { roughness: 0.1, metalness: 0.5 }),
+    mud: stop === 'drain' ? tideLines(stone('#ffffff', { map: mud, vertexColors: true, side: THREE.FrontSide })) : stone('#ffffff', { map: stop === 'pans' ? mud : sand, vertexColors: true, side: THREE.FrontSide }), wall: stone(HUES.wall), dark: stone(HUES.dark), wood: stone(blendOf(blendOf(BG, PALETTE.orange, 0.42), HUES.dark, 0.3)), rock: stone(blendOf(HUES.mud, FG, 0.25), { flatShading: true }), red: stone(PALETTE.red), blue: stone(PALETTE.blue), pale: stone(HUES.line), yellow: stone(PALETTE.yellow), moss: stone(HUES.moss), roof: stone(blendOf(PALETTE.red, HUES.dark, 0.45)),
     water: new THREE.MeshStandardMaterial({ color: HUES.water, roughness: 0.18, metalness: 0.25, transparent: true, opacity: 0.86 }), swirl: new THREE.MeshStandardMaterial({ map: swirl, roughness: 0.25, side: THREE.DoubleSide }), glow: new THREE.MeshBasicMaterial({ map: painter(128, 128, (c, w) => { const f = c.createRadialGradient(64, 64, 4, 64, 64, 64); f.addColorStop(0, '#6b5838'); f.addColorStop(0.5, '#2c2417'); f.addColorStop(1, '#000000'); c.fillStyle = f; c.fillRect(0, 0, w, w); }), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), lamp: new THREE.MeshBasicMaterial({ color: DARK ? '#ffe7b8' : blendOf(PALETTE.yellow, '#ffffff', 0.4) }), hole: new THREE.MeshBasicMaterial({ color: blendOf(HUES.dark, '#000000', 0.5), side: THREE.DoubleSide }) };
+  Object.assign(M_, { gone: flat(HUES.dark.clone().lerp(new THREE.Color('#000000'), 0.6)), crust: flat(blendOf(HUES.line, HUES.mud, 0.35), { map: mud }), beltOn: flat('#ffffff', { map: arrows(PALETTE.green) }), beltBack: flat('#ffffff', { map: arrows(PALETTE.red, true) }), wet: flat(blendOf(HUES.road, PALETTE.blue, 0.55), { roughness: 0.08, metalness: 0.45 }), gold: stone(blendOf(PALETTE.yellow, '#ffd860', 0.5), { roughness: 0.3, metalness: 0.4 }),
+    glassy: new THREE.MeshStandardMaterial({ color: blendOf(PALETTE.cyan, '#ffffff', 0.45), transparent: true, opacity: 0.45, roughness: 0.08, metalness: 0.2 }), breeze: new THREE.MeshBasicMaterial({ color: HUES.line, transparent: true, opacity: 0.6, depthWrite: false }), shade: new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+    salt: stone(blendOf(HUES.line, '#ffffff', 0.5)), straw: stone(blendOf(PALETTE.yellow, HUES.mud, 0.35)), leaf: stone(blendOf(PALETTE.green, HUES.moss, 0.3)), damp: stone(HUES.damp), brine: new THREE.MeshStandardMaterial({ color: blendOf(BG, PALETTE.cyan, 0.5), roughness: 0.15, metalness: 0.2 }), rose: new THREE.MeshStandardMaterial({ color: blendOf(blendOf(BG, PALETTE.red, 0.5), PALETTE.orange, 0.4), roughness: 0.15, metalness: 0.2 }), alarm: new THREE.MeshBasicMaterial({ color: blendOf(PALETTE.red, '#ff2020', 0.4) }),
+    warm: new THREE.MeshStandardMaterial({ color: blendOf(PALETTE.yellow, '#ffffff', 0.35), emissive: blendOf(PALETTE.yellow, PALETTE.orange, 0.3), emissiveIntensity: DARK ? 0.55 : 0.08, transparent: true, opacity: DARK ? 0.3 : 0.34, roughness: 0.1, depthWrite: false }) });
+  M_.shade.userData.flat = true;
 }
 // Bands by height: a pale line where each water level stood, and dark, damp mud down by what is left of it.
 function tideLines(m) {
@@ -52,19 +60,20 @@ const DIM = 0.32;                                                   // a bridge 
 
 function buildPlace(track, road) {
   if (place_) { scene.remove(place_.g); place_.g.traverse(o => { if (o.isMesh && !o.userData.shared) o.geometry.dispose(); }); }
+  const stop = stopOf(track.id).id; dressFor(stop);
   const g = new THREE.Group(), still = bags(), roll = dice(road.pieces.length * 7 + 3), box = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 }, samples = [];
   for (let s = 0; s < road.length; s += 3) { const p = spot(road, s); samples.push(p); box.x0 = Math.min(box.x0, p.x); box.x1 = Math.max(box.x1, p.x); box.z0 = Math.min(box.z0, p.z); box.z1 = Math.max(box.z1, p.z); }
   const off = (x, z) => samples.reduce((m, p) => Math.min(m, Math.hypot(p.x - x, p.z - z)), 1e9);
   // The widest open places inside the track: the first is for the landmark, the others for water and wrecks.
   const open = []; for (let k = 0; k < 4; k++) { let best = null; for (let x = box.x0; x <= box.x1; x += 3) for (let z = box.z0; z <= box.z1; z += 3) { const d = open.reduce((m, o) => Math.min(m, Math.hypot(o.x - x, o.z - z) - o.r * 0.9), off(x, z) - HALF - 1.5); if (!best || d > best.r) best = { x, z, r: d }; } open.push(best); }
-  place_ = { g, road, box, still, off, open, over: null, towers: [], spin: [], roll, bridges: new Set() };
+  place_ = { stop, g, road, box, still, off, open, over: null, towers: [], spin: [], roll, bridges: new Set() };
   // A piece that hides another part of the road from the camera, from above or from in front, goes into bags of its own,
   // which can turn to glass. The camera looks from the south-east and rises 1.19 metres for each step of one east and one south.
   place_.under = new Set(); for (const q of road.pieces) for (const [a, across] of [[0.1, 0], [0.5, -2.5], [0.5, 2.5], [0.9, 0]]) { const eye_ = spot(road, q.s + q.long * a, across); for (let t = 0; t < 8; t++) for (const p of road.pieces) if ((p.level || p.up) && Math.abs(p.n - q.n) > 2) { const at = onRoad(road, eye_.x + t, eye_.z + t, p.n); if (at.piece === p && at.past < 0.5 && at.y + 1 > eye_.y + 0.4 + t * 1.19) { place_.bridges.add(p.n); place_.under.add(q.n); } } }
   const glass = new Map(), over = bags(), thin = m => { if (!glass.has(m)) { const c = m.clone(); c.userData = m.userData; glass.set(m, c); } return glass.get(m); };
   for (const p of road.pieces) { const up = place_.bridges.has(p.n); layPiece(road, p, up ? { quad: (m, ...a) => over.quad(thin(m), ...a), put: (m, ...a) => over.put(thin(m), ...a) } : still, up); }
   place_.glass = [...glass.values()];
-  layStart(road, still); layMarks(road, still); (track.id === 'plughole' ? drain : village)(); layLand(); layProps(); layDam();
+  layStart(road, still); layMarks(road, still); layThings(road); if (stop === 'drain') { DRAINS[track.id](); layLand(); layProps(); layDam(); } else { layTowers(); for (const { t } of place_.towers) settleAt(t.position.x, t.position.z, 3); SCENES[stop](); layLand(); } layLamps();
   still.pour(g); over.pour(g); scene.add(g);
 }
 // A strip along the road between two lines, each [across, up].
@@ -75,6 +84,7 @@ function band(road, bag, m, s0, s1, a, b, step = 1.2, wave = null) {
 function layPiece(road, p, bag, high) {
   if (p.kind === 'j') return; const s0 = p.s, s1 = p.s + p.long - 1e-4, w = p.half + 0.6, thick = high || p.level || p.up ? 0.9 : 1.2;
   band(road, bag, M_.deck, s0, s1, [-w, 0], [w, 0]); for (const side of [-1, 1]) { const e = side * w, h = side * p.half; band(road, bag, M_.side, s0, s1, [e, 0], [e, -thick]);
+    if (p.open) continue;                                          // nothing holds a van here
     // The rail: two boards on posts, the upper one in the colour of the place.
     band(road, bag, M_.rail, s0, s1, [h + side * 0.2, 0.42], [h + side * 0.2, 0.72]); band(road, bag, M_.band, s0, s1, [h + side * 0.2, 0.8], [h + side * 0.2, 1.08]); band(road, bag, M_.band, s0, s1, [h + side * 0.12, 1.08], [h + side * 0.34, 1.08]);
     for (let s = s0 + 1.5; s < s1; s += 3) { const q = spot(road, s, h + side * 0.32); bag.put(M_.rail, SHAPES.box, place(q.x, q.y + 0.5, q.z, q.angle, 0.16, 1.1, 0.16)); }
@@ -83,7 +93,6 @@ function layPiece(road, p, bag, high) {
   if (p.up > 0) for (let k = 0; k < 4; k++) band(road, bag, M_.line, s0 + 1 + k * 3, s0 + 1.7 + k * 3, [-p.half + 1, 0.02], [p.half - 1, 0.02]);
   if (p.up < 0) for (const x of [-2.6, 2.6]) band(road, bag, M_.arrow, s0 + 2, s1 - 2, [x - 0.2, 0.02], [x + 0.2, 0.02]);
   if (p.kind === 'b') for (const at of [2, 9]) band(road, bag, M_.arrow, s0 + at, s0 + at + 0.8, [-p.half + 0.8, 0.02], [p.half - 0.8, 0.02]);
-  for (const t of p.things) band(road, bag, M_[t.what], s0 + 0.6, s1 - 0.6, [p.half * (t.side * 0.55 - 0.45), 0.03], [p.half * (t.side * 0.55 + 0.45), 0.03], 0.8, (i, a) => Math.sin(i * 1.7 + a) * 0.3 * Math.min(1, i / 2) );
   // Piers carry whatever stands high, but never in the way of the road below.
   if (p.level || p.up) for (const side of [-1, 1]) { const q = spot(road, p.s + p.long / 2, side * (p.half - 0.6)); if (q.y < 1.2 || road.pieces.some(o => Math.abs(o.n - p.n) > 1 && o.level < p.level && cellsOf(o).some(c => cellsOf(p).includes(c)))) continue; bag.put(M_.pier, SHAPES.box, place(q.x, (q.y - 0.9) / 2 - 0.6, q.z, q.angle, 1.5, q.y + 0.5, 1.1)); }
 }
@@ -123,6 +132,18 @@ function drain() {
   // A gangway runs out to it from the south.
   place_.still.put(M_.wood, SHAPES.box, place(x, 0.7, z + R + 5, 0, 1.6, 0.16, 9)); for (const e of [-0.75, 0.75]) { place_.still.put(M_.rail, SHAPES.box, place(x + e, 1.6, z + R + 5, 0, 0.08, 0.08, 9)); for (let k = 0; k < 4; k++) place_.still.put(M_.rail, SHAPES.box, place(x + e, 0.3, z + R + 1.4 + k * 2.6, 0, 0.12, 2.7, 0.12)); }
 }
+// Spillway: the stair of concrete that the water came down when there was too much of it.
+function stair() {
+  const { open: [a, b, ...more], still } = place_, { x, z } = place_.eye = a, w = Math.min(9, a.r * 1.1); (place_.houses ??= []).push([x, z]);
+  for (let n = 0; n < 7; n++) { still.put(n % 2 ? M_.wall : M_.side, SHAPES.box, place(x, 3.4 - n * 0.55, z - w * 0.5 + n * w * 0.17, 0, w, 7.4 - n * 1.1, w * 0.18)); still.put(M_.water, SHAPES.box, place(x, 7.2 - n * 1.1, z - w * 0.5 + n * w * 0.17, 0, w * 0.4, 0.08, w * 0.19)); } for (const e of [-1, 1]) still.put(M_.wall, SHAPES.box, place(x + e * w * 0.54, 3.2, z, 0, 0.6, 7.8, w * 1.25)); pool(x, z + w * 0.9, 4);
+  pool(b.x, b.z, b.r + 2); boat(b.x, b.z, 1.1, M_.red, -0.2); for (const o of more) if (o.r > 6) { house(o.x, o.z, 0.4, 5, 4); place_.houses.push([o.x, o.z]); }
+}
+// Tidemark: a ship that was left on a hill when the water went.
+function ship() {
+  const { open: [a, b, ...more], still } = place_, { x, z } = place_.eye = a, k = Math.min(2.6, a.r / 4.4); (place_.houses ??= []).push([x, z], [x + 4, z], [x - 4, z]); const p = (m, g, dx, y, dz, ...rest) => still.put(m, g, place(x + Math.cos(0.5) * dx - Math.sin(0.5) * dz, y, z + Math.sin(0.5) * dx + Math.cos(0.5) * dz, 0.5, ...rest));
+  p(M_.red, HULL, 0, k * 0.7, 0, k, k * 1.3, k * 1.3, 0, 0.12); p(M_.pale, HULL, 0, k * 1.35, 0, k * 1.05, k * 0.3, k * 1.36, 0, 0.12); p(M_.pale, SHAPES.box, -k, k * 2, 0, k * 1.7, k * 1.3, k * 1.5, 0, 0.12); p(M_.dark, SHAPES.box, -k, k * 2.2, 0, k * 1.75, k * 0.4, k * 1.55, 0, 0.12); p(M_.yellow, SHAPES.tube, -k * 1.3, k * 3.2, 0, k * 0.6, k * 1.4, k * 0.6, 0, 0.12); p(M_.rail, SHAPES.box, k * 1.1, k * 2.4, 0, 0.18, k * 2.6, 0.18, 0, 0.12); for (const e of [-1, 1]) p(M_.wood, SHAPES.box, 0, k * 0.4, e * k * 1.2, 0.4, k * 1.6, 0.4, 0, e * 0.5);
+  pool(b.x, b.z, b.r + 2); for (const [n, o] of more.entries()) if (o.r > 6) boat(o.x, o.z, n + 0.6, M_.blue, 0.3);
+}
 // Low Water: the village that was drowned when the dam was built, dry again.
 function village() {
   const { open, still, roll } = place_, [a, b] = open, { x, z } = place_.eye = a, k = Math.min(1, a.r / 11);
@@ -136,20 +157,22 @@ function house(x, z, turn, l, w) { const { still, roll } = place_, cos = Math.co
 const HULL = (() => { const s = new THREE.Shape(); s.moveTo(-2.6, -0.9); s.lineTo(1, -1); s.quadraticCurveTo(2.4, -0.7, 3.1, 0); s.quadraticCurveTo(2.4, 0.7, 1, 1); s.lineTo(-2.6, 0.9); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, 0.5, 0); })();
 function boat(x, z, turn, m, lean) { const { still } = place_, y = -0.35; still.put(m, HULL, place(x, y, z, turn, 1, 1, 1, 0.05, lean)); still.put(M_.pale, HULL, place(x, y + 0.42, z, turn, 1.05, 0.22, 1.05, 0.05, lean)); still.put(M_.pale, SHAPES.box, place(x - Math.cos(turn) * 0.6, y + 1.05, z - Math.sin(turn) * 0.6, turn, 1.7, 1.2, 1.2, 0.05, lean)); still.put(M_.dark, SHAPES.box, place(x - Math.cos(turn) * 0.6, y + 1.25, z - Math.sin(turn) * 0.6, turn, 1.75, 0.45, 1.25, 0.05, lean)); still.put(M_.wood, SHAPES.box, place(x + Math.cos(turn) * 0.7, y + 2, z + Math.sin(turn) * 0.7, turn, 0.12, 3.4, 0.12, 0.05, lean)); }
 
+const DRAINS = { plughole: drain, spillway: stair, tidemark: ship, low_water: village };
 // ---- The land: flat by the road, hollow where water still stands, and climbing in steps to the west, with a pale line at each old water level.
 const wobble = (x, z) => Math.sin(x * 0.13 + 1) * Math.cos(z * 0.17) + Math.sin(x * 0.05 - z * 0.08) + 0.4 * Math.sin(x * 0.4 + z * 0.33);
 const PAST = 74, LEDGE = 1.7;
 function landAt(x, z) {
+  if (place_.stop !== 'drain') { const { box, off } = place_, d = off(x, z); return LANDS[place_.stop](x, z, d, Math.max(box.x0 - x, box.z0 - z)) - 0.75; }
   const { box, pools = [], hole, off } = place_, d = off(x, z); let y = -0.75 + wobble(x, z) * 0.16 * Math.min(1, Math.max(0, d - 6) / 6);
   for (const p of pools) { const k = Math.max(0, 1 - Math.hypot(x - p.x, z - p.z) / (p.r + wobble(x * 2, z * 2))); y -= Math.min(1, k * 2.2) * 1.5 * Math.min(1, Math.max(0, d - 6.5) / 3); }
   if (hole) { const r = Math.hypot(x - hole.x, z - hole.z); if (r < hole.r + 0.8) y = -13; else if (r < hole.r + 9) y = Math.min(y, -1.8 + Math.max(0, r - hole.r - 6) * 0.35); }
   const up = Math.max(0, box.x0 - 15 + wobble(z, x) * 2 - x), k = up / 6, whole = Math.floor(k), part = Math.min(1, (k - whole) * 2.2); return y + Math.min(9, whole + part * part * (3 - 2 * part)) * LEDGE;
 }
 function layLand() {
-  const { g, box, pools = [], open } = place_; if (place_.hole) { pool(open[1].x, open[1].z, open[1].r + 2.5); } pool(box.x1 + 24, box.z1 + 6, 17); pool(box.x0 + 16, box.z1 + 25, 14);
+  const { g, box, pools = [], open } = place_; if (place_.hole) { pool(open[1].x, open[1].z, open[1].r + 2.5); } if (place_.stop === 'drain') { pool(box.x1 + 24, box.z1 + 6, 17); pool(box.x0 + 16, box.z1 + 25, 14); }
   const w = box.x1 - box.x0 + PAST * 2, h = box.z1 - box.z0 + PAST * 2, nx = Math.round(w / 1.8), nz = Math.round(h / 1.8), q = new THREE.PlaneGeometry(w, h, nx, nz).rotateX(-Math.PI / 2).translate((box.x0 + box.x1) / 2, 0, (box.z0 + box.z1) / 2), p = q.attributes.position, color = new Float32Array(p.count * 3), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = landAt(x, z); p.setY(i, y); q.attributes.uv.setXY(i, x / 13, z / 13);
-    const level = (y + 0.75) / LEDGE; c.copy(HUES.mud); if (level > 6) c.lerp(HUES.moss, Math.min(0.8, (level - 6) * 0.5)); c.offsetHSL(0, 0, (wobble(x * 0.7, z * 0.7)) * 0.012); color.set([c.r, c.g, c.b], i * 3); }
+    const level = (y + 0.75) / LEDGE; c.copy(HUES.mud); if (place_.stop === 'drain' && level > 6) c.lerp(HUES.moss, Math.min(0.8, (level - 6) * 0.5)); c.offsetHSL(0, 0, (wobble(x * 0.7, z * 0.7)) * 0.012); color.set([c.r, c.g, c.b], i * 3); }
   q.setAttribute('color', new THREE.BufferAttribute(color, 3)); q.computeVertexNormals(); const land = new THREE.Mesh(q, M_.mud); land.receiveShadow = true; g.add(land);
   for (const o of place_.pools ?? pools) { const m = new THREE.Mesh(new THREE.CircleGeometry(o.r + 1.5, 36).rotateX(-Math.PI / 2), M_.water); m.position.set(o.x, POOL, o.z); m.receiveShadow = true; g.add(m); }
 }
@@ -185,12 +208,14 @@ function layDam() {
   still.put(M_.side, SHAPES.box, place(x, high - 0.9, z - 5, 0, long, 1.2, 6)); for (const e of [-2.2, -7.6]) still.put(M_.rail, SHAPES.box, place(x, high + 0.6, z + e, 0, long, 0.14, 0.14));
   for (let k = 0; k * 14 < long; k++) { const lx = box.x0 - PAST + 7 + k * 14; still.put(M_.rail, SHAPES.box, place(lx, high + 1.6, z - 2.4, 0, 0.2, 4.4, 0.2)); still.put(M_.lamp, SHAPES.box, place(lx, high + 3.8, z - 1.9, 0, 0.5, 0.25, 1.3)); }
   for (const dx of [-26, 18]) { still.put(M_.dark, SHAPES.tube, new THREE.Matrix4().compose(new THREE.Vector3(x + dx, 2.6, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), new THREE.Vector3(3.6, 2.4, 3.6))); still.put(M_.water, SHAPES.box, place(x + dx, -0.2, z + 1.35, 0, 1.4, 3.6, 0.16)); still.put(M_.side, SHAPES.box, place(x + dx, 1, z - 0.4, 0, 5.4, 6.4, 1.6)); }
-  // Lamps by the road.
-  const { road, off } = place_; for (const p of road.pieces) if (p.n % 4 === 2 && !p.level && !p.up) { const q = spot(road, p.s + 2, -(p.half + 1.8)); if (off(q.x, q.z) < 6.5) continue; still.put(M_.rail, SHAPES.box, place(q.x, 3.2, q.z, q.angle, 0.22, 8, 0.22)); const tip = spot(road, p.s + 2, -(p.half - 0.2)); still.put(M_.rail, SHAPES.box, place((q.x + tip.x) / 2, 7.2, (q.z + tip.z) / 2, q.angle, 0.14, 0.14, 2.1)); still.put(M_.lamp, SHAPES.box, place(tip.x, 7.08, tip.z, q.angle, 0.7, 0.16, 0.9)); if (DARK) { const o = new THREE.Mesh(new THREE.CircleGeometry(7.5, 40).rotateX(-Math.PI / 2), M_.glow); const under = spot(road, p.s + 2, -1.5); o.position.set(under.x, 0.05, under.z); o.renderOrder = 1; place_.g.add(o); } }
+}
+// Lamps by the road.
+function layLamps() {
+  const { road, off, still } = place_; for (const p of road.pieces) if (p.n % 4 === 2 && !p.things.some(t => t.what === 'dark') && !p.level && !p.up) { const q = spot(road, p.s + 2, -(p.half + 1.8)); if (off(q.x, q.z) < 6.5) continue; still.put(M_.rail, SHAPES.box, place(q.x, 3.2, q.z, q.angle, 0.22, 8, 0.22)); const tip = spot(road, p.s + 2, -(p.half - 0.2)); still.put(M_.rail, SHAPES.box, place((q.x + tip.x) / 2, 7.2, (q.z + tip.z) / 2, q.angle, 0.14, 0.14, 2.1)); still.put(M_.lamp, SHAPES.box, place(tip.x, 7.08, tip.z, q.angle, 0.7, 0.16, 0.9)); if (DARK) { const o = new THREE.Mesh(new THREE.CircleGeometry(7.5, 40).rotateX(-Math.PI / 2), M_.glow); const under = spot(road, p.s + 2, -1.5); o.position.set(under.x, 0.05, under.z); o.renderOrder = 1; place_.g.add(o); } }
 }
 // What moves by itself: water, loudspeakers, and a bridge that turns to glass while the van is below it.
 function livePlace(dt, below) {
-  if (!calm()) for (const f of place_.spin) f(dt);
+  if (!calm()) { for (const f of place_.spin) f(dt); M_.beltOn.map.offset.y -= dt * 0.75; M_.beltBack.map.offset.y += dt * 0.75; } liveThings(race, dt);
   for (const { t, cone, part } of place_.towers) { const b = beat[part]; cone.emissiveIntensity = (DARK ? 0.9 : 0.35) * b; if (!calm()) for (const c of t.children) if (c.userData.out) c.position[c.rotation.z ? 'x' : 'z'] = 1.56 + c.userData.out + b * 0.16; }
   const to = below ? DIM : 1; for (const m of place_.glass) { const o = THREE.MathUtils.damp(m.opacity, to, 9, dt), clear = o < 0.985; m.opacity = clear ? o : 1; if (m.transparent !== clear) { m.transparent = clear; m.needsUpdate = true; } }
 }

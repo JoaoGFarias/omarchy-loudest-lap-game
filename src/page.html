@@ -30,6 +30,7 @@
   #hint { left: 50%; bottom: 16px; transform: translateX(-50%); font-size: 16px; max-width: 44vw; text-align: center; } #hint:empty { display: none; }
   #count { position: fixed; left: 50%; top: 24%; transform: translate(-50%, -50%); display: flex; gap: 14px; } #count i { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--text); background: color-mix(in srgb, var(--background) 80%, transparent); box-sizing: border-box; } #count i.lit { background: var(--red); } #count.go i { background: var(--green); border-radius: 6px; } #count:not(.show) { display: none; }
   .screen { background: none; } #title { place-items: center start; padding-left: 4vw; box-sizing: border-box; } #title > div { max-width: min(92vw, 580px); margin: auto auto auto 0; }
+  #tale { font-size: 15px; line-height: 1.4; margin: 6px 0; text-align: left; } @media (max-height: 420px) { #tale { font-size: 11px; line-height: 1.25; margin: 2px 0; } }
   .item { display: flex; gap: 6px; align-items: center; margin: 3px 0; } .item > span { width: 8.2em; text-align: right; margin-right: 6px; } .item button { padding: 5px 12px; font-size: 16px; } .item [data-part=main] { flex: 1; text-align: center; } .item.on [data-part=main] { border-color: var(--accent); outline: 2px solid var(--accent); } .item small { color: var(--soft); font-size: 14px; }
   #note { min-height: 3.9em; font-size: 15px !important; max-width: 480px; } #page-name { margin: 4px 0 8px; font-size: 24px; }
   ol { list-style: none; margin: 0; padding: 0; } #order li, #over-list li { font-size: 16px; text-align: left; } #order i { font-style: normal; } .mine { font-weight: 700; } #order .mine, #over-list .mine { text-decoration: underline; text-underline-offset: 3px; } #over-list { display: inline-block; margin: 8px 0; } #over-list li { font-size: 19px; white-space: pre; }
@@ -63,6 +64,7 @@
   <h1 data-say="title"></h1>
   <p id="goal" data-say="goal"></p>
   <h2 id="page-name" hidden></h2>
+  <p id="tale" hidden></p>
   <div id="menu"></div>
   <p class="dim" id="note"></p>
   <button id="begin" class="plain" data-say="begin"></button>
@@ -159,6 +161,7 @@ const PAD = { 0: 'PadGas', 1: 'PadSlide', 2: 'PadBrake', 3: 'PadBoost', 4: 'PadR
 // @include things.js
 // @include arms.js
 // @include race.js
+// @include season.js
 // @include rival.js
 // @include cue.js
 // @include shared/effects.js
@@ -169,6 +172,8 @@ const PAD = { 0: 'PadGas', 1: 'PadSlide', 2: 'PadBrake', 3: 'PadBoost', 4: 'PadR
 // @include looks.js
 // @include dials.js
 // @include game.js
+// @include roadside.js
+// @include stops.js
 // @include menu.js
 // @include shared/loop.js
 </script>

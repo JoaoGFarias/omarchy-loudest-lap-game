@@ -1,5 +1,5 @@
 // Each van alone with good drivers: node scripts/vans.mjs [races]. Middle lap of each on every track, and how far the best is from the worst.
-import { PLANNED as TRACKS } from '../src/tracks.js';
+import { TRACKS } from '../src/tracks.js';
 import { buildRoad } from '../src/road.js';
 import { VANS } from '../src/motor.js';
 import { drive } from '../testlib/drives.js';

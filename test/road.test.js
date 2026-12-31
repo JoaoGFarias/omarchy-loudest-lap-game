@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../src/road.js';
-import { PLANNED as TRACKS } from '../src/tracks.js';
+import { TRACKS } from '../src/tracks.js';
 import { figures } from '../testlib/figures.js';
 
 const close = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`), road = (text, things) => R.buildRoad({ id: 'x', road: text, things });

@@ -30,6 +30,7 @@
   #hint { left: 50%; bottom: 16px; transform: translateX(-50%); font-size: 16px; max-width: 44vw; text-align: center; } #hint:empty { display: none; }
   #count { position: fixed; left: 50%; top: 24%; transform: translate(-50%, -50%); display: flex; gap: 14px; } #count i { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--text); background: color-mix(in srgb, var(--background) 80%, transparent); box-sizing: border-box; } #count i.lit { background: var(--red); } #count.go i { background: var(--green); border-radius: 6px; } #count:not(.show) { display: none; }
   .screen { background: none; } #title { place-items: center start; padding-left: 4vw; box-sizing: border-box; } #title > div { max-width: min(92vw, 580px); margin: auto auto auto 0; }
+  #tale { font-size: 15px; line-height: 1.4; margin: 6px 0; text-align: left; } @media (max-height: 420px) { #tale { font-size: 11px; line-height: 1.25; margin: 2px 0; } }
   .item { display: flex; gap: 6px; align-items: center; margin: 3px 0; } .item > span { width: 8.2em; text-align: right; margin-right: 6px; } .item button { padding: 5px 12px; font-size: 16px; } .item [data-part=main] { flex: 1; text-align: center; } .item.on [data-part=main] { border-color: var(--accent); outline: 2px solid var(--accent); } .item small { color: var(--soft); font-size: 14px; }
   #note { min-height: 3.9em; font-size: 15px !important; max-width: 480px; } #page-name { margin: 4px 0 8px; font-size: 24px; }
   ol { list-style: none; margin: 0; padding: 0; } #order li, #over-list li { font-size: 16px; text-align: left; } #order i { font-style: normal; } .mine { font-weight: 700; } #order .mine, #over-list .mine { text-decoration: underline; text-underline-offset: 3px; } #over-list { display: inline-block; margin: 8px 0; } #over-list li { font-size: 19px; white-space: pre; }
@@ -63,6 +64,7 @@
   <h1 data-say="title"></h1>
   <p id="goal" data-say="goal"></p>
   <h2 id="page-name" hidden></h2>
+  <p id="tale" hidden></p>
   <div id="menu"></div>
   <p class="dim" id="note"></p>
   <button id="begin" class="plain" data-say="begin"></button>
@@ -295,6 +297,87 @@ const buttonName = (button, pad) => button < 0 ? '—' : (pad && pad.mapping !==
 // Every word the game shows, by language. Texts name keys as {T}; numbers go in as {n}.
 const WORDS = {
   en: {
+    stop_drain: 'The Drain',
+    stop_pans: 'The Pans',
+    stop_ridge: 'The Ridge',
+    stop_glass: 'The Glasshouses',
+    stop_mast: 'The Mast',
+    t_spillway: 'Spillway',
+    a_spillway: 'A long way down, and then a hard bend. Brake early.',
+    t_tidemark: 'Tidemark',
+    a_tidemark: 'Holes in the road, and always a way round them.',
+    t_crust: 'Crust',
+    a_crust: 'The salt crust is the short way. It holds for six vans.',
+    t_brine: 'Brine',
+    a_brine: 'Slicks that are always in the same place. Learn them.',
+    t_rake: 'Rake',
+    a_rake: 'An arm sweeps the road in time with the song.',
+    t_conveyor: 'Conveyor',
+    a_conveyor: 'Green belts carry you along, red ones hold you back. On the last lap they turn round.',
+    t_crosswind: 'Crosswind',
+    a_crosswind: 'Gusts push whoever is in the air. The wind socks rise just before.',
+    t_blade: 'Blade',
+    a_blade: 'A fast lane, open whenever the blade is up. The slow lane is always open.',
+    t_washboard: 'Washboard',
+    a_washboard: 'Bumps, one after another. Good springs are worth their money here.',
+    t_long_drop: 'Long Drop',
+    a_long_drop: 'After the climb, holes on one side and mud on the other. A hop gets you over.',
+    t_pane: 'Pane',
+    a_pane: 'Glass walls bar the short ways. Shoot them, or drive through and feel it.',
+    t_sprinkler: 'Sprinkler',
+    a_sprinkler: 'One half of the road is wet, and then the other.',
+    t_two_aisles: 'Two Aisles',
+    a_two_aisles: 'Wide, with money on one side and a belt on the other. Then very narrow.',
+    t_compost: 'Compost',
+    a_compost: 'Soft ground on the inside of the bends. The dry way is longer and faster.',
+    t_spiral: 'Spiral',
+    a_spiral: 'Up and round, with no rails at the top. Mind who is beside you.',
+    t_woofer: 'Woofer',
+    a_woofer: 'Loudspeakers push you across the road on every beat.',
+    t_lights_out: 'Lights Out',
+    a_lights_out: 'Long dark stretches. The marks at the edge still shine.',
+    t_sign_off: 'Sign-off',
+    a_sign_off: 'A climb, holes, belts and a loudspeaker: everything the tour has taught you.',
+    page_season: 'The tour',
+    page_garage: 'Garage',
+    seasonNote: 'Twenty-five races at five stops, with prize money, a garage and a story.',
+    stopLabel: 'Stop',
+    raceLabel: 'Race',
+    raceNo: '{n}. {track}',
+    encore: '{n}. {track}, encore',
+    encoreNote: 'Everything that the last lap changes is there from the start, and {name} drives along.',
+    notDriven: 'Not driven yet.',
+    bestPlace: 'Best place so far: {n}. Again it pays half.',
+    pointsHere: '{n} of {of} points for the next stop.',
+    moneyIs: 'Money: {n}',
+    soldOut: 'complete',
+    tooDear: 'You have {n}. That is not enough yet.',
+    stepsDone: '{n} of 3',
+    p_engine: 'Engine',
+    pa_engine: 'Pulls harder and runs faster.',
+    p_tyres: 'Tyres',
+    pa_tyres: 'Hold better in bends.',
+    p_springs: 'Springs',
+    pa_springs: 'Lose less speed on landing.',
+    p_body: 'Body',
+    pa_body: 'Takes more before it gives up.',
+    chargeFor: 'One more: {what}',
+    chargeNote: 'One more charge in every lap.',
+    newVan: 'New van: {what}',
+    bought: 'Bought.',
+    backTo: 'Back',
+    startOver: 'Start the tour over',
+    sureOver: 'This forgets the whole tour. Press again if you mean it.',
+    paid: 'Prize money {pay}. You have {money}.',
+    stopOpened: 'The road to the next stop is open: {stop}.',
+    tourWon: 'The tour is done. Read the end of the story.',
+    toTour: 'On with the tour {Space}',
+    tale_0: 'The Overdue have split up in the middle of a tour. The contract asks for twenty-five more shows. So the four drive on in four vans, and whoever arrives first stands at the front of the stage. Hollis Crane, promoter, has sold this as an idea of his own.',
+    tale_1: 'The salt works. Dov has found out that Marla’s half of the petrol money was never paid. Marla has found out that Dov has kept a list. Ines has read the contract to the end, and says nothing yet.',
+    tale_2: 'The Ridge. Osk has mended Marla’s van in the night and told nobody. She thinks it was Dov, and has thanked him. Dov has let it stand. The audience has begun to sing along.',
+    tale_3: 'The Glasshouses, at night. Somebody has written a new verse, and left it on all four windscreens. Nobody will say who. It is about petrol money, and it is rather good.',
+    tale_4: 'The Mast. Ines tells them what stands on the last page: the contract ended eleven shows ago. Hollis Crane had meant to mention it. Nobody turns round.',
+    tale_5: 'They played the last song live on the air, all four at the front, because nobody could agree who had won. Dov has torn up the list. Next year they mean to split up again. The dates are already booked.',
     title: 'Loudest Lap', allKeys: 'All keys {?}', goal: 'Four vans, four laps, one song. Whoever drives in front leads the band.', tuningUp: 'Tuning up: {n}%', tuned: 'In tune.', guitar: 'Guitar', bass: 'Bass', drums: 'Drums', keys: 'Keys',
     noSound: 'This browser gives no sound.', t_plughole: 'Plughole', a_plughole: 'Round the great drain. Wide and tight bends take turns.', t_low_water: 'Low Water', a_low_water: 'A figure of eight: a fast sweep, a big jump, a hairpin.', optTrack: 'Track',
     optSteer: 'Steering', turnStyle: 'Turn', pointStyle: 'Point', s_turn: 'Left and right turn the van.', s_point: 'Hold the way you want to go on the screen. Pull back to brake.', toTitle: 'Back to the title {T}', restart: 'Start again {N}',
@@ -315,6 +398,87 @@ const WORDS = {
     hintArms: '{F} front, {G} rear, {H} boost. Full again at the line.', optClose: 'Close racing',
   },
   pt: {
+    stop_drain: 'O Dreno',
+    stop_pans: 'As Salinas',
+    stop_ridge: 'A Serra',
+    stop_glass: 'As Estufas',
+    stop_mast: 'A Antena',
+    t_spillway: 'Vertedouro',
+    a_spillway: 'Uma longa descida e depois uma curva fechada. Freie cedo.',
+    t_tidemark: 'Marca d’Água',
+    a_tidemark: 'Buracos na pista, e sempre um jeito de desviar.',
+    t_crust: 'Crosta',
+    a_crust: 'A crosta de sal é o atalho. Aguenta seis passagens.',
+    t_brine: 'Salmoura',
+    a_brine: 'Manchas escorregadias sempre no mesmo lugar. Decore-as.',
+    t_rake: 'Ancinho',
+    a_rake: 'Um braço varre a pista no ritmo da música.',
+    t_conveyor: 'Esteira',
+    a_conveyor: 'Esteiras verdes empurram, vermelhas seguram. Na última volta elas se invertem.',
+    t_crosswind: 'Vento Lateral',
+    a_crosswind: 'Rajadas empurram quem está no ar. As birutas sobem pouco antes.',
+    t_blade: 'Pá',
+    a_blade: 'Uma faixa rápida, livre quando a pá está no alto. A lenta está sempre livre.',
+    t_washboard: 'Tábua de Lavar',
+    a_washboard: 'Lombadas, uma atrás da outra. Aqui boas molas valem o preço.',
+    t_long_drop: 'Queda Livre',
+    a_long_drop: 'Depois da subida, buracos de um lado e lama do outro. Um salto resolve.',
+    t_pane: 'Vidraça',
+    a_pane: 'Paredes de vidro fecham os atalhos. Atire nelas, ou atravesse e sinta.',
+    t_sprinkler: 'Irrigador',
+    a_sprinkler: 'Metade da pista fica molhada, depois a outra.',
+    t_two_aisles: 'Dois Corredores',
+    a_two_aisles: 'Larga, com dinheiro de um lado e esteira do outro. Depois, bem estreita.',
+    t_compost: 'Composto',
+    a_compost: 'Chão mole por dentro das curvas. O caminho seco é mais longo e mais rápido.',
+    t_spiral: 'Espiral',
+    a_spiral: 'Sobe em espiral, sem grades no alto. Cuidado com quem está ao lado.',
+    t_woofer: 'Grave',
+    a_woofer: 'Alto-falantes empurram você para o lado a cada batida.',
+    t_lights_out: 'Luzes Apagadas',
+    a_lights_out: 'Longos trechos escuros. As marcas da borda ainda brilham.',
+    t_sign_off: 'Fim de Transmissão',
+    a_sign_off: 'Subida, buracos, esteiras e um alto-falante: tudo o que a turnê ensinou.',
+    page_season: 'A turnê',
+    page_garage: 'Oficina',
+    seasonNote: 'Vinte e cinco corridas em cinco paradas, com prêmios, oficina e uma história.',
+    stopLabel: 'Parada',
+    raceLabel: 'Corrida',
+    raceNo: '{n}. {track}',
+    encore: '{n}. {track}, bis',
+    encoreNote: 'Tudo o que a última volta muda já está lá desde o início, e {name} corre junto.',
+    notDriven: 'Ainda não disputada.',
+    bestPlace: 'Melhor posição até agora: {n}. De novo, paga metade.',
+    pointsHere: '{n} de {of} pontos para a próxima parada.',
+    moneyIs: 'Dinheiro: {n}',
+    soldOut: 'completo',
+    tooDear: 'Você tem {n}. Ainda não basta.',
+    stepsDone: '{n} de 3',
+    p_engine: 'Motor',
+    pa_engine: 'Puxa mais e corre mais.',
+    p_tyres: 'Pneus',
+    pa_tyres: 'Seguram melhor nas curvas.',
+    p_springs: 'Molas',
+    pa_springs: 'Perdem menos velocidade ao pousar.',
+    p_body: 'Carroceria',
+    pa_body: 'Aguenta mais antes de desistir.',
+    chargeFor: 'Mais um: {what}',
+    chargeNote: 'Uma carga a mais em cada volta.',
+    newVan: 'Van nova: {what}',
+    bought: 'Comprado.',
+    backTo: 'Voltar',
+    startOver: 'Recomeçar a turnê',
+    sureOver: 'Isto apaga toda a turnê. Pressione de novo para confirmar.',
+    paid: 'Prêmio {pay}. Você tem {money}.',
+    stopOpened: 'A estrada para a próxima parada está aberta: {stop}.',
+    tourWon: 'A turnê terminou. Leia o fim da história.',
+    toTour: 'Seguir a turnê {Space}',
+    tale_0: 'Os Overdue se separaram no meio de uma turnê. O contrato exige mais vinte e cinco shows. Então os quatro seguem em quatro vans, e quem chegar primeiro fica na frente do palco. Hollis Crane, empresário, vendeu isso como ideia sua.',
+    tale_1: 'A salina. Dov descobriu que a metade de Marla do dinheiro da gasolina nunca foi paga. Marla descobriu que Dov tem uma lista. Ines leu o contrato até o fim, e por ora não diz nada.',
+    tale_2: 'A Serra. Osk consertou a van de Marla durante a noite e não contou a ninguém. Ela acha que foi Dov, e agradeceu a ele. Dov deixou por isso mesmo. O público começou a cantar junto.',
+    tale_3: 'As Estufas, à noite. Alguém escreveu um verso novo, e o deixou nos quatro para-brisas. Ninguém diz quem foi. É sobre dinheiro da gasolina, e é bem bom.',
+    tale_4: 'A Antena. Ines conta o que está na última página: o contrato acabou onze shows atrás. Hollis Crane pretendia comentar. Ninguém dá meia-volta.',
+    tale_5: 'Tocaram a última música ao vivo no rádio, os quatro na frente, porque ninguém concordou sobre quem tinha vencido. Dov rasgou a lista. No ano que vem pretendem se separar de novo. As datas já estão marcadas.',
     title: 'Loudest Lap', allKeys: 'Todas as teclas {?}', goal: 'Quatro vans, quatro voltas, uma música. Quem vai na frente lidera a banda.', tuningUp: 'Afinando: {n}%', tuned: 'Afinado.', guitar: 'Guitarra', bass: 'Baixo', drums: 'Bateria', keys: 'Teclado',
     noSound: 'Este navegador não oferece som.', t_plughole: 'Ralo', a_plughole: 'Em volta do grande ralo. Curvas abertas e fechadas se alternam.', t_low_water: 'Água Baixa', a_low_water: 'Um oito com ponte: curva rápida, grande salto, grampo.', optTrack: 'Pista',
     optSteer: 'Direção', turnStyle: 'Virar', pointStyle: 'Apontar', s_turn: 'Esquerda e direita viram a van.', s_point: 'Segure na tela a direção para onde quer ir. Puxe para trás para frear.', toTitle: 'Voltar ao início {T}', restart: 'Recomeçar {N}',
@@ -335,6 +499,87 @@ const WORDS = {
     yourRace: 'Acertos {hits}. Vans paradas {wrecks}. Suas panes {lost}.', previous: 'anterior', next: 'próximo', kFire: 'Disparar: frente, traseira, impulso', hintArms: '{F} frente, {G} traseira, {H} impulso. Recarrega na linha.', optClose: 'Corrida apertada',
   },
   es: {
+    stop_drain: 'El Desagüe',
+    stop_pans: 'Las Salinas',
+    stop_ridge: 'La Sierra',
+    stop_glass: 'Los Invernaderos',
+    stop_mast: 'La Antena',
+    t_spillway: 'Aliviadero',
+    a_spillway: 'Una larga bajada y luego una curva cerrada. Frena pronto.',
+    t_tidemark: 'Marca de Marea',
+    a_tidemark: 'Agujeros en la pista, y siempre hay por dónde rodearlos.',
+    t_crust: 'Costra',
+    a_crust: 'La costra de sal es el atajo. Aguanta seis pasadas.',
+    t_brine: 'Salmuera',
+    a_brine: 'Manchas resbaladizas siempre en el mismo sitio. Apréndetelas.',
+    t_rake: 'Rastrillo',
+    a_rake: 'Un brazo barre la pista al ritmo de la canción.',
+    t_conveyor: 'Cinta',
+    a_conveyor: 'Las cintas verdes te llevan, las rojas te frenan. En la última vuelta se invierten.',
+    t_crosswind: 'Viento Cruzado',
+    a_crosswind: 'Las ráfagas empujan a quien está en el aire. Las mangas se alzan justo antes.',
+    t_blade: 'Aspa',
+    a_blade: 'Un carril rápido, libre cuando el aspa está arriba. El lento siempre está libre.',
+    t_washboard: 'Tabla de Lavar',
+    a_washboard: 'Baches, uno tras otro. Aquí unos buenos muelles valen lo que cuestan.',
+    t_long_drop: 'Caída Larga',
+    a_long_drop: 'Tras la subida, agujeros a un lado y barro al otro. Un salto lo resuelve.',
+    t_pane: 'Cristal',
+    a_pane: 'Paredes de cristal cierran los atajos. Dispárales, o atraviésalas y lo notarás.',
+    t_sprinkler: 'Aspersor',
+    a_sprinkler: 'Una mitad de la pista está mojada, y luego la otra.',
+    t_two_aisles: 'Dos Pasillos',
+    a_two_aisles: 'Ancha, con dinero a un lado y una cinta al otro. Luego, muy estrecha.',
+    t_compost: 'Compost',
+    a_compost: 'Suelo blando por dentro de las curvas. El camino seco es más largo y más rápido.',
+    t_spiral: 'Espiral',
+    a_spiral: 'Arriba y en círculo, sin vallas en lo alto. Ojo con quien va al lado.',
+    t_woofer: 'Subgrave',
+    a_woofer: 'Los altavoces te empujan de lado en cada golpe.',
+    t_lights_out: 'Sin Luces',
+    a_lights_out: 'Largos tramos a oscuras. Las marcas del borde siguen brillando.',
+    t_sign_off: 'Fin de Emisión',
+    a_sign_off: 'Una subida, agujeros, cintas y un altavoz: todo lo que la gira te ha enseñado.',
+    page_season: 'La gira',
+    page_garage: 'Taller',
+    seasonNote: 'Veinticinco carreras en cinco paradas, con premios, taller y una historia.',
+    stopLabel: 'Parada',
+    raceLabel: 'Carrera',
+    raceNo: '{n}. {track}',
+    encore: '{n}. {track}, bis',
+    encoreNote: 'Todo lo que cambia la última vuelta está desde el principio, y corre {name}.',
+    notDriven: 'Sin correr todavía.',
+    bestPlace: 'Mejor puesto hasta ahora: {n}. Otra vez paga la mitad.',
+    pointsHere: '{n} de {of} puntos para la siguiente parada.',
+    moneyIs: 'Dinero: {n}',
+    soldOut: 'completo',
+    tooDear: 'Tienes {n}. Todavía no basta.',
+    stepsDone: '{n} de 3',
+    p_engine: 'Motor',
+    pa_engine: 'Tira más y corre más.',
+    p_tyres: 'Neumáticos',
+    pa_tyres: 'Agarran mejor en las curvas.',
+    p_springs: 'Muelles',
+    pa_springs: 'Pierden menos velocidad al caer.',
+    p_body: 'Carrocería',
+    pa_body: 'Aguanta más antes de rendirse.',
+    chargeFor: 'Uno más: {what}',
+    chargeNote: 'Una carga más en cada vuelta.',
+    newVan: 'Furgoneta nueva: {what}',
+    bought: 'Comprado.',
+    backTo: 'Volver',
+    startOver: 'Empezar la gira de nuevo',
+    sureOver: 'Esto borra toda la gira. Pulsa otra vez para confirmarlo.',
+    paid: 'Premio {pay}. Tienes {money}.',
+    stopOpened: 'El camino a la siguiente parada está abierto: {stop}.',
+    tourWon: 'La gira ha terminado. Lee el final de la historia.',
+    toTour: 'Seguir la gira {Space}',
+    tale_0: 'Los Overdue se han separado en mitad de una gira. El contrato pide veinticinco conciertos más. Así que los cuatro siguen en cuatro furgonetas, y quien llega primero se pone al frente del escenario. Hollis Crane, promotor, lo ha vendido como idea suya.',
+    tale_1: 'Las salinas. Dov ha descubierto que Marla nunca pagó su mitad de la gasolina. Marla ha descubierto que Dov lleva una lista. Ines ha leído el contrato hasta el final, y de momento no dice nada.',
+    tale_2: 'La Sierra. Osk arregló de noche la furgoneta de Marla y no se lo dijo a nadie. Ella cree que fue Dov, y le ha dado las gracias. Dov lo ha dejado estar. El público ha empezado a cantar con ellos.',
+    tale_3: 'Los Invernaderos, de noche. Alguien ha escrito una estrofa nueva y la ha dejado en los cuatro parabrisas. Nadie dice quién. Trata del dinero de la gasolina, y es bastante buena.',
+    tale_4: 'La Antena. Ines les cuenta lo que pone en la última página: el contrato terminó hace once conciertos. Hollis Crane pensaba mencionarlo. Nadie da media vuelta.',
+    tale_5: 'Tocaron la última canción en directo por la radio, los cuatro al frente, porque nadie se ponía de acuerdo en quién había ganado. Dov ha roto la lista. El año que viene piensan volver a separarse. Las fechas ya están reservadas.',
     title: 'Loudest Lap', allKeys: 'Todas las teclas {?}', goal: 'Cuatro furgonetas, cuatro vueltas, una canción. Quien va delante lidera la banda.', tuningUp: 'Afinando: {n}%', tuned: 'Afinado.', guitar: 'Guitarra', bass: 'Bajo', drums: 'Batería', keys: 'Teclado',
     noSound: 'Este navegador no ofrece sonido.', t_plughole: 'El Sumidero', a_plughole: 'Alrededor del gran desagüe. Se alternan curvas abiertas y cerradas.', t_low_water: 'Aguas Bajas', a_low_water: 'Un ocho con puente: curva rápida, gran salto, horquilla.',
     optTrack: 'Pista', optSteer: 'Dirección', turnStyle: 'Girar', pointStyle: 'Apuntar', s_turn: 'Izquierda y derecha giran la furgoneta.', s_point: 'Mantén en la pantalla la dirección a la que quieres ir. Tira hacia atrás para frenar.',
@@ -357,6 +602,87 @@ const WORDS = {
     optClose: 'Carrera reñida',
   },
   fr: {
+    stop_drain: 'La Vidange',
+    stop_pans: 'Les Salins',
+    stop_ridge: 'La Crête',
+    stop_glass: 'Les Serres',
+    stop_mast: 'L’Antenne',
+    t_spillway: 'Déversoir',
+    a_spillway: 'Une longue descente, puis un virage serré. Freinez tôt.',
+    t_tidemark: 'Laisse de mer',
+    a_tidemark: 'Des trous dans la route, et toujours un moyen de les éviter.',
+    t_crust: 'Croûte',
+    a_crust: 'La croûte de sel est le raccourci. Elle tient six passages.',
+    t_brine: 'Saumure',
+    a_brine: 'Des flaques glissantes, toujours au même endroit. Retenez-les.',
+    t_rake: 'Râteau',
+    a_rake: 'Un bras balaie la route au rythme de la chanson.',
+    t_conveyor: 'Tapis roulant',
+    a_conveyor: 'Les tapis verts vous portent, les rouges vous retiennent. Au dernier tour, ils s’inversent.',
+    t_crosswind: 'Vent de travers',
+    a_crosswind: 'Les rafales poussent ceux qui sont en l’air. Les manches à air se lèvent juste avant.',
+    t_blade: 'Pale',
+    a_blade: 'Une voie rapide, libre quand la pale est levée. La lente l’est toujours.',
+    t_washboard: 'Tôle ondulée',
+    a_washboard: 'Des bosses, l’une après l’autre. Ici, de bons ressorts valent leur prix.',
+    t_long_drop: 'Grand saut',
+    a_long_drop: 'Après la montée, des trous d’un côté, de la boue de l’autre. Un bond suffit.',
+    t_pane: 'Vitre',
+    a_pane: 'Des parois de verre barrent les raccourcis. Tirez dessus, ou traversez-les à vos dépens.',
+    t_sprinkler: 'Arroseur',
+    a_sprinkler: 'Une moitié de la route est mouillée, puis l’autre.',
+    t_two_aisles: 'Deux allées',
+    a_two_aisles: 'Large, de l’argent d’un côté, un tapis de l’autre. Puis très étroite.',
+    t_compost: 'Compost',
+    a_compost: 'Sol mou à l’intérieur des virages. Le chemin sec est plus long et plus rapide.',
+    t_spiral: 'Spirale',
+    a_spiral: 'On monte en tournant, sans barrières en haut. Gare à vos voisins.',
+    t_woofer: 'Caisson de basse',
+    a_woofer: 'Des haut-parleurs vous poussent en travers à chaque temps.',
+    t_lights_out: 'Lumières éteintes',
+    a_lights_out: 'De longs passages sombres. Les repères du bord brillent encore.',
+    t_sign_off: 'Fin d’antenne',
+    a_sign_off: 'Une montée, des trous, des tapis et un haut-parleur : tout ce que la tournée vous a appris.',
+    page_season: 'La tournée',
+    page_garage: 'Garage',
+    seasonNote: 'Vingt-cinq courses en cinq étapes, avec des primes, un garage et une histoire.',
+    stopLabel: 'Étape',
+    raceLabel: 'Course',
+    raceNo: '{n}. {track}',
+    encore: '{n}. {track}, bis',
+    encoreNote: 'Tout ce que le dernier tour change est là dès le départ, et {name} est de la partie.',
+    notDriven: 'Pas encore courue.',
+    bestPlace: 'Meilleure place : {n}. La refaire rapporte la moitié.',
+    pointsHere: '{n} points sur {of} pour l’étape suivante.',
+    moneyIs: 'Argent : {n}',
+    soldOut: 'complet',
+    tooDear: 'Vous avez {n}. Ce n’est pas encore assez.',
+    stepsDone: '{n} sur 3',
+    p_engine: 'Moteur',
+    pa_engine: 'Tire plus fort et va plus vite.',
+    p_tyres: 'Pneus',
+    pa_tyres: 'Tiennent mieux dans les virages.',
+    p_springs: 'Ressorts',
+    pa_springs: 'Perdent moins de vitesse à l’atterrissage.',
+    p_body: 'Carrosserie',
+    pa_body: 'Encaisse plus avant de lâcher.',
+    chargeFor: 'Un de plus : {what}',
+    chargeNote: 'Une charge de plus à chaque tour.',
+    newVan: 'Nouveau van : {what}',
+    bought: 'Acheté.',
+    backTo: 'Retour',
+    startOver: 'Recommencer la tournée',
+    sureOver: 'Cela efface toute la tournée. Appuyez encore pour confirmer.',
+    paid: 'Prime {pay}. Vous avez {money}.',
+    stopOpened: 'La route de l’étape suivante est ouverte : {stop}.',
+    tourWon: 'La tournée est finie. Lisez la fin de l’histoire.',
+    toTour: 'Poursuivre la tournée {Space}',
+    tale_0: 'Les Overdue se sont séparés au milieu d’une tournée. Le contrat exige encore vingt-cinq concerts. Les quatre repartent donc dans quatre vans, et le premier arrivé se tient à l’avant de la scène. Hollis Crane, organisateur, a vendu cela comme son idée.',
+    tale_1: 'Les salins. Dov a découvert que la moitié de Marla pour l’essence n’a jamais été payée. Marla a découvert que Dov tient une liste. Ines a lu le contrat jusqu’au bout, et ne dit rien pour l’instant.',
+    tale_2: 'La Crête. Osk a réparé le van de Marla dans la nuit et ne l’a dit à personne. Elle croit que c’était Dov, et l’a remercié. Dov n’a pas démenti. Le public s’est mis à chanter avec eux.',
+    tale_3: 'Les Serres, la nuit. Quelqu’un a écrit un nouveau couplet, et l’a laissé sur les quatre pare-brise. Personne ne dit qui. Il parle de l’argent de l’essence, et il est plutôt bon.',
+    tale_4: 'L’Antenne. Ines leur dit ce qu’il y a à la dernière page : le contrat a pris fin il y a onze concerts. Hollis Crane comptait en parler. Personne ne fait demi-tour.',
+    tale_5: 'Ils ont joué la dernière chanson en direct à la radio, tous les quatre devant, car personne n’était d’accord sur le vainqueur. Dov a déchiré la liste. L’an prochain, ils comptent se séparer de nouveau. Les dates sont déjà réservées.',
     title: 'Loudest Lap', allKeys: 'Toutes les touches {?}', goal: 'Quatre vans, quatre tours, une chanson. Qui roule en tête mène le groupe.', tuningUp: 'Accordage : {n} %', tuned: 'Accordé.', guitar: 'Guitare', bass: 'Basse', drums: 'Batterie', keys: 'Clavier',
     noSound: 'Ce navigateur ne donne pas de son.', t_plughole: 'La Bonde', a_plughole: 'Autour du grand trou. Virages larges et serrés se relaient.', t_low_water: 'Basses Eaux', a_low_water: 'Un huit avec un pont : grande courbe, saut, épingle.',
     optTrack: 'Circuit', optSteer: 'Conduite', turnStyle: 'Tourner', pointStyle: 'Pointer', s_turn: 'Gauche et droite font tourner le van.', s_point: 'Maintenez à l’écran la direction voulue. Tirez en arrière pour freiner.', toTitle: 'Retour au titre {T}',
@@ -378,6 +704,87 @@ const WORDS = {
     hintArms: '{F} avant, {G} arrière, {H} élan. Rechargé à la ligne.', optClose: 'Course serrée',
   },
   de: {
+    stop_drain: 'Der Abfluss',
+    stop_pans: 'Die Salzpfannen',
+    stop_ridge: 'Der Kamm',
+    stop_glass: 'Die Glashäuser',
+    stop_mast: 'Der Sendemast',
+    t_spillway: 'Überlauf',
+    a_spillway: 'Ein langes Gefälle, dann eine enge Kurve. Früh bremsen.',
+    t_tidemark: 'Flutmarke',
+    a_tidemark: 'Löcher in der Straße, und immer ein Weg daran vorbei.',
+    t_crust: 'Kruste',
+    a_crust: 'Die Salzkruste ist die Abkürzung. Sie hält sechsmal.',
+    t_brine: 'Sole',
+    a_brine: 'Rutschige Stellen, immer am selben Ort. Merken Sie sich sie.',
+    t_rake: 'Rechen',
+    a_rake: 'Ein Arm fegt im Takt des Liedes über die Straße.',
+    t_conveyor: 'Förderband',
+    a_conveyor: 'Grüne Bänder tragen, rote bremsen. In der letzten Runde drehen sie sich um.',
+    t_crosswind: 'Seitenwind',
+    a_crosswind: 'Böen schieben jeden, der in der Luft ist. Die Windsäcke heben sich kurz vorher.',
+    t_blade: 'Rotorblatt',
+    a_blade: 'Eine schnelle Spur, frei, wenn das Blatt oben ist. Die langsame ist immer frei.',
+    t_washboard: 'Waschbrett',
+    a_washboard: 'Buckel um Buckel. Gute Federn sind hier ihr Geld wert.',
+    t_long_drop: 'Tiefer Fall',
+    a_long_drop: 'Nach dem Anstieg Löcher auf der einen, Matsch auf der anderen Seite. Ein Hüpfer hilft.',
+    t_pane: 'Scheibe',
+    a_pane: 'Glaswände sperren die Abkürzungen. Schießen, oder hindurch und es spüren.',
+    t_sprinkler: 'Sprenger',
+    a_sprinkler: 'Erst ist die eine Hälfte der Straße nass, dann die andere.',
+    t_two_aisles: 'Zwei Gänge',
+    a_two_aisles: 'Breit, mit Geld auf der einen und einem Band auf der anderen Seite. Dann sehr schmal.',
+    t_compost: 'Kompost',
+    a_compost: 'Weicher Boden innen in den Kurven. Der trockene Weg ist länger und schneller.',
+    t_spiral: 'Spirale',
+    a_spiral: 'Hinauf und herum, oben ohne Geländer. Achten Sie auf Ihre Nachbarn.',
+    t_woofer: 'Tieftöner',
+    a_woofer: 'Lautsprecher schieben Sie bei jedem Schlag quer über die Straße.',
+    t_lights_out: 'Licht aus',
+    a_lights_out: 'Lange dunkle Strecken. Die Zeichen am Rand leuchten weiter.',
+    t_sign_off: 'Sendeschluss',
+    a_sign_off: 'Ein Anstieg, Löcher, Bänder und ein Lautsprecher: alles, was die Tour Sie gelehrt hat.',
+    page_season: 'Die Tour',
+    page_garage: 'Werkstatt',
+    seasonNote: 'Fünfundzwanzig Rennen an fünf Stationen, mit Preisgeld, Werkstatt und einer Geschichte.',
+    stopLabel: 'Station',
+    raceLabel: 'Rennen',
+    raceNo: '{n}. {track}',
+    encore: '{n}. {track}, Zugabe',
+    encoreNote: 'Alles, was die letzte Runde ändert, ist von Anfang an da, und {name} fährt mit.',
+    notDriven: 'Noch nicht gefahren.',
+    bestPlace: 'Bester Platz bisher: {n}. Noch einmal gibt es die Hälfte.',
+    pointsHere: '{n} von {of} Punkten für die nächste Station.',
+    moneyIs: 'Geld: {n}',
+    soldOut: 'vollständig',
+    tooDear: 'Sie haben {n}. Das reicht noch nicht.',
+    stepsDone: '{n} von 3',
+    p_engine: 'Motor',
+    pa_engine: 'Zieht stärker und läuft schneller.',
+    p_tyres: 'Reifen',
+    pa_tyres: 'Halten besser in Kurven.',
+    p_springs: 'Federn',
+    pa_springs: 'Verlieren beim Landen weniger Tempo.',
+    p_body: 'Karosserie',
+    pa_body: 'Hält mehr aus, bevor sie aufgibt.',
+    chargeFor: 'Eins mehr: {what}',
+    chargeNote: 'Eine Ladung mehr in jeder Runde.',
+    newVan: 'Neuer Wagen: {what}',
+    bought: 'Gekauft.',
+    backTo: 'Zurück',
+    startOver: 'Tour von vorn beginnen',
+    sureOver: 'Das löscht die ganze Tour. Zum Bestätigen noch einmal drücken.',
+    paid: 'Preisgeld {pay}. Sie haben {money}.',
+    stopOpened: 'Der Weg zur nächsten Station ist frei: {stop}.',
+    tourWon: 'Die Tour ist geschafft. Lesen Sie das Ende der Geschichte.',
+    toTour: 'Weiter mit der Tour {Space}',
+    tale_0: 'The Overdue haben sich mitten auf einer Tour getrennt. Der Vertrag verlangt noch fünfundzwanzig Auftritte. Also fahren die vier in vier Wagen weiter, und wer zuerst da ist, steht vorn auf der Bühne. Hollis Crane, Veranstalter, hat das als seine eigene Idee verkauft.',
+    tale_1: 'Das Salzwerk. Dov hat herausgefunden, dass Marlas Hälfte vom Benzingeld nie bezahlt wurde. Marla hat herausgefunden, dass Dov eine Liste führt. Ines hat den Vertrag bis zum Ende gelesen und sagt noch nichts.',
+    tale_2: 'Der Kamm. Osk hat nachts Marlas Wagen repariert und es niemandem gesagt. Sie glaubt, es war Dov, und hat sich bei ihm bedankt. Dov hat es so stehen lassen. Das Publikum singt inzwischen mit.',
+    tale_3: 'Die Glashäuser, bei Nacht. Jemand hat eine neue Strophe geschrieben und an alle vier Windschutzscheiben gesteckt. Niemand sagt, wer. Sie handelt vom Benzingeld und ist ziemlich gut.',
+    tale_4: 'Der Sendemast. Ines sagt ihnen, was auf der letzten Seite steht: Der Vertrag ist seit elf Auftritten zu Ende. Hollis Crane hatte es erwähnen wollen. Niemand kehrt um.',
+    tale_5: 'Das letzte Lied spielten sie live im Radio, alle vier vorn, weil sich niemand einigen konnte, wer gewonnen hatte. Dov hat die Liste zerrissen. Nächstes Jahr wollen sie sich wieder trennen. Die Termine sind schon gebucht.',
     title: 'Loudest Lap', allKeys: 'Alle Tasten {?}', goal: 'Vier Busse, vier Runden, ein Lied. Wer vorn fährt, führt die Band an.', tuningUp: 'Stimmen: {n} %', tuned: 'Gestimmt.', guitar: 'Gitarre', bass: 'Bass', drums: 'Schlagzeug', keys: 'Orgel',
     noSound: 'Dieser Browser gibt keinen Ton aus.', t_plughole: 'Abfluss', a_plughole: 'Rund um den großen Abfluss. Weite und enge Kurven wechseln sich ab.', t_low_water: 'Niedrigwasser', a_low_water: 'Eine Acht mit Brücke: schneller Bogen, Sprung, Spitzkehre.',
     optTrack: 'Strecke', optSteer: 'Lenkung', turnStyle: 'Drehen', pointStyle: 'Zeigen', s_turn: 'Links und rechts drehen den Bus.', s_point: 'Halte auf dem Bildschirm die Richtung, in die du willst. Nach hinten ziehen bremst.', toTitle: 'Zurück zum Titel {T}',
@@ -399,6 +806,87 @@ const WORDS = {
     hintArms: '{F} vorn, {G} hinten, {H} Schub. An der Linie wieder voll.', optClose: 'Knappe Rennen',
   },
   zh: {
+    stop_drain: '放水库',
+    stop_pans: '盐田',
+    stop_ridge: '风岭',
+    stop_glass: '玻璃温室',
+    stop_mast: '广播塔',
+    t_spillway: '溢洪道',
+    a_spillway: '一路长下坡，接着是急弯。早点刹车。',
+    t_tidemark: '水痕',
+    a_tidemark: '路上有坑洞，但总有办法绕过去。',
+    t_crust: '盐壳',
+    a_crust: '盐壳是近路，只撑得住六次碾压。',
+    t_brine: '卤水',
+    a_brine: '湿滑的地方位置固定，记住它们。',
+    t_rake: '盐耙',
+    a_rake: '一根长臂随着歌曲的节拍扫过路面。',
+    t_conveyor: '传送带',
+    a_conveyor: '绿色传送带助推，红色的拖后腿。最后一圈方向对调。',
+    t_crosswind: '侧风',
+    a_crosswind: '阵风会吹偏腾空的车。风来之前，风向袋会先扬起。',
+    t_blade: '风叶',
+    a_blade: '风叶抬起时快车道才通。慢车道一直畅通。',
+    t_washboard: '搓板路',
+    a_washboard: '一个接一个的颠簸。好弹簧在这里很值。',
+    t_long_drop: '长坠',
+    a_long_drop: '爬坡之后，一边是坑，一边是泥。跳一下就过去了。',
+    t_pane: '玻璃墙',
+    a_pane: '玻璃墙挡住近路。开火打碎，或者硬撞过去。',
+    t_sprinkler: '喷灌',
+    a_sprinkler: '先湿半边路，再湿另外半边。',
+    t_two_aisles: '双通道',
+    a_two_aisles: '先是宽路，一边有钱，一边有传送带。然后变得很窄。',
+    t_compost: '堆肥',
+    a_compost: '弯道内侧是软地。干的路更长，却更快。',
+    t_spiral: '螺旋',
+    a_spiral: '盘旋而上，顶上没有护栏。小心身边的车。',
+    t_woofer: '低音炮',
+    a_woofer: '每到重拍，音箱就把你推向路的另一边。',
+    t_lights_out: '熄灯',
+    a_lights_out: '长长的黑暗路段，路边的标记仍然发亮。',
+    t_sign_off: '停播',
+    a_sign_off: '爬坡、坑洞、传送带和音箱：巡演教会你的一切。',
+    page_season: '巡演',
+    page_garage: '车库',
+    seasonNote: '五个站点，二十五场比赛，有奖金、车库，还有一段故事。',
+    stopLabel: '站点',
+    raceLabel: '比赛',
+    raceNo: '{n}. {track}',
+    encore: '{n}. {track}（加演）',
+    encoreNote: '最后一圈的变化从一开始就有，而且{name}也来参赛。',
+    notDriven: '还没跑过。',
+    bestPlace: '目前最好名次：{n}。重跑只有一半奖金。',
+    pointsHere: '前往下一站需要 {of} 分，已有 {n} 分。',
+    moneyIs: '资金：{n}',
+    soldOut: '已满级',
+    tooDear: '你有 {n}，还不够。',
+    stepsDone: '{n}/3',
+    p_engine: '发动机',
+    pa_engine: '加速更猛，极速更高。',
+    p_tyres: '轮胎',
+    pa_tyres: '过弯抓地更好。',
+    p_springs: '弹簧',
+    pa_springs: '落地时少损失速度。',
+    p_body: '车身',
+    pa_body: '更耐撞。',
+    chargeFor: '加一发：{what}',
+    chargeNote: '每圈多一次使用机会。',
+    newVan: '新车：{what}',
+    bought: '已购买。',
+    backTo: '返回',
+    startOver: '重新开始巡演',
+    sureOver: '这会清除整个巡演进度。确定的话请再按一次。',
+    paid: '奖金 {pay}。你现在有 {money}。',
+    stopOpened: '下一站的路已经开通：{stop}。',
+    tourWon: '巡演结束了。去读故事的结局吧。',
+    toTour: '继续巡演 {Space}',
+    tale_0: '“逾期”乐队在巡演途中散伙了，可合同上还欠二十五场演出。于是四个人开着四辆车继续上路，谁先到，谁就站在台前。主办人霍利斯·克兰对外宣称，这是他的主意。',
+    tale_1: '盐场。多夫发现玛拉那一半油钱从来没付过。玛拉发现多夫一直在记账。伊内丝把合同读到了最后一页，暂时什么也没说。',
+    tale_2: '风岭。奥斯克夜里修好了玛拉的车，谁也没告诉。她以为是多夫修的，还谢了他。多夫没有否认。观众已经开始跟着一起唱了。',
+    tale_3: '玻璃温室，夜晚。有人写了一段新歌词，夹在四辆车的挡风玻璃上。谁也不承认是谁写的。写的是油钱的事，而且写得相当不错。',
+    tale_4: '广播塔。伊内丝告诉大家合同最后一页写着什么：合同十一场之前就到期了。霍利斯·克兰本来打算提一句的。没有人掉头。',
+    tale_5: '最后一首歌，他们在电台现场直播，四个人全都站在台前，因为谁赢了始终没有定论。多夫把账单撕了。他们打算明年再散伙一次，档期已经订好了。',
     title: 'Loudest Lap', allKeys: '全部按键 {?}', goal: '四辆车，四圈，一首歌。谁跑在最前，谁就领奏。', tuningUp: '正在调音：{n}%', tuned: '调音完成。', guitar: '吉他', bass: '贝斯', drums: '鼓', keys: '键盘', noSound: '此浏览器没有声音。', t_plughole: '排水口', a_plughole: '绕着巨大的排水口跑，缓弯和急弯交替出现。', t_low_water: '低水位',
     a_low_water: '带桥的八字赛道：快弯、大飞跃，再加一个发卡弯。', optTrack: '赛道', optSteer: '转向', turnStyle: '转弯', pointStyle: '指向', s_turn: '左右键让面包车转弯。', s_point: '按住屏幕上想去的方向，向后拉就是刹车。', toTitle: '返回标题 {T}', restart: '重新开始 {N}', otherTrack: '换赛道 {N}', lapOf: '第 {n} 圈，共 {of} 圈',
     bestLap: '最快圈速 {time}', noBest: '还没有最快圈速', ready: '准备', go: '出发！', lastNow: '最后一圈！升高一个全音。', newBestLap: '你的最快圈速：{time}', lapDone: '单圈：{time}', fell: '冲出赛道', wrong: '方向反了', gapAhead: '领先幽灵车 {n} 秒', gapBehind: '落后幽灵车 {n} 秒', finished: '完赛',
@@ -1557,13 +2045,12 @@ const STOPS = [
   { id: 'drain', tracks: ['plughole', 'spillway', 'tidemark', 'low_water'] }, { id: 'pans', tracks: ['crust', 'brine', 'rake', 'conveyor'] }, { id: 'ridge', tracks: ['crosswind', 'blade', 'washboard', 'long_drop'] },
   { id: 'glass', tracks: ['pane', 'sprinkler', 'two_aisles', 'compost'] }, { id: 'mast', tracks: ['spiral', 'woofer', 'lights_out', 'sign_off'] },
 ];
-// ready: it has its scenery and its words too. The others are only driven by the tests so far.
-const PLANNED = [
+const TRACKS = [
   // The Drain: an emptied reservoir.
-  { id: 'plughole', ready: true, song: 'exposure', road: 's5 R s u s r s3 b s3 R s d s r s2', things: [{ at: 6, side: -1, what: 'soft' }, { at: [9, 10], side: 1, what: 'soft', last: true }] },
+  { id: 'plughole', song: 'exposure', road: 's5 R s u s r s3 b s3 R s d s r s2', things: [{ at: 6, side: -1, what: 'soft' }, { at: [9, 10], side: 1, what: 'soft', last: true }] },
   { id: 'spillway', song: 'depot', road: 's3 l s2 r s r s u2 d2 s r s6 R s2 r s2', things: [{ at: 18, side: 1, what: 'slick' }, { at: [19, 21], side: -1, what: 'slick', last: true }, { at: [13, 14], side: 1, what: 'cash' }] },
   { id: 'tidemark', song: 'exposure', road: 's3 r u s d s2 R u s d s3 r s4 r s l s r s2', things: [{ at: 5, side: -1, what: 'hole' }, { at: 11, side: 1, what: 'hole' }, { at: 17, side: 0, what: 'cash' }, { at: 18, side: -1, what: 'hole', last: true }] },
-  { id: 'low_water', ready: true, song: 'depot', road: 's3 r s2 R s2 r s u2 s d2 s2 l2 s4 l s', things: [{ at: 21, side: 1, what: 'soft' }, { at: [20, 22], side: -1, what: 'soft', last: true }] },
+  { id: 'low_water', song: 'depot', road: 's3 r s2 R s2 r s u2 s d2 s2 l2 s4 l s', things: [{ at: 21, side: 1, what: 'soft' }, { at: [20, 22], side: -1, what: 'soft', last: true }] },
   // The Pans: a salt works.
   { id: 'crust', song: 'depot', road: 's3 r s5 r s2 b s4 r s3 r s l s r s2', things: [{ at: [5, 6, 7], side: 1, what: 'crust' }, { at: [5, 6, 7], side: -1, what: 'soft' }, { at: [15, 16], side: 1, what: 'crust' }, { at: [15, 16], side: -1, what: 'soft' }, { at: 19, side: 0, what: 'cash' }, { at: 20, side: 1, what: 'soft', last: true }] },
   { id: 'brine', song: 'depot', road: 's3 r2 s4 l s2 r s2 r s5 r2 L s2', things: [{ at: 6, side: 1, what: 'slick' }, { at: 8, side: -1, what: 'slick' }, { at: 14, side: -1, what: 'slick' }, { at: 18, side: 1, what: 'slick' }, { at: 20, side: -1, what: 'slick', last: true }, { at: 10, side: 1, what: 'slick', last: true }, { at: 19, side: -1, what: 'cash' }] },
@@ -1585,7 +2072,6 @@ const PLANNED = [
   { id: 'lights_out', song: 'exposure', road: 's3 r s2 r b L R l r s2 r s6 r s4', things: [{ at: [6, 7, 8, 9, 10, 11], side: 0, what: 'dark' }, { at: [16, 17, 18], side: 0, what: 'dark' }, { at: [12, 13, 14, 15, 19, 20, 21, 22], side: 0, what: 'dark', last: true }, { at: 17, side: 1, what: 'cash' }] },
   { id: 'sign_off', song: 'exposure', road: 's3 r s u r R u s2 d r s r d r s5 l2 s2', things: [{ at: [9, 10], side: -1, what: 'hole' }, { at: [18, 19, 20], side: 1, what: 'belt', push: 9 }, { at: [18, 19, 20], side: -1, what: 'belt', push: -9 }, { at: 19, side: -1, what: 'cash' }, { at: 13, side: 1, what: 'woofer', push: 5, beats: 4 }, { at: 17, side: 1, what: 'blade', beats: 4, last: true }] },
 ];
-const TRACKS = PLANNED.filter(t => t.ready);
 const stopOf = id => STOPS.find(s => s.tracks.includes(id));
 // How vans move, slide, fly, land and hit each other. No drawing in here. Metres, seconds and radians; angle 0 looks
 // east, and angles grow clockwise as seen from above. A van is { kind, x, y, z, angle, vx, vy, vz, spin, air, ... }.
@@ -2043,6 +2529,62 @@ function rescue(race, racer) {
   racer.way += back; Object.assign(racer, { at: onRoad(road, at.x, at.z, p.n), off: false, down: 0, wrecked: false, still: 0, wrong: 0, slip: 0, boost: 0, safe: SPARED });
   race.events.push({ what: 'back', who: racer.i });
 }
+// The season: 25 races at five stops, what they pay, the garage, and what is kept of it. No drawing in here.
+// Nothing is ever lost: a race can be driven again for half the money, and the best place counts.
+
+const PRIZES = [5000, 3500, 2500, 1500], POINTS = [5, 3, 1, 0], ENOUGH = 9, RACES = 5, START = 4000, EXTRA = 500;
+const UPGRADES = { engine: { push: 0.05, top: 0.03 }, tyres: { grip: 0.06 }, springs: { land: -0.3 }, body: { health: 20 } }, PRICES = { part: [3000, 6000, 10000], charge: [2500, 4000, 6000] };
+// A musician who plays the fifth race at a stop in a rival's place: whose, and how they drive.
+const GUESTS = {
+  drain: { called: 'Bram Okoro', instead: 'osk', kind: 'anvil', ways: { eager: 0.4, aim: 0.5, block: 1, shy: 0.2 } }, pans: { called: 'Tamsin Ruck', instead: 'marla', kind: 'nipper', ways: { eager: 0.6, aim: 0.5, shy: 0.8 } },
+  ridge: { called: 'Gus Ferrow', instead: 'dov', kind: 'longcase', ways: { eager: 0.7, aim: 0.6, leader: 1, shy: 0.4 } }, glass: { called: 'Pilar Dusk', instead: 'ines', kind: 'stilt', ways: { eager: 0.5, aim: 0.5, miner: 1, shy: 0.7 } },
+  mast: { called: 'Edda Lund', instead: 'marla', kind: 'stopgap', ways: { eager: 0.7, aim: 0.8, revenge: 1, shy: 0.4 } },
+};
+const NONE = () => Object.fromEntries(Object.keys(UPGRADES).map(k => [k, 0])), whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+const newSeason = () => ({ v: 1, money: START, van: 'stopgap', owned: ['stopgap'], parts: NONE(), charges: Object.fromEntries(SLOTS.map(s => [s, CHARGES])), places: STOPS.map(() => Array(RACES).fill(null)), told: 0 });
+// What was kept, if it is whole; or else null.
+function seasonFrom(data) {
+  if (data?.v !== 1 || !whole(data.money, 0, 1e9) || !whole(data.told, 0, STOPS.length + 1) || !Array.isArray(data.owned) || !data.owned.every(k => k in VANS) || !data.owned.includes(data.van)) return null;
+  if (!Object.keys(UPGRADES).every(k => whole(data.parts?.[k], 0, 3)) || !SLOTS.every(s => whole(data.charges?.[s], CHARGES, CHARGES + 3))) return null;
+  return Array.isArray(data.places) && data.places.length === STOPS.length && data.places.every(l => Array.isArray(l) && l.length === RACES && l.every(p => p === null || whole(p, 0, 3))) ? data : null;
+}
+
+const pointsAt = (season, stop) => season.places[stop].reduce((sum, p) => sum + (p === null ? 0 : POINTS[p]), 0);
+const isOpen = (season, stop) => STOPS.slice(0, stop).every((_, i) => pointsAt(season, i) >= ENOUGH);
+const isWon = season => isOpen(season, STOPS.length);
+// The race to drive next: the first one not driven yet at the last open stop, or where the most is still to be gained.
+function nextRace(season) {
+  let stop = STOPS.length - 1; while (!isOpen(season, stop)) stop--;
+  const list = season.places[stop], fresh = list.indexOf(null); return { stop, n: fresh >= 0 ? fresh : list.indexOf(Math.max(...list)) };
+}
+// The fifth race is the fourth track again, with what the last lap changes from the start, and with a guest.
+const raceAt = (stop, n) => ({ track: STOPS[stop].tracks[Math.min(n, 3)], changed: n === 4, guest: n === 4 ? GUESTS[STOPS[stop].id] : null });
+
+// What a place pays at a stop: a quarter more at each. found: money from the road; kills: vans stopped.
+const payFor = (season, stop, n, place, found, kills) => { const half = season.places[stop][n] === null ? 1 : 0.5; return Math.round((PRIZES[place] * (1 + stop * 0.25) + found + kills * EXTRA) * half); };
+function settleRace(season, stop, n, place, { found = 0, kills = 0 } = {}) {
+  const pay = payFor(season, stop, n, place, found, kills), was = season.places[stop][n], before = isOpen(season, stop + 1);
+  season.money += pay; season.places[stop][n] = was === null ? place : Math.min(was, place); return { pay, opened: !before && isOpen(season, stop + 1) };
+}
+
+// The garage. item: { van }, { part } or { charge }. Null: there is no more of it.
+function priceOf(season, { van, part, charge }) {
+  if (van) return season.owned.includes(van) ? null : VANS[van].price;
+  return (part ? PRICES.part[season.parts[part]] : PRICES.charge[season.charges[charge] - CHARGES]) ?? null;
+}
+function buy(season, item) {
+  const price = priceOf(season, item); if (price === null || price > season.money) return false;
+  season.money -= price; if (item.van) { season.owned.push(item.van); season.van = item.van; } else if (item.part) season.parts[item.part]++; else season.charges[item.charge]++; return true;
+}
+// A kind of van with parts in it. They fit every van.
+function tuned(kind, parts) {
+  const van = { ...VANS[kind], land: VANS[kind].land ?? 1 };
+  for (const [part, steps] of Object.entries(parts)) for (const [key, k] of Object.entries(UPGRADES[part])) van[key] = key === 'health' ? van.health + k * steps : key === 'land' ? Math.max(0, van.land + k * steps) : van[key] * (1 + k * steps);
+  return van;
+}
+// The rivals buy parts too, a step at a time, and never more than one can have bought by then.
+const RIVALS = [0, 0, 1, 1, 2];
+const rivalParts = stop => ({ engine: RIVALS[stop], tyres: RIVALS[stop], springs: RIVALS[stop], body: RIVALS[stop] });
 // Drivers without hands: they drive with the same inputs as a player, in the same vans with the same charges. They are
 // the rivals, they measure the tracks, and one goes round behind the title. No drawing in here.
 
@@ -2284,16 +2826,24 @@ const place = (x, y, z, turn = 0, sx = 1, sy = sx, sz = sx, tip = 0, roll = 0) =
 const SHAPES = { box: new THREE.BoxGeometry(1, 1, 1), tube: new THREE.CylinderGeometry(0.5, 0.5, 1, 12), cone: new THREE.CylinderGeometry(0, 0.5, 1, 10), roof: new THREE.CylinderGeometry(0, 0.72, 1, 4).rotateY(Math.PI / 4), rock: new THREE.IcosahedronGeometry(0.5, 0), ball: new THREE.SphereGeometry(0.5, 12, 8), tyre: new THREE.TorusGeometry(0.38, 0.16, 6, 14).rotateX(Math.PI / 2) };
 
 let place_ = null, M_ = null;                                       // the place as it stands: its group, moving parts and road
-function materials() {
+function materials(stop = 'drain') {
   const road = painter(256, 256, (c, w, h) => { const roll = dice(4); c.fillStyle = css(HUES.road); c.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { c.globalAlpha = 0.05 + roll() * 0.07; c.fillStyle = roll() < 0.5 ? '#000000' : '#ffffff'; c.fillRect(roll() * w, roll() * h, 1 + roll() * 3, 1 + roll() * 3); }
     c.globalAlpha = 0.22; c.fillStyle = '#000000'; c.fillRect(0, 0, w, 3); c.fillRect(0, 127, w, 2); c.globalAlpha = 0.09; for (const x of [70, 150]) c.fillRect(x, 0, 36, h); });
   // Cracked mud: the borders between the nearest of scattered points.
   const mud = painter(384, 384, (c, w) => { const roll = dice(9), n = 9, cell = w / n, points = Array.from({ length: n * n }, () => [roll(), roll(), roll()]), data = c.createImageData(w, w); for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { let a = 1e9, b = 1e9, tone_ = 0; const cx = Math.floor(x / cell), cy = Math.floor(y / cell); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = points[((cy + j + n) % n) * n + (cx + i + n) % n], d = Math.hypot((cx + i + p[0]) * cell - x, (cy + j + p[1]) * cell - y); if (d < a) { b = a; a = d; tone_ = p[2]; } else if (d < b) b = d; } const edge = Math.min(1, (b - a) / 3.4), v = 255 * (0.78 + 0.13 * edge + 0.09 * tone_ * edge); data.data.set([v, v, v, 255], (y * w + x) * 4); } c.putImageData(data, 0, 0); });
   const flat = (color, more) => { const m = stone(color, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...more }); m.userData.flat = true; return m; };
+  // Ground without cracks, and belts with arrows the way they run (up in the picture is ahead).
+  const sand = painter(256, 256, (c, w, h) => { const roll = dice(21); c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { c.globalAlpha = 0.04 + roll() * 0.09; c.fillStyle = '#000000'; c.fillRect(roll() * w, roll() * h, 1 + roll() * 4, 1 + roll() * 3); } });
+  const arrows = (color, back) => painter(256, 128, (c, w, h) => { if (back) { c.translate(0, h); c.scale(1, -1); } c.fillStyle = css(HUES.dark); c.fillRect(0, 0, w, h); c.fillStyle = color; for (let x = 0; x < w; x += 64) for (let y = 0; y < h; y += 64) { c.beginPath(); c.moveTo(x + 8, y + 44); c.lineTo(x + 32, y + 14); c.lineTo(x + 56, y + 44); c.lineTo(x + 56, y + 56); c.lineTo(x + 32, y + 28); c.lineTo(x + 8, y + 56); c.fill(); } });
   const swirl = painter(512, 128, (c, w, h) => { const roll = dice(5); c.fillStyle = css(HUES.water); c.fillRect(0, 0, w, h); c.strokeStyle = css(blendOf(HUES.water, '#ffffff', 0.6)); for (let i = 0; i < 46; i++) { const x = roll() * w, y = roll() * h, long = 40 + roll() * 120; c.globalAlpha = 0.12 + roll() * 0.4; c.lineWidth = 1 + roll() * 2.5; for (const o of [0, -w]) { c.beginPath(); c.moveTo(x + o, y); c.quadraticCurveTo(x + o + long / 2, y + 4, x + o + long, y + 14); c.stroke(); } } });
-  M_ = { deck: stone('#ffffff', { map: road }), side: stone(HUES.slab), pier: stone(blendOf(HUES.slab, HUES.dark, 0.25)), line: flat(HUES.line), kerb: flat(PALETTE.red), arrow: flat(PALETTE.yellow), rail: stone(HUES.iron, { roughness: 0.4, metalness: 0.35 }), band: stone(PALETTE.accent, { roughness: 0.5 }), soft: flat(HUES.damp, { map: mud }), slick: flat(HUES.dark, { roughness: 0.1, metalness: 0.5 }),
-    mud: tideLines(stone('#ffffff', { map: mud, vertexColors: true, side: THREE.FrontSide })), wall: stone(HUES.wall), dark: stone(HUES.dark), wood: stone(blendOf(blendOf(BG, PALETTE.orange, 0.42), HUES.dark, 0.3)), rock: stone(blendOf(HUES.mud, FG, 0.25), { flatShading: true }), red: stone(PALETTE.red), blue: stone(PALETTE.blue), pale: stone(HUES.line), yellow: stone(PALETTE.yellow), moss: stone(HUES.moss), roof: stone(blendOf(PALETTE.red, HUES.dark, 0.45)),
+  M_ = { deck: stone('#ffffff', { map: road }), side: stone(HUES.slab), pier: stone(blendOf(HUES.slab, HUES.dark, 0.25)), line: flat(HUES.line), kerb: flat(PALETTE.red), arrow: flat(PALETTE.yellow), rail: stone(HUES.iron, { roughness: 0.4, metalness: 0.35 }), band: stone(PALETTE.accent, { roughness: 0.5 }), soft: flat(HUES.damp, { map: stop === 'drain' ? mud : sand }), slick: flat(HUES.dark, { roughness: 0.1, metalness: 0.5 }),
+    mud: stop === 'drain' ? tideLines(stone('#ffffff', { map: mud, vertexColors: true, side: THREE.FrontSide })) : stone('#ffffff', { map: stop === 'pans' ? mud : sand, vertexColors: true, side: THREE.FrontSide }), wall: stone(HUES.wall), dark: stone(HUES.dark), wood: stone(blendOf(blendOf(BG, PALETTE.orange, 0.42), HUES.dark, 0.3)), rock: stone(blendOf(HUES.mud, FG, 0.25), { flatShading: true }), red: stone(PALETTE.red), blue: stone(PALETTE.blue), pale: stone(HUES.line), yellow: stone(PALETTE.yellow), moss: stone(HUES.moss), roof: stone(blendOf(PALETTE.red, HUES.dark, 0.45)),
     water: new THREE.MeshStandardMaterial({ color: HUES.water, roughness: 0.18, metalness: 0.25, transparent: true, opacity: 0.86 }), swirl: new THREE.MeshStandardMaterial({ map: swirl, roughness: 0.25, side: THREE.DoubleSide }), glow: new THREE.MeshBasicMaterial({ map: painter(128, 128, (c, w) => { const f = c.createRadialGradient(64, 64, 4, 64, 64, 64); f.addColorStop(0, '#6b5838'); f.addColorStop(0.5, '#2c2417'); f.addColorStop(1, '#000000'); c.fillStyle = f; c.fillRect(0, 0, w, w); }), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), lamp: new THREE.MeshBasicMaterial({ color: DARK ? '#ffe7b8' : blendOf(PALETTE.yellow, '#ffffff', 0.4) }), hole: new THREE.MeshBasicMaterial({ color: blendOf(HUES.dark, '#000000', 0.5), side: THREE.DoubleSide }) };
+  Object.assign(M_, { gone: flat(HUES.dark.clone().lerp(new THREE.Color('#000000'), 0.6)), crust: flat(blendOf(HUES.line, HUES.mud, 0.35), { map: mud }), beltOn: flat('#ffffff', { map: arrows(PALETTE.green) }), beltBack: flat('#ffffff', { map: arrows(PALETTE.red, true) }), wet: flat(blendOf(HUES.road, PALETTE.blue, 0.55), { roughness: 0.08, metalness: 0.45 }), gold: stone(blendOf(PALETTE.yellow, '#ffd860', 0.5), { roughness: 0.3, metalness: 0.4 }),
+    glassy: new THREE.MeshStandardMaterial({ color: blendOf(PALETTE.cyan, '#ffffff', 0.45), transparent: true, opacity: 0.45, roughness: 0.08, metalness: 0.2 }), breeze: new THREE.MeshBasicMaterial({ color: HUES.line, transparent: true, opacity: 0.6, depthWrite: false }), shade: new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+    salt: stone(blendOf(HUES.line, '#ffffff', 0.5)), straw: stone(blendOf(PALETTE.yellow, HUES.mud, 0.35)), leaf: stone(blendOf(PALETTE.green, HUES.moss, 0.3)), damp: stone(HUES.damp), brine: new THREE.MeshStandardMaterial({ color: blendOf(BG, PALETTE.cyan, 0.5), roughness: 0.15, metalness: 0.2 }), rose: new THREE.MeshStandardMaterial({ color: blendOf(blendOf(BG, PALETTE.red, 0.5), PALETTE.orange, 0.4), roughness: 0.15, metalness: 0.2 }), alarm: new THREE.MeshBasicMaterial({ color: blendOf(PALETTE.red, '#ff2020', 0.4) }),
+    warm: new THREE.MeshStandardMaterial({ color: blendOf(PALETTE.yellow, '#ffffff', 0.35), emissive: blendOf(PALETTE.yellow, PALETTE.orange, 0.3), emissiveIntensity: DARK ? 0.55 : 0.08, transparent: true, opacity: DARK ? 0.3 : 0.34, roughness: 0.1, depthWrite: false }) });
+  M_.shade.userData.flat = true;
 }
 // Bands by height: a pale line where each water level stood, and dark, damp mud down by what is left of it.
 function tideLines(m) {
@@ -2313,19 +2863,20 @@ const DIM = 0.32;                                                   // a bridge 
 
 function buildPlace(track, road) {
   if (place_) { scene.remove(place_.g); place_.g.traverse(o => { if (o.isMesh && !o.userData.shared) o.geometry.dispose(); }); }
+  const stop = stopOf(track.id).id; dressFor(stop);
   const g = new THREE.Group(), still = bags(), roll = dice(road.pieces.length * 7 + 3), box = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 }, samples = [];
   for (let s = 0; s < road.length; s += 3) { const p = spot(road, s); samples.push(p); box.x0 = Math.min(box.x0, p.x); box.x1 = Math.max(box.x1, p.x); box.z0 = Math.min(box.z0, p.z); box.z1 = Math.max(box.z1, p.z); }
   const off = (x, z) => samples.reduce((m, p) => Math.min(m, Math.hypot(p.x - x, p.z - z)), 1e9);
   // The widest open places inside the track: the first is for the landmark, the others for water and wrecks.
   const open = []; for (let k = 0; k < 4; k++) { let best = null; for (let x = box.x0; x <= box.x1; x += 3) for (let z = box.z0; z <= box.z1; z += 3) { const d = open.reduce((m, o) => Math.min(m, Math.hypot(o.x - x, o.z - z) - o.r * 0.9), off(x, z) - HALF - 1.5); if (!best || d > best.r) best = { x, z, r: d }; } open.push(best); }
-  place_ = { g, road, box, still, off, open, over: null, towers: [], spin: [], roll, bridges: new Set() };
+  place_ = { stop, g, road, box, still, off, open, over: null, towers: [], spin: [], roll, bridges: new Set() };
   // A piece that hides another part of the road from the camera, from above or from in front, goes into bags of its own,
   // which can turn to glass. The camera looks from the south-east and rises 1.19 metres for each step of one east and one south.
   place_.under = new Set(); for (const q of road.pieces) for (const [a, across] of [[0.1, 0], [0.5, -2.5], [0.5, 2.5], [0.9, 0]]) { const eye_ = spot(road, q.s + q.long * a, across); for (let t = 0; t < 8; t++) for (const p of road.pieces) if ((p.level || p.up) && Math.abs(p.n - q.n) > 2) { const at = onRoad(road, eye_.x + t, eye_.z + t, p.n); if (at.piece === p && at.past < 0.5 && at.y + 1 > eye_.y + 0.4 + t * 1.19) { place_.bridges.add(p.n); place_.under.add(q.n); } } }
   const glass = new Map(), over = bags(), thin = m => { if (!glass.has(m)) { const c = m.clone(); c.userData = m.userData; glass.set(m, c); } return glass.get(m); };
   for (const p of road.pieces) { const up = place_.bridges.has(p.n); layPiece(road, p, up ? { quad: (m, ...a) => over.quad(thin(m), ...a), put: (m, ...a) => over.put(thin(m), ...a) } : still, up); }
   place_.glass = [...glass.values()];
-  layStart(road, still); layMarks(road, still); (track.id === 'plughole' ? drain : village)(); layLand(); layProps(); layDam();
+  layStart(road, still); layMarks(road, still); layThings(road); if (stop === 'drain') { DRAINS[track.id](); layLand(); layProps(); layDam(); } else { layTowers(); for (const { t } of place_.towers) settleAt(t.position.x, t.position.z, 3); SCENES[stop](); layLand(); } layLamps();
   still.pour(g); over.pour(g); scene.add(g);
 }
 // A strip along the road between two lines, each [across, up].
@@ -2336,6 +2887,7 @@ function band(road, bag, m, s0, s1, a, b, step = 1.2, wave = null) {
 function layPiece(road, p, bag, high) {
   if (p.kind === 'j') return; const s0 = p.s, s1 = p.s + p.long - 1e-4, w = p.half + 0.6, thick = high || p.level || p.up ? 0.9 : 1.2;
   band(road, bag, M_.deck, s0, s1, [-w, 0], [w, 0]); for (const side of [-1, 1]) { const e = side * w, h = side * p.half; band(road, bag, M_.side, s0, s1, [e, 0], [e, -thick]);
+    if (p.open) continue;                                          // nothing holds a van here
     // The rail: two boards on posts, the upper one in the colour of the place.
     band(road, bag, M_.rail, s0, s1, [h + side * 0.2, 0.42], [h + side * 0.2, 0.72]); band(road, bag, M_.band, s0, s1, [h + side * 0.2, 0.8], [h + side * 0.2, 1.08]); band(road, bag, M_.band, s0, s1, [h + side * 0.12, 1.08], [h + side * 0.34, 1.08]);
     for (let s = s0 + 1.5; s < s1; s += 3) { const q = spot(road, s, h + side * 0.32); bag.put(M_.rail, SHAPES.box, place(q.x, q.y + 0.5, q.z, q.angle, 0.16, 1.1, 0.16)); }
@@ -2344,7 +2896,6 @@ function layPiece(road, p, bag, high) {
   if (p.up > 0) for (let k = 0; k < 4; k++) band(road, bag, M_.line, s0 + 1 + k * 3, s0 + 1.7 + k * 3, [-p.half + 1, 0.02], [p.half - 1, 0.02]);
   if (p.up < 0) for (const x of [-2.6, 2.6]) band(road, bag, M_.arrow, s0 + 2, s1 - 2, [x - 0.2, 0.02], [x + 0.2, 0.02]);
   if (p.kind === 'b') for (const at of [2, 9]) band(road, bag, M_.arrow, s0 + at, s0 + at + 0.8, [-p.half + 0.8, 0.02], [p.half - 0.8, 0.02]);
-  for (const t of p.things) band(road, bag, M_[t.what], s0 + 0.6, s1 - 0.6, [p.half * (t.side * 0.55 - 0.45), 0.03], [p.half * (t.side * 0.55 + 0.45), 0.03], 0.8, (i, a) => Math.sin(i * 1.7 + a) * 0.3 * Math.min(1, i / 2) );
   // Piers carry whatever stands high, but never in the way of the road below.
   if (p.level || p.up) for (const side of [-1, 1]) { const q = spot(road, p.s + p.long / 2, side * (p.half - 0.6)); if (q.y < 1.2 || road.pieces.some(o => Math.abs(o.n - p.n) > 1 && o.level < p.level && cellsOf(o).some(c => cellsOf(p).includes(c)))) continue; bag.put(M_.pier, SHAPES.box, place(q.x, (q.y - 0.9) / 2 - 0.6, q.z, q.angle, 1.5, q.y + 0.5, 1.1)); }
 }
@@ -2384,6 +2935,18 @@ function drain() {
   // A gangway runs out to it from the south.
   place_.still.put(M_.wood, SHAPES.box, place(x, 0.7, z + R + 5, 0, 1.6, 0.16, 9)); for (const e of [-0.75, 0.75]) { place_.still.put(M_.rail, SHAPES.box, place(x + e, 1.6, z + R + 5, 0, 0.08, 0.08, 9)); for (let k = 0; k < 4; k++) place_.still.put(M_.rail, SHAPES.box, place(x + e, 0.3, z + R + 1.4 + k * 2.6, 0, 0.12, 2.7, 0.12)); }
 }
+// Spillway: the stair of concrete that the water came down when there was too much of it.
+function stair() {
+  const { open: [a, b, ...more], still } = place_, { x, z } = place_.eye = a, w = Math.min(9, a.r * 1.1); (place_.houses ??= []).push([x, z]);
+  for (let n = 0; n < 7; n++) { still.put(n % 2 ? M_.wall : M_.side, SHAPES.box, place(x, 3.4 - n * 0.55, z - w * 0.5 + n * w * 0.17, 0, w, 7.4 - n * 1.1, w * 0.18)); still.put(M_.water, SHAPES.box, place(x, 7.2 - n * 1.1, z - w * 0.5 + n * w * 0.17, 0, w * 0.4, 0.08, w * 0.19)); } for (const e of [-1, 1]) still.put(M_.wall, SHAPES.box, place(x + e * w * 0.54, 3.2, z, 0, 0.6, 7.8, w * 1.25)); pool(x, z + w * 0.9, 4);
+  pool(b.x, b.z, b.r + 2); boat(b.x, b.z, 1.1, M_.red, -0.2); for (const o of more) if (o.r > 6) { house(o.x, o.z, 0.4, 5, 4); place_.houses.push([o.x, o.z]); }
+}
+// Tidemark: a ship that was left on a hill when the water went.
+function ship() {
+  const { open: [a, b, ...more], still } = place_, { x, z } = place_.eye = a, k = Math.min(2.6, a.r / 4.4); (place_.houses ??= []).push([x, z], [x + 4, z], [x - 4, z]); const p = (m, g, dx, y, dz, ...rest) => still.put(m, g, place(x + Math.cos(0.5) * dx - Math.sin(0.5) * dz, y, z + Math.sin(0.5) * dx + Math.cos(0.5) * dz, 0.5, ...rest));
+  p(M_.red, HULL, 0, k * 0.7, 0, k, k * 1.3, k * 1.3, 0, 0.12); p(M_.pale, HULL, 0, k * 1.35, 0, k * 1.05, k * 0.3, k * 1.36, 0, 0.12); p(M_.pale, SHAPES.box, -k, k * 2, 0, k * 1.7, k * 1.3, k * 1.5, 0, 0.12); p(M_.dark, SHAPES.box, -k, k * 2.2, 0, k * 1.75, k * 0.4, k * 1.55, 0, 0.12); p(M_.yellow, SHAPES.tube, -k * 1.3, k * 3.2, 0, k * 0.6, k * 1.4, k * 0.6, 0, 0.12); p(M_.rail, SHAPES.box, k * 1.1, k * 2.4, 0, 0.18, k * 2.6, 0.18, 0, 0.12); for (const e of [-1, 1]) p(M_.wood, SHAPES.box, 0, k * 0.4, e * k * 1.2, 0.4, k * 1.6, 0.4, 0, e * 0.5);
+  pool(b.x, b.z, b.r + 2); for (const [n, o] of more.entries()) if (o.r > 6) boat(o.x, o.z, n + 0.6, M_.blue, 0.3);
+}
 // Low Water: the village that was drowned when the dam was built, dry again.
 function village() {
   const { open, still, roll } = place_, [a, b] = open, { x, z } = place_.eye = a, k = Math.min(1, a.r / 11);
@@ -2397,20 +2960,22 @@ function house(x, z, turn, l, w) { const { still, roll } = place_, cos = Math.co
 const HULL = (() => { const s = new THREE.Shape(); s.moveTo(-2.6, -0.9); s.lineTo(1, -1); s.quadraticCurveTo(2.4, -0.7, 3.1, 0); s.quadraticCurveTo(2.4, 0.7, 1, 1); s.lineTo(-2.6, 0.9); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, 0.5, 0); })();
 function boat(x, z, turn, m, lean) { const { still } = place_, y = -0.35; still.put(m, HULL, place(x, y, z, turn, 1, 1, 1, 0.05, lean)); still.put(M_.pale, HULL, place(x, y + 0.42, z, turn, 1.05, 0.22, 1.05, 0.05, lean)); still.put(M_.pale, SHAPES.box, place(x - Math.cos(turn) * 0.6, y + 1.05, z - Math.sin(turn) * 0.6, turn, 1.7, 1.2, 1.2, 0.05, lean)); still.put(M_.dark, SHAPES.box, place(x - Math.cos(turn) * 0.6, y + 1.25, z - Math.sin(turn) * 0.6, turn, 1.75, 0.45, 1.25, 0.05, lean)); still.put(M_.wood, SHAPES.box, place(x + Math.cos(turn) * 0.7, y + 2, z + Math.sin(turn) * 0.7, turn, 0.12, 3.4, 0.12, 0.05, lean)); }
 
+const DRAINS = { plughole: drain, spillway: stair, tidemark: ship, low_water: village };
 // ---- The land: flat by the road, hollow where water still stands, and climbing in steps to the west, with a pale line at each old water level.
 const wobble = (x, z) => Math.sin(x * 0.13 + 1) * Math.cos(z * 0.17) + Math.sin(x * 0.05 - z * 0.08) + 0.4 * Math.sin(x * 0.4 + z * 0.33);
 const PAST = 74, LEDGE = 1.7;
 function landAt(x, z) {
+  if (place_.stop !== 'drain') { const { box, off } = place_, d = off(x, z); return LANDS[place_.stop](x, z, d, Math.max(box.x0 - x, box.z0 - z)) - 0.75; }
   const { box, pools = [], hole, off } = place_, d = off(x, z); let y = -0.75 + wobble(x, z) * 0.16 * Math.min(1, Math.max(0, d - 6) / 6);
   for (const p of pools) { const k = Math.max(0, 1 - Math.hypot(x - p.x, z - p.z) / (p.r + wobble(x * 2, z * 2))); y -= Math.min(1, k * 2.2) * 1.5 * Math.min(1, Math.max(0, d - 6.5) / 3); }
   if (hole) { const r = Math.hypot(x - hole.x, z - hole.z); if (r < hole.r + 0.8) y = -13; else if (r < hole.r + 9) y = Math.min(y, -1.8 + Math.max(0, r - hole.r - 6) * 0.35); }
   const up = Math.max(0, box.x0 - 15 + wobble(z, x) * 2 - x), k = up / 6, whole = Math.floor(k), part = Math.min(1, (k - whole) * 2.2); return y + Math.min(9, whole + part * part * (3 - 2 * part)) * LEDGE;
 }
 function layLand() {
-  const { g, box, pools = [], open } = place_; if (place_.hole) { pool(open[1].x, open[1].z, open[1].r + 2.5); } pool(box.x1 + 24, box.z1 + 6, 17); pool(box.x0 + 16, box.z1 + 25, 14);
+  const { g, box, pools = [], open } = place_; if (place_.hole) { pool(open[1].x, open[1].z, open[1].r + 2.5); } if (place_.stop === 'drain') { pool(box.x1 + 24, box.z1 + 6, 17); pool(box.x0 + 16, box.z1 + 25, 14); }
   const w = box.x1 - box.x0 + PAST * 2, h = box.z1 - box.z0 + PAST * 2, nx = Math.round(w / 1.8), nz = Math.round(h / 1.8), q = new THREE.PlaneGeometry(w, h, nx, nz).rotateX(-Math.PI / 2).translate((box.x0 + box.x1) / 2, 0, (box.z0 + box.z1) / 2), p = q.attributes.position, color = new Float32Array(p.count * 3), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = landAt(x, z); p.setY(i, y); q.attributes.uv.setXY(i, x / 13, z / 13);
-    const level = (y + 0.75) / LEDGE; c.copy(HUES.mud); if (level > 6) c.lerp(HUES.moss, Math.min(0.8, (level - 6) * 0.5)); c.offsetHSL(0, 0, (wobble(x * 0.7, z * 0.7)) * 0.012); color.set([c.r, c.g, c.b], i * 3); }
+    const level = (y + 0.75) / LEDGE; c.copy(HUES.mud); if (place_.stop === 'drain' && level > 6) c.lerp(HUES.moss, Math.min(0.8, (level - 6) * 0.5)); c.offsetHSL(0, 0, (wobble(x * 0.7, z * 0.7)) * 0.012); color.set([c.r, c.g, c.b], i * 3); }
   q.setAttribute('color', new THREE.BufferAttribute(color, 3)); q.computeVertexNormals(); const land = new THREE.Mesh(q, M_.mud); land.receiveShadow = true; g.add(land);
   for (const o of place_.pools ?? pools) { const m = new THREE.Mesh(new THREE.CircleGeometry(o.r + 1.5, 36).rotateX(-Math.PI / 2), M_.water); m.position.set(o.x, POOL, o.z); m.receiveShadow = true; g.add(m); }
 }
@@ -2446,12 +3011,14 @@ function layDam() {
   still.put(M_.side, SHAPES.box, place(x, high - 0.9, z - 5, 0, long, 1.2, 6)); for (const e of [-2.2, -7.6]) still.put(M_.rail, SHAPES.box, place(x, high + 0.6, z + e, 0, long, 0.14, 0.14));
   for (let k = 0; k * 14 < long; k++) { const lx = box.x0 - PAST + 7 + k * 14; still.put(M_.rail, SHAPES.box, place(lx, high + 1.6, z - 2.4, 0, 0.2, 4.4, 0.2)); still.put(M_.lamp, SHAPES.box, place(lx, high + 3.8, z - 1.9, 0, 0.5, 0.25, 1.3)); }
   for (const dx of [-26, 18]) { still.put(M_.dark, SHAPES.tube, new THREE.Matrix4().compose(new THREE.Vector3(x + dx, 2.6, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), new THREE.Vector3(3.6, 2.4, 3.6))); still.put(M_.water, SHAPES.box, place(x + dx, -0.2, z + 1.35, 0, 1.4, 3.6, 0.16)); still.put(M_.side, SHAPES.box, place(x + dx, 1, z - 0.4, 0, 5.4, 6.4, 1.6)); }
-  // Lamps by the road.
-  const { road, off } = place_; for (const p of road.pieces) if (p.n % 4 === 2 && !p.level && !p.up) { const q = spot(road, p.s + 2, -(p.half + 1.8)); if (off(q.x, q.z) < 6.5) continue; still.put(M_.rail, SHAPES.box, place(q.x, 3.2, q.z, q.angle, 0.22, 8, 0.22)); const tip = spot(road, p.s + 2, -(p.half - 0.2)); still.put(M_.rail, SHAPES.box, place((q.x + tip.x) / 2, 7.2, (q.z + tip.z) / 2, q.angle, 0.14, 0.14, 2.1)); still.put(M_.lamp, SHAPES.box, place(tip.x, 7.08, tip.z, q.angle, 0.7, 0.16, 0.9)); if (DARK) { const o = new THREE.Mesh(new THREE.CircleGeometry(7.5, 40).rotateX(-Math.PI / 2), M_.glow); const under = spot(road, p.s + 2, -1.5); o.position.set(under.x, 0.05, under.z); o.renderOrder = 1; place_.g.add(o); } }
+}
+// Lamps by the road.
+function layLamps() {
+  const { road, off, still } = place_; for (const p of road.pieces) if (p.n % 4 === 2 && !p.things.some(t => t.what === 'dark') && !p.level && !p.up) { const q = spot(road, p.s + 2, -(p.half + 1.8)); if (off(q.x, q.z) < 6.5) continue; still.put(M_.rail, SHAPES.box, place(q.x, 3.2, q.z, q.angle, 0.22, 8, 0.22)); const tip = spot(road, p.s + 2, -(p.half - 0.2)); still.put(M_.rail, SHAPES.box, place((q.x + tip.x) / 2, 7.2, (q.z + tip.z) / 2, q.angle, 0.14, 0.14, 2.1)); still.put(M_.lamp, SHAPES.box, place(tip.x, 7.08, tip.z, q.angle, 0.7, 0.16, 0.9)); if (DARK) { const o = new THREE.Mesh(new THREE.CircleGeometry(7.5, 40).rotateX(-Math.PI / 2), M_.glow); const under = spot(road, p.s + 2, -1.5); o.position.set(under.x, 0.05, under.z); o.renderOrder = 1; place_.g.add(o); } }
 }
 // What moves by itself: water, loudspeakers, and a bridge that turns to glass while the van is below it.
 function livePlace(dt, below) {
-  if (!calm()) for (const f of place_.spin) f(dt);
+  if (!calm()) { for (const f of place_.spin) f(dt); M_.beltOn.map.offset.y -= dt * 0.75; M_.beltBack.map.offset.y += dt * 0.75; } liveThings(race, dt);
   for (const { t, cone, part } of place_.towers) { const b = beat[part]; cone.emissiveIntensity = (DARK ? 0.9 : 0.35) * b; if (!calm()) for (const c of t.children) if (c.userData.out) c.position[c.rotation.z ? 'x' : 'z'] = 1.56 + c.userData.out + b * 0.16; }
   const to = below ? DIM : 1; for (const m of place_.glass) { const o = THREE.MathUtils.damp(m.opacity, to, 9, dt), clear = o < 0.985; m.opacity = clear ? o : 1; if (m.transparent !== clear) { m.transparent = clear; m.needsUpdate = true; } }
 }
@@ -2625,7 +3192,7 @@ let race, round, drivers = [], seats = [], vans = [], ghost_, rings = [], rideNo
 const ROADS = new Map(), trackOf = id => TRACKS.find(t => t.id === id), roadOf = id => { if (!ROADS.has(id)) ROADS.set(id, buildRoad(trackOf(id))); return ROADS.get(id); };
 const lapKey = () => `lap-${round.track}-${markOf(trackOf(round.track))}-${tempo}`, bestKey = () => `best-${round.track}-${tempo}`, formatLap = s => formatScore(s * 1000), keptFor = id => { const lap = saved.get(`lap-${id}-${markOf(trackOf(id))}-${tempo}`, null); return sound_(lap) ? lap : null; };
 const bestLine = lap => lap ? say('bestLap', { time: formatLap(lap.time) }) : say('noBest');
-const isMe = i => seats.find(s => s.i === i), me = () => seats[0].me, nameOf = r => DRIVERS[r.name].called;
+const isMe = i => seats.find(s => s.i === i), me = () => seats[0].me, nameOf = r => (r.name === 'guest' ? round.guest : DRIVERS[r.name]).called;
 
 function build() {
   buildGlow(0.42, 0.78); materials(); readyVans(); buildDust(); buildArms(); ghost_ = ghostView(); scene.add(ghost_);
@@ -2643,7 +3210,13 @@ const myself = () => ({ name: setup.driver, part: DRIVERS[setup.driver].part, ki
 // A round as data: { mode, track, laps, field }, with whoever is human in the order of the seats.
 const alone = () => ({ mode: 'trial', track: setup.track, laps: LAPS, field: [{ name: 'marla', part: 'guitar', human: true }] });
 const single = () => ({ mode: 'race', track: setup.track, laps: LAPS, field: [...Object.keys(DRIVERS).filter(n => n !== setup.driver).map(n => rival(n)), myself()] });
-const preview = () => setup.mode === 'trial' ? alone() : single();
+// A race of the tour: one's own van with its parts, and rivals who have bought some too.
+function tourRound() {
+  const { track, changed, guest } = raceAt(leg.stop, leg.n), parts = rivalParts(leg.stop), out = guest && (guest.instead === setup.driver ? Object.keys(DRIVERS).find(n => n !== setup.driver) : guest.instead), charges = Object.fromEntries(SLOTS.map(s => [s, CHARGES + RIVALS[leg.stop]]));
+  const field = Object.keys(DRIVERS).filter(n => n !== setup.driver).map(n => { const r = rival(n); if (n === out) Object.assign(r, { name: 'guest', kind: guest.kind, how: { ...r.how, ways: guest.ways } }); return { ...r, tune: tuned(r.kind, parts), charges }; });
+  return { mode: 'season', track, laps: LAPS, changed, guest, ...leg, field: [...field, { ...myself(), kind: tour.van, tune: tuned(tour.van, tour.parts), charges: tour.charges }] };
+}
+const preview = () => menu.page !== 'home' ? tourRound() : setup.mode === 'trial' ? alone() : single();
 const go = () => { round = preview(); startRound(); };
 function toTitle() { round = preview(); reset(); show('title'); openPage(menu.page); }
 function resized() { fitPixels(); for (const s of seats) s.eye = null; if (race) layDials(); }
@@ -2651,7 +3224,7 @@ function resized() { fitPixels(); for (const s of seats) s.eye = null; if (race)
 function reset() {
   const t = trackOf(round.track), lap = round.mode === 'trial' ? keptFor(round.track) : null, pulse = 120 / SONGS[t.song].bpm * tempo / 100, seed = FIXED_SEED ? 1 : Math.floor(Math.random() * 1e6);
   if (place_?.id !== round.track) { buildPlace(t, roadOf(round.track)); place_.id = round.track; drawMap(); }
-  race = newRace(roadOf(round.track), { laps: round.laps, ghost: lap, pulse, field: round.field, arms: round.mode !== 'trial' });
+  race = newRace(roadOf(round.track), { laps: round.laps, ghost: lap, pulse, field: round.field, arms: round.mode !== 'trial', changed: !!round.changed });
   drivers = race.racers.map((r, i) => newDriver(race.road, r.van, { ...SKILL.normal, seed: seed + i, ...round.field[i].how }));
   const looks_ = JSON.stringify(race.racers.map(r => [r.van.kind, r.part])); if (vans.looks !== looks_) { for (const v of vans) { scene.remove(v); v.traverse(o => { if (o.isMesh && !Object.values(SHAPES).includes(o.geometry) && o.geometry !== WHEEL && o.geometry !== HUB) o.geometry.dispose(); }); } vans = race.racers.map(r => { const v = vanView(new THREE.Color(PALETTE[TINT[r.part]]), r.van.kind, r.part); v.add(v.tag = tagView(r.part)); scene.add(v); return v; }); vans.looks = looks_; }
   for (const v of vans) Object.assign(v, { tip: 0, lean: 0, press: 0, pushed: 0, slid: 0, scrape: 0 });
@@ -2726,13 +3299,19 @@ function lapped(e, r, one) {
   if (one && e.n < race.laps) herald(e.last ? say('lastNow') : text, 2.4); tell(text); if (e.last) urge(say('lastNow')); sound(e.best ? 660 : 520, 0.14, 'triangle', e.best ? 1320 : 780, 0.2); log('info', 'lap', { track: round.track, mode: round.mode, tempo, style, wheel: seats[0].wheel, time: e.time });
 }
 function countdown(n) { $('count').className = n ? 'show' : 'show go'; [...$('count').children].forEach((d, i) => d.classList.toggle('lit', i < COUNT + 1 - n)); if (!n) setTimeout(() => { $('count').className = ''; }, 700); }
+// What a race of the tour pays, and what it opens.
+function prize(place, r) {
+  if (round.mode !== 'season') return ''; const { pay, opened } = settleRace(tour, round.stop, round.n, place, { found: r.money, kills: r.kills }); keepTour();
+  return sentences([say('paid', { pay: money(pay), money: money(tour.money) }), opened ? (round.stop + 1 < STOPS.length ? say('stopOpened', { stop: say(`stop_${STOPS[round.stop + 1].id}`) }) : say('tourWon')) : ''], LANG);
+}
 function finishRace() {
   const { time, fastest, order } = race.over, r = me(); hush(); $('over-list').replaceChildren();
   if (round.mode === 'trial') { score = Math.round(fastest * 1000); endRound(true, { title: say('finished'), detail: say('result', { time: formatLap(time), lap: formatLap(fastest) }) }); $('over-best').textContent ||= bestLine(r.record); return; }
   for (const i of order) { const o = race.racers[i], li = document.createElement('li'); li.textContent = `${TAGS[o.part]} ${nameOf(o)}  ${o.done === null ? '' : formatLap(o.done)}`; li.className = isMe(i) ? 'mine' : ''; $('over-list').append(li); }
-  score = 0; best = 0; endRound(true, { title: seats.length > 1 ? say('wins', { name: nameOf(race.racers[order[0]]) }) : placeText(order.indexOf(r.i) + 1, order.length), detail: say('yourRace', { hits: r.hits, wrecks: r.kills, lost: r.wrecks }) });
+  score = 0; best = 0; endRound(true, { title: seats.length > 1 ? say('wins', { name: nameOf(race.racers[order[0]]) }) : placeText(order.indexOf(r.i) + 1, order.length), detail: sentences([say('yourRace', { hits: r.hits, wrecks: r.kills, lost: r.wrecks }), prize(order.indexOf(r.i), r)], LANG) });
+  fill($('again'), round.mode === 'season' ? 'toTour' : 'again');
 }
-const onwards = () => startRound();
+const onwards = () => { if (round.mode === 'season') { leg = nextRace(tour); toTitle(); } else startRound(); };
 
 // ---- What the van sounds like: an engine under the music, tyres that complain, and iron on iron.
 function fireSound(kind, k) {
@@ -2770,19 +3349,178 @@ function gameOptions(setting) {
   setting(say('optSpeed'), SPEEDS.map(n => say('percent', { n })), SPEEDS.indexOf(tempo), n => { if (tempo === SPEEDS[n]) return; tempo = SPEEDS[n]; keep('tempo', tempo); if (_optionsFrom !== 'title') { reset(); _optionsFrom = 'title'; } again(); });
   setting(say('optGhost'), onOff, showGhost ? 0 : 1, n => { showGhost = n === 0; keep('showGhost', showGhost); });
 }
+// ---- What lies and stands on the road, drawn from things.js: each thing is a group of its own, shown and moved as the race has it. ----
+function layThings(road) {
+  place_.things = []; for (const p of road.pieces) p.things.forEach((t, k) => {
+    const g = new THREE.Group(), bag = bags(), view = { n: p.n, k, g, live: null }; THING_VIEWS[t.what]?.({ road, p, t, g, bag, view, lo: p.half * (t.side * 0.55 - 0.45), hi: p.half * (t.side * 0.55 + 0.45), s0: p.s, s1: p.s + p.long });
+    bag.pour(g); g.visible = !t.last; place_.g.add(g); place_.things.push(view); });
+}
+function liveThings(race, dt) { for (const v of place_.things) { const t = race.things[v.n]?.[v.k]; if (!t) continue; v.g.visible = !t.hidden; if (!t.hidden) v.live?.(t, race, calm() ? 0 : dt); } }
+// Something that stands on the road and moves: its x goes along the road, its z to the right.
+function standOn({ road, p, g }, a, across, up = 0) { const q = spot(road, p.s + a, across), o = new THREE.Group(); o.position.set(q.x, q.y + up, q.z); o.rotation.y = -q.angle; g.add(o); return o; }
+function piece_(into, m, geometry, x, y, z, l = 1, h = l, w = l) { const o = new THREE.Mesh(geometry, m); o.userData.shared = true; o.position.set(x, y, z); o.scale.set(l, h, w); o.castShadow = true; into.add(o); return o; }
+const stripe = ({ road, bag, s0, s1 }, a, b, up = 0.04, m = [M_.arrow, M_.dark]) => { const n = Math.max(2, Math.round((s1 - s0) / 1.5)); for (let i = 0; i < n; i++) band(road, bag, m[i % 2], s0 + (s1 - s0) * i / n, s0 + (s1 - s0) * (i + 1) / n, [a, up], [b, up], 0.8); };
+const spill_ = (v, m, up = 0.03) => band(v.road, v.bag, m, v.s0 + 0.5, v.s1 - 0.5, [v.lo, up], [v.hi, up], 0.8, (i, a) => Math.sin(i * 1.7 + a) * 0.3 * Math.min(1, i / 2));
+const THING_VIEWS = {
+  soft: v => spill_(v, M_.soft), slick: v => spill_(v, M_.slick),
+  hole(v) { band(v.road, v.bag, M_.gone, v.s0 + 0.3, v.s1 - 0.3, [v.lo, 0.03], [v.hi, 0.03]); stripe(v, v.lo - 0.15, v.lo + 0.2); stripe(v, v.hi - 0.2, v.hi + 0.15); for (const a of [v.s0 + 0.1, v.s1 - 0.5]) band(v.road, v.bag, M_.arrow, a, a + 0.4, [v.lo, 0.045], [v.hi, 0.045]); },
+  // The crust gets darker with every van, and then there is only the hole.
+  crust(v) { const whole = new THREE.Group(), broken = new THREE.Group(), m = M_.crust.clone(), a = bags(), b = bags(); m.userData = M_.crust.userData; band(v.road, a, m, v.s0, v.s1, [v.lo, 0.035], [v.hi, 0.035], 0.8, i => Math.sin(i * 2.3) * 0.15); band(v.road, b, M_.gone, v.s0 + 0.2, v.s1 - 0.2, [v.lo, 0.03], [v.hi, 0.03], 0.8, i => Math.sin(i * 2.3) * 0.15); a.pour(whole); b.pour(broken); v.g.add(whole, broken); const from = m.color.clone(); v.view.live = t => { whole.visible = !t.open; broken.visible = t.open; m.color.copy(from).lerp(HUES.dark, t.passes / 6 * 0.6); }; },
+  belt(v) { const m = v.t.push > 0 ? M_.beltOn : M_.beltBack; band(v.road, v.bag, m, v.s0, v.s1, [v.lo, 0.035], [v.hi, 0.035]); for (const e of [v.lo, v.hi]) band(v.road, v.bag, M_.rail, v.s0, v.s1, [e - 0.1, 0.05], [e + 0.1, 0.05]); },
+  // Wind: a sock on each side, which lifts a moment before the gust comes.
+  gust(v) {
+    const socks = [-1, 1].map(side => { const at = standOn(v, v.p.long / 2, side * (v.p.half + 1.4)); piece_(at, M_.rail, SHAPES.box, 0, 2.2, 0, 0.16, 5.4, 0.16); const arm = new THREE.Group(); arm.position.y = 4.7; for (let k = 0; k < 4; k++) { const c = piece_(arm, k % 2 ? M_.pale : M_.red, SHAPES.tube, 0, 0, (k + 0.5) * 0.75, 0.95 - k * 0.14, 0.75, 0.95 - k * 0.14); c.rotation.x = Math.PI / 2; } arm.rotation.y = v.t.push > 0 ? 0 : Math.PI; at.add(arm); return arm; });
+    const streaks = Array.from({ length: 7 }, (_, i) => { const at = standOn(v, 1 + i * 1.7, 0, 0.6 + (i % 3) * 0.7), o = piece_(at, M_.breeze, SHAPES.box, 0, 0, 0, 0.09, 0.05, 2.6); o.castShadow = false; return o; });
+    v.view.live = (t, race) => { const f = phase(race, t), on = f < 0.5, soon = f > 0.88, lift = on ? 0 : soon ? 0.5 : 1.15; for (const arm of socks) arm.rotation.x += (lift - arm.rotation.x) * 0.2; streaks.forEach((o, i) => { o.visible = on; o.position.z = Math.sign(t.push) * (((race.time * 1.6 + i * 0.37) % 1) * 2 - 1) * v.p.half; }); };
+  },
+  // A loudspeaker beside the road, which pushes on the beat, and rings on the road as far as it pushes.
+  woofer(v) {
+    const side = v.t.side, at = standOn(v, v.p.long / 2, side * (v.p.half + 2.1)); piece_(at, M_.dark, SHAPES.box, 0, 1.7, side * 0.3, 4.4, 4.2, 1.6); piece_(at, M_.rail, SHAPES.box, 0, 3.9, side * 0.3, 4.6, 0.16, 1.8); const cones = [[M_.red, 3.5, 0], [M_.dark, 2.9, 0.06], [M_.red, 1.1, 0.14]].map(([m, d, out]) => { const c = piece_(at, m, SHAPES.tube, 0, 1.75, -side * (0.52 + out), d, 0.12, d); c.rotation.x = Math.PI / 2; return [c, out]; });
+    const waves = [0, 1, 2].map(k => { const o = piece_(standOn(v, v.p.long / 2, side * v.p.half, 0.06), M_.breeze, SHAPES.box, 0, 0, 0, 8 - k * 1.4, 0.03, 0.3); o.castShadow = false; return o; });
+    v.view.live = (t, race) => { const f = phase(race, t), kick = Math.max(0, 1 - f * 4); for (const [c, out] of cones) c.position.z = -side * (0.52 + out + kick * 0.4); waves.forEach((o, k) => { const go_ = f * 2.4 - k * 0.12; o.visible = go_ > 0 && go_ < 1; o.position.z = -side * go_ * v.p.half * 1.6; }); };
+  },
+  // A blade of a wind wheel, down across its side for half of the time. The road below it is hatched.
+  blade(v) {
+    for (let k = 0; k < 4; k++) band(v.road, v.bag, M_.kerb, v.s0 + 3.6 + k * 1.3, v.s0 + 4.2 + k * 1.3, [v.lo, 0.035], [v.hi, 0.035]);
+    const side = v.t.side, at = standOn(v, v.p.long / 2, side * (v.p.half + 1.6)), long = v.p.half + 0.9; piece_(at, M_.pale, SHAPES.tube, 0, 2.2, 0, 0.7, 5.4, 0.7); piece_(at, M_.red, SHAPES.ball, 0, 1.1, 0, 1.2); const arm = new THREE.Group(); arm.position.y = 1.1; at.add(arm); const b = piece_(arm, M_.pale, SHAPES.box, 0, 0, -side * long / 2, 0.22, 0.75, long); b.rotation.z = 0.25; for (const f of [0.35, 0.65, 0.95]) piece_(arm, M_.red, SHAPES.box, 0, 0, -side * long * f, 0.26, 0.8, 0.45).rotation.z = 0.25;
+    v.view.live = (t, race) => { const f = phase(race, t), up = f < 0.5 ? 0 : f < 0.6 ? (f - 0.5) * 10 : f > 0.9 ? (1 - f) * 10 : 1; arm.rotation.x = side * up * 1.45; };
+  },
+  // An arm that sweeps from one rail to the other on a beam above the road.
+  rake(v) {
+    const at = standOn(v, v.p.long / 2, 0), h = v.p.half + 0.8; for (const s of [-1, 1]) piece_(at, M_.wood, SHAPES.box, 0, 2.3, s * h, 0.5, 5.4, 0.5); piece_(at, M_.wood, SHAPES.box, 0, 4.9, 0, 0.5, 0.4, h * 2); const arm = new THREE.Group(); at.add(arm); piece_(arm, M_.rail, SHAPES.box, 0, 2.9, 0, 0.3, 4, 0.3); piece_(arm, M_.yellow, SHAPES.box, 0, 0.75, 0, 0.8, 1.1, 2.6); for (const z of [-0.9, 0, 0.9]) piece_(arm, M_.dark, SHAPES.box, 0, 0.75, z, 0.84, 1.12, 0.3); for (let k = 0; k < 6; k++) piece_(arm, M_.rail, SHAPES.box, 0, 0.12, -1.15 + k * 0.46, 0.2, 0.3, 0.1);
+    band(v.road, v.bag, M_.arrow, v.s0 + v.p.long / 2 - 1.8, v.s0 + v.p.long / 2 - 1.5, [-v.p.half, 0.035], [v.p.half, 0.035]); band(v.road, v.bag, M_.arrow, v.s0 + v.p.long / 2 + 1.5, v.s0 + v.p.long / 2 + 1.8, [-v.p.half, 0.035], [v.p.half, 0.035]);
+    v.view.live = (t, race) => { arm.position.z = sweep(race, t, v.p.half); };
+  },
+  pane(v) {
+    const mid = (v.lo + v.hi) / 2, wide = v.hi - v.lo + 0.6, at = standOn(v, v.p.long / 2, mid), whole = new THREE.Group(), bits = new THREE.Group(); at.add(whole, bits); for (const s of [-1, 1]) piece_(at, M_.rail, SHAPES.box, 0, 1.4, s * wide / 2, 0.25, 3.1, 0.25);
+    piece_(whole, M_.glassy, SHAPES.box, 0, 1.4, 0, 0.12, 2.7, wide).castShadow = false; for (const y of [0.1, 1.4, 2.75]) piece_(whole, M_.rail, SHAPES.box, 0, y, 0, 0.18, 0.12, wide); piece_(whole, M_.yellow, SHAPES.box, 0, 1.4, 0, 0.16, 0.9, 0.9).rotation.x = Math.PI / 4; for (let k = 0; k < 9; k++) piece_(bits, M_.glassy, SHAPES.box, Math.sin(k * 2.4) * 2, 0.05, Math.cos(k * 1.7) * wide * 0.4, 0.5, 0.05, 0.3).rotation.y = k;
+    v.view.live = t => { whole.visible = !t.open; bits.visible = t.open; };
+  },
+  // Pipes on both sides; the half that they water shines.
+  sprinkler(v) {
+    const wet = [-1, 1].map(side => { const g = new THREE.Group(), b = bags(); band(v.road, b, M_.wet, v.s0, v.s1, [v.p.half * (side * 0.55 - 0.45), 0.03], [v.p.half * (side * 0.55 + 0.45), 0.03]); b.pour(g); v.g.add(g); return g; }), drops = [-1, 1].map(side => { const at = standOn(v, v.p.long / 2, side * (v.p.half + 0.7)); piece_(at, M_.blue, SHAPES.box, 0, 1.6, 0, 0.18, 3.4, 0.18); piece_(at, M_.blue, SHAPES.box, 0, 3.3, 0, 5, 0.18, 0.18); return Array.from({ length: 8 }, (_, i) => { const o = piece_(at, M_.water, SHAPES.ball, -2.2 + i * 0.63, 0, 0, 0.16, 0.4, 0.16); o.castShadow = false; return o; }); });
+    v.view.live = (t, race) => { const on = wetSide(race, t); [-1, 1].forEach((side, i) => { wet[i].visible = on === side; drops[i].forEach((o, k) => { const f = (race.time * 1.5 + k * 0.29) % 1; o.visible = on === side; o.position.y = 3.2 - f * f * 3.1; o.position.z = -side * (0.3 + f * v.p.half * 0.9); }); }); };
+  },
+  cash(v) { const at = standOn(v, v.p.long / 2, v.t.side * v.p.half * 0.55, 0.95); for (const [y, r] of [[0, 1.5], [0.34, 1.2]]) piece_(at, M_.gold, SHAPES.tube, 0, y, 0, r, 0.26, r); piece_(at, M_.pale, SHAPES.box, 0, 0.62, 0, 0.7, 0.3, 0.24); const { y } = at.position; v.view.live = (t, race) => { v.g.visible = race.time >= t.gone; at.rotation.y = race.time * 2; at.position.y = y + (calm() ? 0 : Math.sin(race.time * 3) * 0.15); }; },
+  // No lamps: a shade over the road, with marks at its edges that shine by themselves.
+  dark(v) { band(v.road, v.bag, M_.shade, v.s0, v.s1, [-v.p.half, 0.05], [v.p.half, 0.05]); for (const e of [-1, 1]) for (let a = 1; a < v.p.long; a += 3) band(v.road, v.bag, M_.lamp, v.s0 + a, v.s0 + a + 1.2, [e * (v.p.half - 0.55), 0.06], [e * (v.p.half - 0.25), 0.06]); },
+  open(v) { for (const e of [-1, 1]) stripe(v, e * (v.p.half - 0.1), e * (v.p.half + 0.5), 0.05); },
+};
+// ---- The five stops: their colours, their land, and what stands on it. The Drain is in scene.js; the other four are here. ----
+const TINTS = {
+  drain: {}, pans: { mud: blendOf(blendOf(BG, FG, DARK ? 0.42 : 0.06), '#ffffff', DARK ? 0.14 : 0.35), damp: blendOf(blendOf(BG, PALETTE.red, 0.28), FG, 0.12), water: blendOf(BG, blendOf(PALETTE.red, PALETTE.magenta, 0.45), DARK ? 0.5 : 0.42) },
+  ridge: { mud: blendOf(blendOf(BG, PALETTE.green, DARK ? 0.36 : 0.42), PALETTE.yellow, 0.12), damp: blendOf(blendOf(BG, PALETTE.orange, 0.3), HUES.dark, 0.3) },
+  glass: { mud: blendOf(blendOf(BG, PALETTE.green, DARK ? 0.17 : 0.25), HUES.dark, DARK ? 0.25 : 0.12), damp: blendOf(blendOf(BG, PALETTE.orange, 0.32), '#000000', DARK ? 0.3 : 0.4) },
+  mast: { mud: blendOf(blendOf(BG, PALETTE.magenta, DARK ? 0.2 : 0.16), FG, DARK ? 0.1 : 0.2), damp: blendOf(BG, HUES.dark, 0.5) },
+};
+const USUAL = Object.fromEntries(['mud', 'damp', 'water'].map(k => [k, HUES[k].clone()])), LIGHT_OF = { drain: 1, pans: 1.08, ridge: 1, glass: DARK ? 0.5 : 0.82, mast: DARK ? 0.62 : 0.85 }; let dressed = null, sunny = null;
+// The colours of a stop, before its first track is built.
+function dressFor(stop) { if (dressed === stop) return; dressed = stop; sunny ??= sun.intensity; sun.intensity = sunny * LIGHT_OF[stop]; for (const k of Object.keys(USUAL)) HUES[k].copy(TINTS[stop][k] ?? USUAL[k]); DUST.copy(HUES.mud).lerp(WHITE, 0.25); materials(stop); }
+const WHITE = new THREE.Color('#ffffff');
+
+// A free place off the road, or null.
+function anywhere(room, far = 26) {
+  const { box, roll, off, taken = [] } = place_;
+  for (let k = 0; k < 40; k++) { const x = box.x0 - far + roll() * (box.x1 - box.x0 + far * 2), z = box.z0 - far + roll() * (box.z1 - box.z0 + far * 1.7); if (off(x, z) > HALF + 1.4 + room && !taken.some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] + room)) return [x, z]; } return null;
+}
+const settleAt = (x, z, r) => (place_.taken ??= []).push([x, z, r]);
+function scatter(n, room, put) { for (let k = 0; k < n; k++) { const at = anywhere(room); if (at) { settleAt(...at, room); put(at[0], landAt(...at), at[1], k); } } }
+const stand_ = (m, shape, ...where) => place_.still.put(M_[m], SHAPES[shape], place(...where));
+function tree(x, y, z, k) { const h = 3 + place_.roll() * 2.4; stand_('wood', 'box', x, y + 0.6, z, 0, 0.35, 1.6, 0.35); for (let n = 0; n < 3; n++) stand_('moss', 'cone', x, y + 1.6 + n * h * 0.24, z, k + n, h * (0.62 - n * 0.14), h * 0.52, h * (0.62 - n * 0.14)); }
+function stones(n) { scatter(n, 1, (x, y, z) => { const s = 0.5 + place_.roll() ** 3 * 2.2; place_.still.put(M_.rock, SHAPES.rock, place(x, y + s * 0.15, z, place_.roll() * 6, s * 1.4, s * 0.8, s, place_.roll())); }); }
+// A hut with a gable roof: two boards that lean on each other.
+function hut(x, z, turn, l, w, h, wall = 'wall', roof = 'roof') { const y = landAt(x, z) - 0.3, c = Math.cos(turn), s = Math.sin(turn); stand_(wall, 'box', x, y + h / 2, z, turn, l, h, w); for (const e of [-1, 1]) place_.still.put(M_[roof], SHAPES.box, place(x - s * e * w * 0.27, y + h + w * 0.2, z + c * e * w * 0.27, turn, l + 0.7, 0.22, w * 0.72, 0, e * 0.62)); stand_(wall, 'box', x, y + h + w * 0.1, z, turn, l * 0.96, w * 0.26, w * 0.45); stand_('dark', 'box', x - s * w * 0.5, y + h * 0.38, z + c * w * 0.5, turn, 1.2, h * 0.72, 0.12); }
+
+const SCENES = {
+  // The Pans: salt in heaps, brine in basins, and the belt that carries one to the other.
+  pans() {
+    const { open: [a, b, ...more], box } = place_; place_.eye = a; const heap = (x, z, d) => { stand_('salt', 'cone', x, landAt(x, z) + d * 0.27, z, 1, d, d * 0.6, d); settleAt(x, z, d / 2); };
+    const big = Math.min(16, a.r * 1.4); heap(a.x, a.z, big); const run = big * 0.62; place_.still.put(M_.wood, SHAPES.box, place(a.x + run * 0.62, big * 0.36, a.z + run * 0.62, Math.PI / 4, run * 1.7, 0.4, 1.5, -0.5)); for (const f of [0.35, 0.7, 1]) stand_('rail', 'box', a.x + run * f * 1.05, big * 0.24 * (1.25 - f), a.z + run * f * 1.05, Math.PI / 4, 0.3, big * 0.52 * (1.3 - f), 1.7);
+    // Basins in a row, each a little redder than the last: that is how the salt comes.
+    const basin = (x, z, l, w, m) => { settleAt(x, z, Math.max(l, w) * 0.62); const y = landAt(x, z) + 0.12; stand_(m, 'box', x, y, z, 0, l, 0.12, w); for (const [dx, dz, sx, sz] of [[0, w / 2, l, 0.35], [0, -w / 2, l, 0.35], [l / 2, 0, 0.35, w], [-l / 2, 0, 0.35, w]]) stand_('wood', 'box', x + dx, y + 0.12, z + dz, 0, sx + 0.35, 0.4, sz + (dz ? 0 : 0.35)); };
+    for (const [o, n] of [[b, 0], ...more.map((o, i) => [o, i + 1])]) if (o.r > 5) { const w = o.r * 0.85; basin(o.x - w * 0.52, o.z, w, w * 1.2, 'water'); basin(o.x + w * 0.56, o.z, w * 0.9, w * 1.2, n % 2 ? 'rose' : 'brine'); }
+    for (let k = 0; k < 5; k++) { basin(box.x0 - 14 - (k % 2) * 13, box.z0 + 4 + k * 13, 11, 9, ['water', 'rose', 'brine'][k % 3]); basin(box.x0 + 8 + k * 15, box.z0 - 17, 12, 9, ['brine', 'water', 'rose'][k % 3]); }
+    hut(box.x0 + 10, box.z0 - 31, 0, 22, 8, 5, 'wood'); hut(box.x0 + 44, box.z0 - 33, 0, 16, 8, 6, 'wood'); scatter(15, 2, (x, y, z) => stand_('salt', 'cone', x, y + 0.9, z, 1, 3.4, 2, 3.4)); scatter(8, 1.4, (x, y, z, k) => { for (let n = 0; n < 3; n++) stand_('pale', 'box', x + (n - 1) * 0.9 * (n < 2 ? 1 : 0), y + 0.35 + (n === 2 ? 0.6 : 0), z, k, 1.1, 0.6, 0.8); });
+    // Rakes stuck in the ground, and carts left where somebody had enough of it.
+    scatter(9, 1, (x, y, z, k) => { stand_('wood', 'box', x, y + 1.4, z, k, 0.12, 3, 0.12, 0.2); stand_('wood', 'box', x + 0.3, y + 2.8, z, k, 0.16, 0.16, 1.5); }); scatter(5, 2, (x, y, z, k) => { stand_('red', 'box', x, y + 1, z, k, 2.4, 0.9, 1.4); stand_('salt', 'ball', x, y + 1.4, z, k, 2, 0.9, 1.2); for (const s of [-1, 1]) stand_('dark', 'tyre', x - Math.sin(k) * s * 0.8, y + 0.4, z + Math.cos(k) * s * 0.8, k, 1, 1, 1, 0, Math.PI / 2); }); stones(16);
+  },
+  // The Ridge: wind wheels on green hills, and sheep that have seen it all.
+  ridge() {
+    const { open: [a, b, ...more], g, roll } = place_; place_.eye = a;
+    const wheel_ = (x, z, high, r, turn, pace) => { const y = landAt(x, z) - 0.5; settleAt(x, z, 2.5); stand_('pale', 'tube', x, y + high / 2, z, 0, 1, high, 1); stand_('side', 'tube', x, y + 0.4, z, 0, 3.4, 1, 3.4); stand_('pale', 'box', x, y + high, z, turn, 2.6, 1.1, 1.1); const hub = new THREE.Group(); hub.position.set(x + Math.cos(turn) * 1.6, y + high, z + Math.sin(turn) * 1.6); hub.rotation.y = -turn; const spin = new THREE.Group(); hub.add(spin); piece_(spin, M_.red, SHAPES.ball, 0, 0, 0, 1); for (let k = 0; k < 3; k++) { const arm = new THREE.Group(); arm.rotation.x = k * Math.PI * 2 / 3; piece_(arm, M_.pale, SHAPES.box, 0, r / 2, 0, 0.16, r, 0.75); piece_(arm, M_.red, SHAPES.box, 0, r * 0.94, 0, 0.18, r * 0.12, 0.78); spin.add(arm); } g.add(hub); place_.spin.push(dt => { spin.rotation.x += dt * pace; }); };
+    wheel_(a.x, a.z, 13, Math.min(8, 4 + a.r * 0.4), 0.8, 1.5); if (b.r > 5) wheel_(b.x, b.z, 10, 5.5, 0.8, 1.9); scatter(5, 5, (x, y, z, k) => wheel_(x, z, 9 + k % 3 * 2, 5.5, 0.8, 1.3 + k * 0.14));
+    for (const o of more) if (o.r > 5) { stand_('wall', 'box', o.x, landAt(o.x, o.z) + 0.4, o.z, 0.5, o.r, 1, 0.7); settleAt(o.x, o.z, 2); }
+    scatter(12, 1.4, (x, y, z, k) => { const c = Math.cos(k), s = Math.sin(k); stand_('salt', 'ball', x, y + 0.95, z, k, 1.7, 1.15, 1.1); stand_('dark', 'ball', x + c * 0.95, y + 1.15, z + s * 0.95, k, 0.7, 0.55, 0.5); for (const f of [-0.4, 0.4]) stand_('dark', 'box', x + c * f, y + 0.25, z + s * f, k, 0.16, 0.7, 0.5); });
+    scatter(9, 1.6, (x, y, z, k) => place_.still.put(M_.straw, SHAPES.tube, place(x, y + 0.8, z, k, 1.8, 1.8, 1.8, Math.PI / 2))); scatter(34, 1.5, tree); stones(26);
+    // Dry walls that run over the hills as if there had never been a road.
+    scatter(7, 4, (x, y, z, k) => { const turn = roll() * 3; for (let n = -4; n <= 4; n++) { const qx = x + Math.cos(turn) * n * 1.7, qz = z + Math.sin(turn) * n * 1.7; if (place_.off(qx, qz) > HALF + 2) stand_('rock', 'box', qx, landAt(qx, qz) + 0.4, qz, turn, 1.8, 1 + (n * n % 3) * 0.12, 0.7); } });
+  },
+  // The Glasshouses, at night: light from inside, and things that grow in it.
+  glass() {
+    const { open: [a, b, ...more], g, box, roll } = place_; place_.eye = a;
+    const panes = [], glassed = (geometry, x, y, z, turn, sx, sy, sz, roll_ = 0) => { const o = new THREE.Mesh(geometry, M_.warm); o.userData.shared = true; o.position.set(x, y, z); o.rotation.set(roll_, -turn, 0, 'YXZ'); o.scale.set(sx, sy, sz); o.renderOrder = 4; g.add(o); panes.push(o); };
+    const house_ = (x, z, turn, l, w) => { settleAt(x, z, Math.hypot(l, w) / 2); const y = landAt(x, z) - 0.2, c = Math.cos(turn), s = Math.sin(turn), h = 3, at = (f, t) => [x + c * f - s * t, z + s * f + c * t]; stand_('side', 'box', x, y + 0.35, z, turn, l, 0.8, w); for (let row = -1; row <= 1; row++) for (let f = -l / 2 + 1; f < l / 2; f += 1.5) { const [px, pz] = at(f, row * w * 0.29); stand_(row ? 'moss' : 'leaf', row ? 'ball' : 'cone', px, y + 1.35 + roll() * 0.3, pz, f, 1.2, 1.4 + roll(), 1.2); if (roll() < 0.4) stand_(roll() < 0.5 ? 'red' : 'yellow', 'ball', px + 0.3, y + 1.8, pz + 0.4, 0, 0.4); }
+      glassed(SHAPES.box, x, y + 0.7 + h / 2, z, turn, l, h, w); for (const e of [-1, 1]) { const [rx, rz] = at(0, e * w * 0.25); glassed(SHAPES.box, rx, y + 0.7 + h + w * 0.14, rz, turn, l, 0.1, w * 0.58, e * 0.52); } for (let f = -l / 2; f <= l / 2 + 0.1; f += l / Math.round(l / 3)) for (const e of [-1, 1]) { const [px, pz] = at(f, e * w / 2), [rx, rz] = at(f, e * w * 0.25); stand_('rail', 'box', px, y + 0.7 + h / 2, pz, turn, 0.16, h, 0.16); place_.still.put(M_.rail, SHAPES.box, place(rx, y + 0.76 + h + w * 0.14, rz, turn, 0.16, 0.16, w * 0.58, 0, e * 0.52)); } stand_('rail', 'box', x, y + 0.75 + h + w * 0.28, z, turn, l, 0.18, 0.18); };
+    // The palm house: a dome in the middle of it all.
+    const r = Math.min(7.5, a.r * 0.8), y = landAt(a.x, a.z) - 0.2; settleAt(a.x, a.z, r); stand_('side', 'tube', a.x, y + 0.6, a.z, 0, r * 2.1, 1.4, r * 2.1); glassed(new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), a.x, y + 1.2, a.z, 0, r, r * 0.95, r); panes.at(-1).userData.shared = false; for (let k = 0; k < 10; k++) for (let n = 0; n < 6; n++) { const t = k / 10 * Math.PI * 2, u = (n + 0.5) / 6 * Math.PI / 2; place_.still.put(M_.rail, SHAPES.box, place(a.x + Math.cos(t) * Math.cos(u) * r, y + 1.2 + Math.sin(u) * r * 0.95, a.z + Math.sin(t) * Math.cos(u) * r, t, 0.14, r * 0.28, 0.14, u)); } stand_('wood', 'tube', a.x, y + r * 0.35, a.z, 0, 0.5, r * 0.7, 0.5); for (let k = 0; k < 7; k++) stand_('moss', 'cone', a.x + Math.cos(k * 0.9) * r * 0.24, y + r * 0.68, a.z + Math.sin(k * 0.9) * r * 0.24, k * 0.9, 0.7, r * 0.6, 0.5, -1.35);
+    for (const o of [b, ...more]) if (o.r > 5) house_(o.x, o.z, 0, Math.min(16, o.r * 1.5), Math.min(7, o.r * 0.8)); for (let k = 0; k < 5; k++) { house_(box.x0 + 2 + k * 21, box.z0 - 18, 0, 17, 7); house_(box.x0 - 17, box.z0 + 6 + k * 20, Math.PI / 2, 16, 7); }
+    // Beds, pots, and heaps that will be earth one day.
+    scatter(16, 2, (x, y0, z, k) => { stand_('wood', 'box', x, y0 + 0.3, z, k % 2 * 1.57, 3.6, 0.7, 1.4); for (let n = -1; n <= 1; n++) stand_(k % 3 ? 'moss' : 'leaf', 'ball', x + (k % 2 ? 0 : n * 1.1), y0 + 1, z + (k % 2 ? n * 1.1 : 0), n, 1.1); }); scatter(9, 2, (x, y0, z) => stand_('damp', 'cone', x, y0 + 0.7, z, 1, 4, 1.7, 4)); scatter(14, 0.8, (x, y0, z, k) => { stand_('red', 'tube', x, y0 + 0.4, z, 0, 0.9, 0.9, 0.9); stand_('leaf', 'ball', x, y0 + 1.2, z, k, 1); });
+  },
+  // The Mast: a radio station on a bare hill, late.
+  mast() {
+    const { open: [a, b, ...more], g, box } = place_; place_.eye = a; const high = 21, wide = Math.min(6, a.r * 0.8), y = landAt(a.x, a.z) - 0.5, at = (k, f) => { const t = k * Math.PI / 2 + Math.PI / 4, d = wide * 0.7 * (1 - f * 0.88); return [a.x + Math.cos(t) * d, y + f * high, a.z + Math.sin(t) * d]; }; settleAt(a.x, a.z, wide);
+    const strut = (p, q, m, thick) => { const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], long = Math.hypot(...d), flat = Math.hypot(d[0], d[2]); place_.still.put(M_[m], SHAPES.box, place((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, Math.atan2(d[2], d[0]), long, thick, thick, Math.atan2(d[1], flat))); };
+    for (let n = 0; n < 8; n++) for (let k = 0; k < 4; k++) { const f = n / 8, e = (n + 1) / 8, m = n % 2 ? 'pale' : 'red'; strut(at(k, f), at(k, e), m, 0.32); strut(at(k, f), at(k + 1, e), 'rail', 0.14); strut(at(k, e), at(k + 1, e), m, 0.16); }
+    stand_('rail', 'box', a.x, y + high + 2, a.z, 0, 0.18, 5, 0.18); const lamps = [[a.x, y + high + 4.6, a.z, 0.9], ...[0, 1, 2, 3].map(k => [...at(k, 0.52), 0.6])].map(([x, h, z, d]) => { const o = new THREE.Mesh(SHAPES.ball, M_.alarm); o.userData.shared = true; o.position.set(x, h, z); o.scale.setScalar(d); g.add(o); return o; }); let clock_ = 0; place_.spin.push(dt => { clock_ += dt; const on = clock_ % 2 < 1.1; for (const o of lamps) o.scale.setScalar((o === lamps[0] ? 0.9 : 0.6) * (on ? 1 : 0.55)); });
+    const dish = (x, z, d, turn) => { const h = landAt(x, z); settleAt(x, z, d * 0.6); stand_('side', 'box', x, h + d * 0.2, z, turn, d * 0.3, d * 0.55, d * 0.3); const o = new THREE.Mesh(BOWL, M_.pale); o.userData.shared = true; o.castShadow = true; o.position.set(x, h + d * 0.75, z); o.rotation.set(0, -turn, -1.0, 'YXZ'); o.scale.setScalar(d); g.add(o); piece_(o, M_.red, SHAPES.ball, 0, 0.42, 0, 0.1); piece_(o, M_.rail, SHAPES.box, 0, 0.22, 0, 0.03, 0.42, 0.03); };
+    for (const [i, o] of [b, ...more].entries()) if (o.r > 4.5) { if (i % 2) dish(o.x, o.z, Math.min(8, o.r * 0.9), 0.7 + i); else { hut(o.x, o.z, 0.15, Math.min(11, o.r * 1.1), Math.min(6, o.r * 0.6), 4, 'wall', 'dark'); settleAt(o.x, o.z, o.r * 0.6); stand_('lamp', 'box', o.x + 2, landAt(o.x, o.z) + 2, o.z + Math.min(6, o.r * 0.6) / 2 + 0.05, 0.15, 1.6, 1, 0.12); } }
+    hut(box.x0 + 18, box.z0 - 18, 0, 26, 9, 5, 'wall', 'dark'); for (let k = 0; k < 6; k++) stand_('lamp', 'box', box.x0 + 8 + k * 4, 2.9, box.z0 - 13.45, 0, 2, 1.2, 0.12); scatter(5, 4, (x, _, z, k) => dish(x, z, 4 + k % 3, 0.6 + k * 0.3));
+    scatter(7, 2, (x, h, z, k) => { stand_('wood', 'tube', x, h + 1, z, k, 2.4, 1.1, 2.4, 1.57); for (const e of [-0.6, 0.6]) stand_('rail', 'tube', x + Math.cos(k) * e, h + 1, z + Math.sin(k) * e, k, 3, 0.12, 3, 1.57); }); scatter(8, 1.4, (x, h, z, k) => { stand_('rail', 'box', x, h + 2, z, 0, 0.16, 4.4, 0.16); for (const t of [0, 2, 4]) stand_('dark', 'cone', x + Math.cos(t + k) * 0.7, h + 4.1, z + Math.sin(t + k) * 0.7, t + k, 1, 1.4, 1, 1.57); }); scatter(16, 1.5, tree); stones(60);
+  },
+};
+const BOWL = new THREE.LatheGeometry([[0.02, 0], [0.18, 0.03], [0.34, 0.11], [0.46, 0.22], [0.5, 0.3], [0.47, 0.29], [0.33, 0.14], [0.02, 0.04]].map(([r, y]) => new THREE.Vector2(r, y)), 28);
+// The land of the other stops: level by the road, and beyond it what the place is like.
+const LANDS = {
+  pans: (x, z, d) => wobble(x * 1.4, z * 1.4) * 0.1 * Math.min(1, Math.max(0, d - 7) / 8),
+  ridge: (x, z, d, back) => (wobble(x * 0.55, z * 0.55) + 0.9) * 1.5 * Math.min(1, Math.max(0, d - 10) / 16) + Math.max(0, back - 14) ** 1.25 * 0.16,
+  glass: (x, z, d) => wobble(x, z) * 0.12 * Math.min(1, Math.max(0, d - 6) / 8),
+  mast: (x, z, d, back) => (wobble(x * 1.2, z * 1.2)) * 0.5 * Math.min(1, Math.max(0, d - 9) / 10) - Math.max(0, d - 26) ** 1.2 * 0.22,
+};
 // ---- The pages of the title: lists of things to choose, worked by keys, mouse or gamepad. Each entry is data. ----
 // { id, label, value, by(step), act, note, off }: by changes the value, act does something; note explains the one in focus.
 const menu = { page: 'home', at: 0, sure: null }, pages = {};
 const list_ = () => pages[menu.page]().filter(Boolean);
 const choice = (id, label, key, among, name, note, more = {}) => ({ id, label, value: name(setup[key]), note: note?.(setup[key]), by: n => { setup[key] = among[(among.indexOf(setup[key]) + n + among.length) % among.length]; saved.set('setup', setup); more.then?.(); }, ...more });
-const vanNote = k => { const v = VANS[k]; return `${say(`va_${k}`)} ${say('vanNumbers', { push: v.push, top: Math.round(v.top * 3.6), grip: v.grip, health: v.health })}`; };
+const vanNote = (k, v = VANS[k]) => { return `${say(`va_${k}`)} ${say('vanNumbers', { push: Math.round(v.push * 10) / 10, top: Math.round(v.top * 3.6), grip: Math.round(v.grip * 10) / 10, health: v.health })}`; };
 const refresh = () => { round = preview(); reset(); };
-const trackItem = () => choice('track', say('optTrack'), 'track', TRACK_IDS, t => say(`t_${t}`), t => sentences([say(`a_${t}`), setup.mode === 'trial' ? bestLine(keptFor(t)) : ''], LANG), { then: refresh });
+const trackItem = () => choice('track', say('optTrack'), 'track', TRACK_IDS, t => say(`t_${t}`), t => sentences([`${say(`stop_${stopOf(t).id}`)}.`, say(`a_${t}`), setup.mode === 'trial' ? bestLine(keptFor(t)) : ''], LANG), { then: refresh });
 const driverItem = () => choice('driver', say('driver'), 'driver', Object.keys(DRIVERS), d => `${TAGS[DRIVERS[d].part]} ${DRIVERS[d].called}`, d => `${say(DRIVERS[d].part)}. ${say(`d_${d}`)}`, { then: refresh });
 const armItems = () => SLOTS.map(slot => choice(slot, say(slot), slot, KINDS[slot], k => say(`w_${k}`), k => say(`wa_${k}`)));
 pages.home = () => { const racing = setup.mode === 'race'; return [
+  { id: 'season', label: say('page_season'), value: say(`stop_${STOPS[nextRace(tour).stop].id}`), note: say('seasonNote'), act: () => toTour() },
   choice('mode', say('mode'), 'mode', ['race', 'trial'], m => say(`m_${m}`), m => say(`ma_${m}`), { then: refresh }), trackItem(),
   ...(racing ? [driverItem(), choice('van', say('van'), 'van', Object.keys(VANS), v => say(`v_${v}`), vanNote, { then: refresh }), ...armItems(), choice('level', say('level'), 'level', LEVELS, l => say(l), l => say(`la_${l}`), { then: refresh })] : []) ]; };
+
+// The tour: which race, in which van, and what the story has come to.
+let tour = seasonFrom(saved.get('season', null)) ?? newSeason(), leg = nextRace(tour);
+const keepTour = () => { if (!FIXED_SEED) saved.set('season', tour); }, money = n => n.toLocaleString(LANG), lastOpen = () => STOPS.reduce((m, _, i) => isOpen(tour, i) ? i : m, 0);
+const toTour = () => { leg = nextRace(tour); menu.page = 'season'; refresh(); openPage('season'); tell($('tale').textContent); };
+const turnLeg = change => { change(); refresh(); };
+const legNote = () => { const { guest } = raceAt(leg.stop, leg.n), was = tour.places[leg.stop][leg.n], id = raceAt(leg.stop, leg.n).track; return sentences([guest ? say('encoreNote', { name: guest.called }) : say(`a_${id}`), was === null ? say('notDriven') : say('bestPlace', { n: was + 1 })], LANG); };
+pages.season = () => { const { track, guest } = raceAt(leg.stop, leg.n), open = lastOpen() + 1; return [
+  { id: 'stop', label: say('stopLabel'), value: say(`stop_${STOPS[leg.stop].id}`), note: say('pointsHere', { n: pointsAt(tour, leg.stop), of: ENOUGH }), by: n => turnLeg(() => { leg = { stop: (leg.stop + n + open) % open, n: 0 }; const at = tour.places[leg.stop].indexOf(null); leg.n = Math.max(0, at); }) },
+  { id: 'race', label: say('raceLabel'), value: say(guest ? 'encore' : 'raceNo', { n: leg.n + 1, track: say(`t_${track}`) }), note: legNote(), by: n => turnLeg(() => { leg.n = (leg.n + n + RACES) % RACES; }) },
+  driverItem(), { id: 'tourVan', label: say('van'), value: say(`v_${tour.van}`), note: vanNote(tour.van, tuned(tour.van, tour.parts)), by: n => turnLeg(() => { tour.van = tour.owned[(tour.owned.indexOf(tour.van) + n + tour.owned.length) % tour.owned.length]; keepTour(); }) },
+  ...armItems(), choice('level', say('level'), 'level', LEVELS, l => say(l), l => say(`la_${l}`), { then: refresh }),
+  { id: 'garage', label: say('page_garage'), value: money(tour.money), note: say('moneyIs', { n: money(tour.money) }), act: () => openPage('garage') },
+  { id: 'over', label: say('startOver'), note: say('seasonNote'), sure: say('sureOver'), act: () => { tour = newSeason(); keepTour(); toTour(); } }, { id: 'back', label: say('backTo'), act: () => { menu.page = 'home'; refresh(); openPage('home'); } } ]; };
+pages.season.press = () => go(); pages.season.text = () => say(`tale_${isWon(tour) ? STOPS.length : lastOpen()}`);
+const goods = (id, item, label, value, note) => { const price = priceOf(tour, item); return { id, label, value: price === null ? say('soldOut') : money(price), note: price !== null && price > tour.money ? sentences([note, say('tooDear', { n: money(tour.money) })], LANG) : sentences([note, value], LANG), off: price === null, act: () => { if (buy(tour, item)) { keepTour(); refresh(); sound(660, 0.12, 'triangle', 990, 0.2); tell(say('bought')); } else sound(200, 0.12, 'triangle', 150, 0.2); } }; };
+pages.garage = () => [
+  ...Object.keys(UPGRADES).map(k => goods(k, { part: k }, say(`p_${k}`), say('stepsDone', { n: tour.parts[k] }), say(`pa_${k}`))), ...SLOTS.map(s => goods(s, { charge: s }, say('chargeFor', { what: say(s) }), `${tour.charges[s]}`, say('chargeNote'))),
+  ...Object.keys(VANS).filter(k => !tour.owned.includes(k)).map(k => goods(k, { van: k }, say('newVan', { what: say(`v_${k}`) }), '', vanNote(k))), { id: 'back', label: say('backTo'), act: () => openPage('season') } ];
+pages.garage.back = 'season'; pages.garage.title = () => `${say('page_garage')}. ${say('moneyIs', { n: money(tour.money) })}`;
 
 function buildMenu() { $('menu').addEventListener('focusin', event => { const at = Number(event.target.closest('.item')?.dataset.at); if (Number.isInteger(at) && at !== menu.at) { menu.at = at; menu.sure = null; markItem(); } }); openPage('home'); }
 function openPage(id, at = 0) { menu.page = id; menu.at = at; menu.sure = null; paintMenu(); }
@@ -2794,7 +3532,7 @@ function paintMenu() {
     if (item.by) { const label = document.createElement('span'); label.textContent = item.label; const name = `${item.label}: ${item.value}`; row.append(label, button('‹', `${name}. ${say('previous')}`, () => turnItem(item, -1), 'less'), button(item.value, `${name}. ${item.note ?? ''}`, () => turnItem(item, 1), 'main'), button('›', `${name}. ${say('next')}`, () => turnItem(item, 1), 'more')); }
     else { const b = button(item.label, [item.label, item.value, item.note].filter(Boolean).join('. '), () => doItem(item), 'main'); if (item.value) { const s = document.createElement('small'); s.textContent = ` ${item.value}`; b.append(s); } row.append(b); }
     return row; }));
-  $('page-name').hidden = menu.page === 'home'; $('goal').hidden = menu.page !== 'home'; $('begin').hidden = menu.page !== 'home'; if (menu.page !== 'home') put_('page-name', pages[menu.page].title?.() ?? say(`page_${menu.page}`)); markItem(); if (inside) ($('menu').children[menu.at]?.querySelector(`[data-part=${part}]`) ?? $('menu').children[menu.at]?.querySelector('[data-part=main]'))?.focus({ preventScroll: false });
+  $('page-name').hidden = menu.page === 'home'; $('goal').hidden = menu.page !== 'home'; $('begin').hidden = menu.page !== 'home' && !pages[menu.page].press; $('tale').textContent = pages[menu.page].text?.() ?? ''; $('tale').hidden = !pages[menu.page].text; if (menu.page !== 'home') put_('page-name', pages[menu.page].title?.() ?? say(`page_${menu.page}`)); markItem(); if (inside) ($('menu').children[menu.at]?.querySelector(`[data-part=${part}]`) ?? $('menu').children[menu.at]?.querySelector('[data-part=main]'))?.focus({ preventScroll: false });
 }
 function markItem() { const list = list_(); [...$('menu').children].forEach((row, i) => row.classList.toggle('on', i === menu.at)); put_('note', list[menu.at]?.note ?? ''); }
 const turnItem = (item, n) => { item.by(n); sound(520, 0.05, 'triangle', 620, 0.1); paintMenu(); };
@@ -2810,7 +3548,7 @@ function screenInput(key) {
     const list = list_(), by = has('left') ? -1 : has('right') ? 1 : 0, to = has('up') ? -1 : has('down') ? 1 : 0, chosen = $('menu').contains(document.activeElement);
     if (to) { focusItem(chosen ? (menu.at + to + list.length) % list.length : to > 0 ? 0 : list.length - 1); return true; }
     if (by) { if (!chosen) focusItem(menu.at); const item = list[menu.at]; if (item.by) { turnItem(item, by); $('menu').children[menu.at].querySelector('[data-part=main]').focus(); } return true; }
-    if (menu.page !== 'home' && (key === 'Escape' || key === 't' || key === 'Backspace')) { openPage(pages[menu.page].back ?? 'home'); return true; }
+    if (menu.page !== 'home' && (key === 'Escape' || key === 't' || key === 'Backspace')) { if (menu.page === 'season') { menu.page = 'home'; refresh(); } openPage(pages[menu.page].back ?? 'home'); return true; }
     if (has('action')) { wheel0 = 'keys'; press(); return true; } return false;
   }
   if (key === 't') { toTitle(); return true; } if (key === 'n' && !$('other').hidden) { $('other').click(); return true; } if (has('action')) { onwards(); return true; } return false;
