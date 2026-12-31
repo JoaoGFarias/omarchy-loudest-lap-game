@@ -5,6 +5,7 @@ import { newRace, tick, gap, running, rescue, gateBefore, roadAhead, COUNT, GRID
 import { speedOf } from '../src/motor.js';
 import { sound_ } from '../src/ghost.js';
 import { drive } from '../testlib/drives.js';
+import { figures } from '../testlib/figures.js';
 
 const DT = 1 / 120, close = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`), road = buildRoad({ id: 'x', road: 's4 r s2 r s6 r s2 r s2' }), started = (r = road, how = {}) => { const race = newRace(r, how); race.count = 0; return race; };
 const go = (race, hands, seconds) => { const seen = []; for (let t = 0; t < seconds - 1e-9; t += DT) { tick(race, typeof hands === 'function' ? hands(race) : hands, DT); seen.push(...race.events.splice(0)); } return seen; }, what = list => list.map(e => e.what);
@@ -51,3 +52,10 @@ test('soft ground slows, and pointing works as well as turning', () => {
   const race = put(started(), 20, 14), to = roadAhead(race); go(race, { point: to + 0.4 }, 0.5); const left = put(started(), 20, 14); go(left, { point: to - 0.4 }, 0.5); assert.ok(race.at.across > left.at.across + 0.5); assert.ok(speedOf(race.van) > 14); go(race, { steer: 0 }, 0.01); const auto = started(); for (let k = 0; k < 60; k++) tick(auto, {}, DT, { auto: true }); assert.ok(speedOf(auto.van) > 4);
 });
 test('the same hands give the same race, and its best lap can be saved', () => { const how = { keys: true, late: 0.15, rough: 0.5, seed: 4 }, [a, b] = [drive(road, how), drive(road, how)]; assert.ok(a.race.over); assert.deepEqual(a.race.over, b.race.over); assert.deepEqual(a.race.record, b.race.record); assert.ok(sound_(JSON.parse(JSON.stringify(a.race.record)))); assert.equal(a.race.record.time, Math.round(a.race.over.fastest * 1000) / 1000); });
+
+test('exact figures: a race on hills, with a gap, soft ground and a driver who isn\'t perfect', () => {
+  const r = buildRoad({ id: 'x', road: 's4 r s2 r s u s d s2 r s2 r s2', things: [{ at: 1, side: 1, what: 'soft' }] });
+  for (const [name, how, more] of [['race by turning', { keys: true, late: 0.2, rough: 1, seed: 2 }, {}], ['race with help', { keys: true, late: 0.2, rough: 1, seed: 2 }, { help: true }], ['race by pointing', { point: true, late: 0.1, seed: 5 }, {}]]) {
+    const seen = []; let next = 0; const out = drive(r, how, { laps: 2, ...more, watch: race => { if (race.time >= next) { next += 0.5; const { x, y, z, angle, vx, vz } = race.van; seen.push([race.way, race.lapTime, x, y, z, angle, vx, vz]); } } }); figures(name, { seen, over: out.race.over, knocks: out.knocks });
+  }
+});

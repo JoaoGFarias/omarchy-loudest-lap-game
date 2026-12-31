@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { buildRoad, spot, onRoad } from '../src/road.js';
 import { newVan, circles, speedOf } from '../src/motor.js';
 import { rails, RAIL } from '../src/walls.js';
+import { figures } from '../testlib/figures.js';
 
 const close = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`), road = buildRoad({ id: 'x', road: 's4 r s2 r s6 r s2 r s2' }), at = (s, across, turn, pace, more) => { const p = spot(road, s, across), v = newVan('stopgap', p); v.angle += turn; v.vx = Math.cos(v.angle) * pace; v.vz = Math.sin(v.angle) * pace; return Object.assign(v, more); };
 const inside = (v, n) => circles(v).every(c => { const o = onRoad(road, c.x, c.z, n); return Math.abs(o.across) + c.r <= o.piece.half + 1e-6; });
@@ -16,3 +17,7 @@ test('rails follow the bends, outside and inside', () => { const bend = road.pie
 test('a van that flies higher than the rail goes over it', () => { assert.equal(rails(road, at(20, 6, 1, 12, { y: RAIL + 0.01 }), 1), null); assert.ok(rails(road, at(20, 5, 1, 12, { y: RAIL }), 1)); });
 test('a gap has no rails', () => { const r = buildRoad({ id: 'x', road: 's j s' }), v = newVan('stopgap', { x: 18, z: 5, angle: 1 }); v.vz = 9; assert.equal(rails(r, v, 1), null); });
 test('of several blows it tells the hardest', () => { const v = at(20, 4.6, 0, 0, { vz: 6, spin: 1 }), hit = rails(road, v, 1); close(hit.hard, 6 + 1.2, 0.01); assert.ok(hit.x > v.x); });
+
+test('exact figures: blows on the rails', () => {
+  const out = [], corner = road.pieces[4]; for (const [s, n] of [[20, 1], [corner.s + 4, 4]]) for (const across of [-4.6, -3.6, 3.2, 3.9, 4.6]) for (const turn of [-1.4, -0.4, 0.05, 0.5, 1.5]) for (const pace of [3, 16]) { const v = at(s, across, turn, pace, { spin: 0.4 }), hit = rails(road, v, n); out.push([hit, v.x, v.z, v.vx, v.vz, v.spin]); } figures('rails', out);
+});

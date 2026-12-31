@@ -8,7 +8,7 @@ import { newDriver, think } from '../src/rival.js';
 import { planOf } from '../src/plan.js';
 import { newRace } from '../src/race.js';
 import { VANS } from '../src/motor.js';
-import { measure, SORTS } from '../testlib/drives.js';
+import { measure, SORTS, drive } from '../testlib/drives.js';
 
 test('tracks have their own names and songs that exist', () => { assert.equal(new Set(TRACKS.map(t => t.id)).size, TRACKS.length); for (const t of TRACKS) assert.ok(SONGS[t.song], t.id); });
 for (const t of TRACKS) {
@@ -25,5 +25,11 @@ test('the plan is slow in tight bends, brakes in time, and never asks for more t
 });
 test('a late driver does what it saw a moment ago', () => { const race = newRace(road), at = spot(road, 20, lineAt(road, 20).across); race.count = 0; const late = newDriver(road, race.van, { late: 0.1 }); assert.deepEqual(think(late, race, 0.05), { gas: 0, steer: 0 }); Object.assign(race.van, { x: at.x, z: at.z }); assert.equal(think(late, race, 0.05).gas, 0); assert.equal(think(late, race, 0.05).gas, 1); });
 test('on keys it steers fully or not at all; pointing, it uses the eight ways of the arrow keys', () => {
-  const race = newRace(road), keys = newDriver(road, race.van, { keys: true }), point = newDriver(road, race.van, { point: true }); race.van.angle = 1; assert.equal(think(keys, race, 0.01).steer, -1); race.van.angle = -1; assert.equal(think(keys, race, 0.01).steer, 1); const way = think(point, race, 0.01).point; assert.ok(Math.abs(way / (Math.PI / 4) - Math.round(way / (Math.PI / 4))) < 1e-9); race.van.vx = 60; assert.equal(think(point, race, 0.01).point, null);
+  const race = newRace(road), keys = newDriver(road, race.van, { keys: true }), point = newDriver(road, race.van, { point: true }); race.van.angle = 1; assert.equal(think(keys, race, 0.01).steer, -1); race.van.angle = -1; assert.equal(think(keys, race, 0.01).steer, 1); const way = think(point, race, 0.01).point; assert.ok(Math.abs(way / (Math.PI / 4) - Math.round(way / (Math.PI / 4))) < 1e-9); race.van.vx = 60; assert.equal(think(point, race, 0.01).gas, -1);
 });
+
+for (const t of TRACKS) {
+  test(`${t.id}: clumsy drivers touch the rails less than 30 times in a race with help, and get round faster`, () => { const with_ = measure(t, 'clumsy', 4, true), alone = measure(t, 'clumsy', 4); assert.ok(with_.knocks < 30, `${with_.knocks}`); assert.ok(with_.knocks < alone.knocks / 2); assert.ok(with_.mid < alone.mid); });
+  test(`${t.id}: brave drivers are not slowed by the help`, () => { const one = help => drive(buildRoad(t), { nerve: 1.35, late: 0.05 }, { help }).race.times[2]; assert.ok(one(true) < one(false) + 0.08, `${one(true)} ${one(false)}`); });
+  test(`${t.id}: good drivers lose nothing to the help, and don't touch the rails when pointing with arrow keys`, () => { for (const sort of ['good', 'good_keys', 'good_point']) { const with_ = measure(t, sort, 1, true), alone = measure(t, sort, 1); assert.ok(with_.mid < alone.mid + 0.05, `${sort} ${with_.mid} ${alone.mid}`); } for (const helps of [false, true]) assert.equal(measure(t, 'good_point', 1, helps).knocks, 0); });
+}

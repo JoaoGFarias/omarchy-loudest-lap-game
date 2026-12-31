@@ -5,7 +5,7 @@ import { planOf } from '../src/plan.js';
 import { buildRoad, spot, onRoad, lineAt } from '../src/road.js';
 import { newVan, VANS } from '../src/motor.js';
 import { TRACKS } from '../src/tracks.js';
-import { drive, measure } from '../testlib/drives.js';
+import { figures } from '../testlib/figures.js';
 
 const road = buildRoad(TRACKS[0]), plan = planOf(road, VANS.stopgap), open = plan.map(() => 99), close = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 // A van at s metres, so far across, turned `off` from the road's way, at a pace.
@@ -32,8 +32,4 @@ test('left alone: in the air, over a gap, sliding by the handbrake, at a crawl, 
   const air = put(24, line, -0.45, 12); air[0].air = true; same(air); const gap = put(24, line, -0.45, 12); gap[1] = { ...gap[1], hole: true }; same(gap); same(put(24, line, -0.45, 12), { ...wrong, hand: true }); same(put(24, line, -0.45, 3.9)); assert.notEqual(help(put(24, line, -0.45, 4.1), wrong).steer, -1);
   assert.equal(help(put(24, 0, -1.9, 5), wrong).steer, -1);
 });
-for (const t of TRACKS) {
-  test(`${t.id}: clumsy drivers touch the rails less than 30 times in a race with help, and get round faster`, () => { const with_ = measure(t, 'clumsy', 4, true), alone = measure(t, 'clumsy', 4); assert.ok(with_.knocks < 30, `${with_.knocks}`); assert.ok(with_.knocks < alone.knocks / 2); assert.ok(with_.mid < alone.mid); });
-  test(`${t.id}: brave drivers are not slowed by the help`, () => { const one = help => drive(buildRoad(t), { nerve: 1.35, late: 0.05 }, { help }).race.times[2]; assert.ok(one(true) < one(false) + 0.08, `${one(true)} ${one(false)}`); });
-  test(`${t.id}: good drivers lose nothing to the help, and don't touch the rails when pointing with arrow keys`, () => { for (const sort of ['good', 'good_keys', 'good_point']) { const with_ = measure(t, sort, 1, true), alone = measure(t, sort, 1); assert.ok(with_.mid < alone.mid + 0.05, `${sort} ${with_.mid} ${alone.mid}`); } for (const helps of [false, true]) assert.equal(measure(t, 'good_point', 1, helps).knocks, 0); });
-}
+test('exact figures: help', () => { const out = []; for (const s of [18, 62, 105, 160]) for (const across of [-3.4, 0, 2]) for (const off of [-1.3, -0.3, 0, 0.12, 0.6]) for (const pace of [5, 14, 24]) for (const steer of [-1, 0, 0.4]) { const { gas, steer: to } = help(put(s, across, off, pace), { steer }, plan); out.push([gas, to]); } figures('helped', out); });

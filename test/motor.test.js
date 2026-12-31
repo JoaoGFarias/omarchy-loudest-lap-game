@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../src/motor.js';
+import { figures } from '../testlib/figures.js';
 
 const DT = 1 / 120, close = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`), at = (more = {}) => Object.assign(M.newVan('stopgap', { x: 0, z: 0, angle: 0 }), more), K = M.VANS.stopgap;
 const go = (van, how, seconds, ...rest) => { for (let t = 0; t < seconds - 1e-9; t += DT) M.drive(van, how, DT, ...rest); return van; }, energy = v => K.heavy * (v.vx ** 2 + v.vz ** 2 + v.spin ** 2 * (K.long ** 2 + K.wide ** 2) / 12);
@@ -41,3 +42,14 @@ test('two vans part, keep their common push, and gain no strength from it', () =
 });
 test('the heavier van moves the other', () => { const [a, b] = pair({}); b.tune = { ...K, heavy: K.heavy * 4 }; a.vx = 10; M.collide(a, b); assert.ok(a.vx < 0 && b.vx < 5); close(a.x, -0.4 * 0.8); });
 test('vans that are apart, one above the other, or already parting, do nothing to each other', () => { const none = more => { const [a, b] = pair(more); a.vx = 5; return M.collide(a, b); }; assert.equal(none({ x: 9 }), 0); assert.equal(none({ y: 2 }), 0); assert.ok(none({ y: 1.7 }) > 0); assert.equal(none({ vx: 9 }), 0); assert.equal(M.collide(at(), at()), 0); });
+
+// Every state against every pair of hands, one step and then a while.
+test('exact figures: driving', () => {
+  const states = [{}, { vx: 0.4 }, { vx: 4 }, { vx: 14, vz: 3, spin: 0.5 }, { vx: 25, vz: -6 }, { vx: -5, vz: 1 }, { vx: -9.3 }, { vx: 18, vz: 2, loose: 0.1 }, { vx: 18, vz: 4, air: true, spin: -1 }, { vx: 3, vz: 12, angle: 1.2 }], hands = [{}, { gas: 1 }, { gas: -1, steer: 0.5 }, { gas: 1, steer: -1, hand: true }, { steer: 1, hand: true }], grounds = [[], [{ grip: 0.75, drag: 0.75 }, 0.25], [{ grip: 0.2, drag: 0 }, -0.25]];
+  figures('drive', states.map(s => hands.map(h => grounds.map(g => { const v = at(s), once = go(at(s), h, DT, ...g); go(v, h, 0.4, ...g); return [once, v].map(({ x, z, angle, vx, vz, spin, loose }) => [x, z, angle, vx, vz, spin, loose]); }))));
+});
+test('exact figures: up and down', () => { const out = []; for (const vy of [0, -2, -4, -7, -30, 3]) for (const y of [0, 0.03, 0.05, 1]) for (const climb of [0, 2, -2]) for (const air of [false, true]) { const v = at({ vx: 20, vz: 2, y, vy, air, high: air ? 0.5 : 0 }), hard = M.fly(v, { y: 0, climb }, DT); out.push([hard, v.y, v.vy, v.vx, v.vz, v.air, v.high, v.loose]); } figures('fly', out); });
+test('exact figures: bodies and blows', () => {
+  const v = at({ x: 3, z: -2, angle: 0.7, vx: 5, vz: -3, spin: 0.8 }); figures('circles', M.circles(v)); figures('pace at a point', [M.paceAt(v, 4, 1), M.paceAt(v, 0, -3)]); figures('ease at a point', [M.easeAt(v, 4, 1, 1, 0), M.easeAt(v, 4, 1, 0.6, 0.8)]); M.shove(v, 4, 1, 2, -3); figures('shove', [v.vx, v.vz, v.spin]);
+  const out = []; for (const more of [{}, { x: 2.6, z: 1.2, angle: 2 }, { x: 1, z: 1.5, angle: 1 }, { x: -3, z: -1, angle: -0.5, spin: 1 }, { x: 0, z: 0, y: 1.8 }, { x: 0, z: 0, vx: -4 }, { x: 4.2, z: 0.3, vz: -5, tune: { ...K, heavy: 3, long: 5 } }]) { const a = at({ vx: 12, vz: 2, spin: 0.3 }), b = at(more), hard = M.collide(a, b); out.push([hard, ...[a, b].flatMap(({ x, z, vx, vz, spin }) => [x, z, vx, vz, spin])]); } figures('collide', out);
+});

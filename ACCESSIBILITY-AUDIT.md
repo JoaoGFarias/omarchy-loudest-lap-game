@@ -99,7 +99,7 @@ Mouse: click to start, then the van follows the pointer. A pointer near the van 
 
 **12. Sound-only cues, and too much sound**
 - **Do:** Press M and race. Then race with sound, with headphones.
-- **Expect:** Muted, nothing needed is lost: check the start (five lamps and "Go!"), knocks, the last lap, and who leads the song (written at top right). With sound, the engine and tyres stay under the music. Sound is on or off for everything together: say whether you miss separate volumes.
+- **Expect:** Muted, nothing needed is lost: check the start (four lamps and "Go!"), knocks, the last lap, and who leads the song (written at top right). With sound, the engine and tyres stay under the music. Sound is on or off for everything together: say whether you miss separate volumes.
 
 **13. Time limits**
 - **Do:** Switch to another window during a race and come back.

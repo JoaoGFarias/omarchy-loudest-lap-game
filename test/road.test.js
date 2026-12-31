@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../src/road.js';
 import { TRACKS } from '../src/tracks.js';
+import { figures } from '../testlib/figures.js';
 
 const close = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`), road = (text, things) => R.buildRoad({ id: 'x', road: text, things });
 const RING = 's4 r s2 r s6 r s2 r s2';
@@ -59,3 +60,5 @@ test('a road that doesn\'t hold together says why', () => {
 });
 test('a wide bend stands on four squares', () => { const r = road('s R'); assert.deepEqual(R.cellsOf(r.pieces[0]), ['0,0']); assert.deepEqual(R.cellsOf(r.pieces[1]).sort(), ['1,0', '1,1', '2,0', '2,1']); assert.deepEqual(R.cellsOf(road('s L').pieces[1]).sort(), ['1,-1', '1,0', '2,-1', '2,0']); });
 test('a changed road has another mark, the same one the same', () => { const [a, b] = TRACKS; assert.equal(R.markOf(a), R.markOf({ ...a })); assert.notEqual(R.markOf(a), R.markOf(b)); assert.notEqual(R.markOf(a), R.markOf({ ...a, things: [] })); assert.equal(R.markOf({ road: 's' }), R.markOf({ road: 's', things: [] })); assert.match(R.markOf(a), /^[0-9a-z]+$/); });
+
+test('exact figures: the tracks, their lines, and points on and beside them', () => { for (const t of TRACKS) { const r = R.buildRoad(t); figures(`line of ${t.id}`, r.line.map(p => [p.across, p.bend])); figures(`spots of ${t.id}`, Array.from({ length: 60 }, (_, i) => { const s = i / 60 * r.length, p = R.spot(r, s, i % 5 - 2), o = R.onRoad(r, p.x + i % 3, p.z - i % 4, p.piece.n); return [p.x, p.y, p.z, p.angle, p.slope, o.piece.n, o.across, o.past, o.s, o.y, o.slope, o.angle, R.markOf(t)]; })); } });
