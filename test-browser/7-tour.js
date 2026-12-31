@@ -48,4 +48,4 @@ async () => {
   await wait(150);
   out.toHome = T.menu.page === 'home';
   return JSON.stringify({ ok: !errs.length && Object.values(out).every(Boolean), failed: Object.keys(out).filter(k => !out[k]), errs });
-};
+}
