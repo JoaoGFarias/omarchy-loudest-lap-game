@@ -1,17 +1,23 @@
 # Loudest Lap
 
-A race for [Omarchy](https://omarchy.org) Game Vibes: a rock band's van goes round the floor of an emptied reservoir, and the band plays along.
+A race for [Omarchy](https://omarchy.org) Game Vibes: a rock band races itself through twenty tracks, and whoever drives in front leads the song.
 
 ![The van on Plughole, just ahead of its own best lap](screenshot.png)
 
-- Four vans, three rivals and loudspeakers as weapons on two tracks, or alone against the ghost of your own best lap.
+- A tour of twenty-five races at five stops, with prize money, a garage, guest drivers and a story. Or one race on any track, or alone against the ghost of your own best lap.
+- Twenty tracks, each with one idea of its own: salt that breaks, arms that sweep in time with the song, glass, wind, loudspeakers that push. The last lap always changes something.
+- Five vans, eight weapons, four drivers with habits.
 - Two ways to steer: turn the van left and right, or point where it should go on the screen.
-- The band follows the race. Ahead of your ghost your guitar leads, behind it the keys do. Off the road your part falls silent, and the last lap goes up a tone.
+- The band follows the race. Whoever is in front leads, a wrecked van plays nothing until it is back, and the last lap goes up a tone.
 - Every sound is worked out in code. On the first visit drums and bass start, and the guitar joins as soon as it is ready. Later visits find the sounds kept in the browser.
 
 ## Install
 
-It is not published yet. With this folder in `~/Games/vibes/`, it appears in Game Vibes as **Loudest Lap**, or starts with `omarchy games vibes launch loudest-lap`.
+```bash
+omarchy games vibes install https://github.com/JoaoGFarias/omarchy-loudest-lap-game.git
+```
+
+The [walkthrough](docs/WALKTHROUGH.md) has every track, van and weapon. [STORY.md](docs/STORY.md) tells the story to its end, and [TECHNICAL.md](docs/TECHNICAL.md) how it is built.
 
 ## Play
 
@@ -39,8 +45,7 @@ With the mouse, click to start and the van follows the pointer. Hold the pointer
 
 ## The tracks
 
-- **Plughole** goes round the great drain, with wide and tight bends in turn and a bump on the back straight.
-- **Low Water** is a figure of eight: a fast sweep, a climb over the start line with a big jump down, and a hairpin that wants the brake.
+Five stops with four tracks each: the drain of a reservoir, a salt works, hills with wind turbines, glasshouses at night, and a transmitter on a hill. Any of them can be driven at any time outside the tour.
 
 A lap takes 15 to 20 seconds. Each track and each race speed keeps its own best lap.
 

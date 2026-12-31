@@ -3648,13 +3648,15 @@ const press = () => { if (pages[menu.page].press) pages[menu.page].press(); else
 const focusItem = at => { menu.at = at; menu.sure = null; markItem(); $('menu').children[at]?.querySelector('[data-part=main]')?.focus(); };
 const stepTrack = n => { setup.track = TRACK_IDS[(TRACK_IDS.indexOf(setup.track) + n + TRACK_IDS.length) % TRACK_IDS.length]; saved.set('setup', setup); };
 
+// One page back on the title. False on the first one, where the way back leads out of the game.
+function screenBack() { if (menu.page === 'home') return false; const back = pages[menu.page].back ?? 'home'; if (menu.page === 'season') { menu.page = 'home'; refresh(); } openPage(back); return true; }
 function screenInput(key) {
   const has = action => ACTIONS[action].includes(key);
   if (state === 'title') {
     const list = list_(), by = has('left') ? -1 : has('right') ? 1 : 0, to = has('up') ? -1 : has('down') ? 1 : 0, chosen = $('menu').contains(document.activeElement);
     if (to) { focusItem(chosen ? (menu.at + to + list.length) % list.length : to > 0 ? 0 : list.length - 1); return true; }
     if (by) { if (!chosen) focusItem(menu.at); const item = list[menu.at]; if (item.by) { turnItem(item, by); $('menu').children[menu.at].querySelector('[data-part=main]').focus(); } return true; }
-    if (menu.page !== 'home' && (key === 'Escape' || key === 't' || key === 'Backspace')) { if (menu.page === 'season') { menu.page = 'home'; refresh(); } openPage(pages[menu.page].back ?? 'home'); return true; }
+    if ((key === 't' || key === 'Backspace') && screenBack()) return true;
     if (has('action')) { wheel0 = 'keys'; press(); return true; } return false;
   }
   if (key === 't') { toTitle(); return true; } if (key === 'n' && !$('other').hidden) { $('other').click(); return true; } if (has('action')) { onwards(); return true; } return false;
@@ -3718,6 +3720,7 @@ function _frame(dt) {
   } else if (wasPressed('help') && state !== 'playing') {
     _helpFrom = state;
     show('help');
+  } else if (state === 'title' && wasPressed('pause') && typeof screenBack === 'function' && screenBack()) {   // a game with pages on its title goes back one
   } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause') && history.length > 1) {
     history.back();                                      // back to Game Vibes, which opened the game
   } else if (state === 'title' || state === 'over' || state === 'won') {

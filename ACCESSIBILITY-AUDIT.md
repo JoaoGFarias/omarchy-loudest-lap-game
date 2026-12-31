@@ -4,15 +4,15 @@ This is a job for a person. You do not need to know the game or its code. Work t
 
 ## The game
 
-A race seen from above. A rock band's van goes round the floor of an emptied reservoir while the band plays. There are two tracks, Plughole and Low Water, and four laps, one van, and no rivals yet. A pale ghost shows your own best lap. The goal is a faster lap. The van moves in real time, and nobody is on the road.
+A race seen from above. Four vans of one rock band race for four laps, with loudspeakers as weapons, while the band plays. Whoever is in front leads the song. There are twenty tracks. **The tour** is a series of twenty-five races with prize money and a garage. **Against the band** is a single race, and **Alone against the clock** has no rivals: a pale ghost shows your own best lap. The race moves in real time.
 
 You steer in one of two ways. **Turn**: left and right turn the van. **Point**: you hold the way it should go on the screen.
 
-The band follows the race. Your guitar leads while you are ahead of your ghost, the keys lead while you are behind, and your part falls silent when you are off the road.
+The band follows the race. When a van gives up, its instrument falls silent until it is back.
 
 ## Install and start
 
-Needs Omarchy. The game is not published yet: put its folder in `~/Games/vibes/`. It then appears in Game Vibes, or starts with `omarchy games vibes launch loudest-lap`.
+Needs Omarchy. Install it with `omarchy games vibes install https://github.com/JoaoGFarias/omarchy-loudest-lap-game.git`. It then appears in Game Vibes as **Loudest Lap**, or starts with `omarchy games vibes launch loudest-lap`.
 
 - **Options:** press **O** on the title or pause screen. There you set **Steering** (Turn, Point), **Throttle** (By hand, Automatic), **Driving help** (On, Off), **Race speed** (60 to 100%), **Ghost** (On, Off), **Language**, **Movement** (As the system says, Less, Full), **Glow** (On, Off; only shown with a dark theme), **Sound** and **Log**. **Esc** goes back. Changing the language reloads the game. Changing the race speed from the pause screen starts the race anew.
 - **Log:** Options, then **Log**, then **Show** or **Save as a file** (normally in Downloads).
@@ -20,8 +20,9 @@ Needs Omarchy. The game is not published yet: put its folder in `~/Games/vibes/`
 
 | Key | Does |
 | --- | --- |
-| ← → on the title | Choose a track |
-| ↑ ↓ on the title | Choose the steering |
+| ↑ ↓ on the title | Go through the list |
+| ← → on the title | Change what is chosen there |
+| F G H, or J K L | Fire: front, rear, boost |
 | Space / Enter | Start, continue |
 | Arrows / WASD | Turn: throttle, brake, left, right. Point: the way to go on the screen, pull back to brake |
 | Space / Shift | Slide, with the handbrake |
@@ -29,14 +30,12 @@ Needs Omarchy. The game is not published yet: put its folder in `~/Games/vibes/`
 | I | Read out track, lap, time, best lap, speed and gap |
 | Esc / P | Pause |
 | N | Start again, while paused (no confirmation). At the end: the other track |
-| T | Sound test, on the title. Back to the title, while paused or at the end |
+| T | Back to the title, while paused or at the end |
 | ? | Help |
 | M | Sound on or off |
 | Q | Back to Game Vibes, while paused |
 
-In the sound test: 1 to 4 bring guitar, bass, drums or keys to the front, 5 to 8 silence one, arrows choose and move a player, G changes the guitar sound, T the song, C the section, L the last lap.
-
-Gamepad (Xbox names): stick steers, A or right trigger = throttle, X or left trigger = brake, B or right bumper = slide, Y = back on the road, Back/Select = help, Start = pause. On the title, pause, end and options screens the stick or cross goes from button to button, A presses and B goes back.
+Gamepad (Xbox names): stick steers, A or right trigger = throttle, X or left trigger = brake, B = slide, right bumper = front, left bumper = rear, Y = boost, right stick pressed = back on the road, Back/Select = help, Start = pause. On the title, pause, end and options screens the stick or cross goes from button to button, A presses and B goes back.
 
 Mouse: click to start, then the van follows the pointer. A pointer near the van brakes. The right button slides.
 
@@ -53,7 +52,7 @@ Mouse: click to start, then the van follows the pointer. A pointer near the van 
 
 **1. Screen reader: title screen**
 - **Do:** With Orca on, open the game. Then Tab through the screen.
-- **Expect:** A dialog named "Loudest Lap" is announced. You can learn the goal and how to start. Tab reaches the tracks ("Plughole", "Low Water") and the steering ("Turn", "Point"), the current ones marked pressed, then "Press Space to begin", "Sound test T" and "Options O". Note which text Orca does not read on its own.
+- **Expect:** A dialog named "Loudest Lap" is announced. You can learn the goal and how to start. Tab reaches each line of the list (the tour, the kind of race, the track, the driver, the van, the weapons, the rivals) with what is chosen there, then "Press Space to begin" and "Options O". Note which text Orca does not read on its own.
 
 **2. Screen reader: choosing, help and options**
 - **Do:** Press the arrow keys. Press ?, then any key. Press O and go through every row, then Esc.
@@ -61,12 +60,12 @@ Mouse: click to start, then the van follows the pointer. A pointer near the van 
 
 **3. Screen reader: racing**
 - **Do:** Start a race with the throttle on Automatic and Driving help on. Press I several times. Finish the race or let it run.
-- **Expect:** "Get ready", "Go!", each lap's time, a new best lap, "Last lap! One tone up.", "Off the road" and "Wrong way" are spoken. I says track, lap, time, best lap, speed and the gap to the ghost. The end screen is announced with its title, the race time and the fastest lap.
+- **Expect:** "Get ready", "Go!", each lap's time, a new best lap, "Last lap! One tone up.", "Off the road" and "Wrong way" are spoken. I says track, lap, time, best lap, speed and the gap to the ghost when there is one. The end screen is announced with its title, the race time and the fastest lap.
 - **Note:** Bends are **not** announced. Say plainly whether any lap can be driven by ear. We expect it cannot.
 
-**4. Screen reader: the sound test**
-- **Do:** Press T on the title. Use the number keys, G, T, C, L and I. Tab through the cards.
-- **Expect:** Each change is spoken. Each card is a group named after its player, and each button says which player it is for. This part should be fully usable without sight.
+**4. Screen reader: the tour and the garage**
+- **Do:** Open "The tour" on the title. Listen to the story and go through the list. Drive the first race, or let it run. Then open the garage and buy an engine part.
+- **Expect:** The story is read when the page opens. After the race the prize money is spoken. In the garage every line says what it is, its price, and how many steps you have. Buying is confirmed, and too little money is said plainly.
 
 **5. Screen reader: pause and focus order**
 - **Do:** During a race press Esc. Tab through. Then Space.
@@ -86,7 +85,7 @@ Mouse: click to start, then the van follows the pointer. A pointer near the van 
 - **Expect:** With help you touch the rails clearly less often. It never feels as if the van drives itself, and never as if it refuses to turn. At 60% there is clearly more time to react, and the music stays at its own speed. Each speed keeps its own best lap.
 
 **9. Contrast**
-- **Do:** In each of the four themes, look at the title, a race on both tracks, pause, help, options, the end screen and the sound test. Zoom in on screenshots and measure with a colour picker and a contrast checker.
+- **Do:** In each of the four themes, look at the title, a race at each of the five stops, pause, help, options, the end screen, the tour and the garage. Zoom in on screenshots and measure with a colour picker and a contrast checker.
 - **Expect:** Text at least 4.5:1 (large text 3:1). Button outlines and the focus ring at least 3:1. The van, its ring, the rails and the edge of the road are easy to tell from the ground. The small map and the pale ghost can be made out. The road, the ground and the signs are drawn in 3D and are not adjusted by the text colour code.
 
 **10. Information by colour alone**
@@ -110,7 +109,7 @@ Mouse: click to start, then the van follows the pointer. A pointer near the van 
 - **Expect:** No text is cut off, overlapped or off screen, and every button can be reached and seen. The van and the next bend stay visible.
 
 **15. Languages**
-- **Do:** In Options choose in turn English, Português, Español, Français, Deutsch and 简体中文. In each, look at title, race, pause, help, options, end and sound test. With Orca on, listen to one screen in each language.
+- **Do:** In Options choose in turn English, Português, Español, Français, Deutsch and 简体中文. In each, look at title, race, pause, help, options, end, tour and garage. With Orca on, listen to one screen in each language.
 - **Expect:** No English left behind (the game's and the songs' names stay as they are), no `{ }`, `undefined` or `NaN`, no cut-off text. Chinese shows real characters, not empty boxes, and lines break sensibly. Orca uses a fitting voice. A native speaker should judge the wording.
 
 ## Checklist
@@ -118,7 +117,7 @@ Mouse: click to start, then the van follows the pointer. A pointer near the van 
 - [ ] 1. Title screen with screen reader
 - [ ] 2. Tracks, steering, help, options with screen reader
 - [ ] 3. Racing with screen reader
-- [ ] 4. Sound test with screen reader
+- [ ] 4. Tour and garage with screen reader
 - [ ] 5. Pause and focus order
 - [ ] 6. Whole race, keyboard only, both steerings
 - [ ] 7. Whole race, gamepad only and mouse only

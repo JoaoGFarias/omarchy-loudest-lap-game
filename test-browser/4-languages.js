@@ -12,8 +12,8 @@ async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); for (let i
   T.ahead(1e9); await wait(3400); for (let i = 0; i < 100 && T.state === 'playing'; i++) await wait(100); if (T.state !== 'won') errs.push(`no end: ${T.state}`);
 
   const lines = e => { const range = document.createRange(); range.selectNodeContents(e); return new Set([...range.getClientRects()].filter(r => r.width).map(r => Math.round(r.bottom / 8))).size; };
-  for (const id of ['over', 'title', 'options', 'paused', 'help']) {
-    if (id === 'options') $('to-options').click(); else T.showScreen(id); await wait(30); const box = document.querySelector(`#${id} > div`), text = box.textContent;
+  for (const id of ['over', 'title', 'season', 'garage', 'options', 'paused', 'help']) {
+    const page = ['season', 'garage'].includes(id); if (id === 'options') $('to-options').click(); else if (page) T.openPage(id); else T.showScreen(id); await wait(30); const box = document.querySelector(`#${page ? 'title' : id} > div`), text = box.textContent;
     if (!box.offsetParent && !box.getClientRects().length) errs.push(`${id} doesn't show`);
     for (const e of [box, ...box.querySelectorAll('button, p, h1, td, .row > span')]) if (e.getClientRects().length && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline') errs.push(`${id}: "${short(e)}" is cut off`);
     const r = box.getBoundingClientRect(); if (r.left < 0 || r.right > innerWidth) errs.push(`${id} is wider than the window`);

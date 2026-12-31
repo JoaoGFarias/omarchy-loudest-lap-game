@@ -55,29 +55,29 @@
   },
   "src/things.js": {
     "changes": 295,
-    "failed": 260,
+    "failed": 280,
     "endless": 0,
-    "unnoticed": 35,
+    "unnoticed": 15,
     "ignored": 0,
-    "fingerprint": "45bb71a350f0",
+    "fingerprint": "7dfbc8ae7ec8",
     "date": "2026-12-31"
   },
   "src/arms.js": {
     "changes": 405,
-    "failed": 323,
+    "failed": 382,
     "endless": 0,
-    "unnoticed": 82,
+    "unnoticed": 23,
     "ignored": 0,
-    "fingerprint": "33547cf89570",
+    "fingerprint": "a8a1cb590515",
     "date": "2026-12-31"
   },
   "src/race.js": {
     "changes": 459,
-    "failed": 323,
+    "failed": 404,
     "endless": 12,
-    "unnoticed": 124,
+    "unnoticed": 43,
     "ignored": 0,
-    "fingerprint": "b9c38584a3a3",
+    "fingerprint": "95104b54f3cf",
     "date": "2026-12-31"
   },
   "src/cue.js": {
@@ -104,7 +104,7 @@
     "endless": 0,
     "unnoticed": 6,
     "ignored": 0,
-    "fingerprint": "bc86c6f67cd9",
+    "fingerprint": "820144ffab05",
     "date": "2026-12-31"
   }
 }

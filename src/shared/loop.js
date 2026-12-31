@@ -56,6 +56,7 @@ function _frame(dt) {
   } else if (wasPressed('help') && state !== 'playing') {
     _helpFrom = state;
     show('help');
+  } else if (state === 'title' && wasPressed('pause') && typeof screenBack === 'function' && screenBack()) {   // a game with pages on its title goes back one
   } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause') && history.length > 1) {
     history.back();                                      // back to Game Vibes, which opened the game
   } else if (state === 'title' || state === 'over' || state === 'won') {
