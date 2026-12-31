@@ -17,7 +17,7 @@ export function ghostAt(lap, time) {
 // When the ghost had come that far.
 export function ghostTime(lap, way) {
   const { list } = lap, n = list.length / FIELDS, at = i => list[i * FIELDS + 4] / FINE;
-  let i = 0; while (i < n && at(i) < way) i++;
+  let i = 0; while (at(i) < way) i++;
   if (i === 0) return 0;
   if (i === n) return lap.time;
   return (i - 1 + (way - at(i - 1)) / (at(i) - at(i - 1))) * BEAT;

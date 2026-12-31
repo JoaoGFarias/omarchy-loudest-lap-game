@@ -14,7 +14,7 @@ const KNOCK = 3, LOST = 0.8, STUCK = 2.5, AGAIN = 9, BACKWARDS = 1.2;
 export function newRace(road, { laps = 4, ghost = null, kind = 'stopgap', pulse = 0.8 } = {}) {
   const at = spot(road, -GRID);
   const van = newVan(kind, at);
-  return { plan: planOf(road, spec(van)), road, laps, ghost, pulse, van, at: onRoad(road, at.x, at.z, at.piece.n), way: -GRID, count: COUNT * pulse, clicks: COUNT + 1, time: 0, lap: 0, lapTime: 0, times: [],
+  return { plan: planOf(road, spec(van)), road, laps, ghost, pulse, van, at: onRoad(road, at.x, at.z, at.piece.n), way: -GRID, count: COUNT * pulse, clicks: null, time: 0, lap: 0, lapTime: 0, times: [],
     best: ghost?.time ?? null, tape: newTape(), record: ghost, off: false, down: 0, still: 0, wrong: 0, warned: false, over: null, events: [] };
 }
 export const running = race => race.count <= 0;
@@ -34,7 +34,7 @@ export function tick(race, hands, dt, how = {}) {
     return;
   }
   race.time += dt;
-  if (race.down) { race.down += dt; van.vy -= 13 * dt; van.y += van.vy * dt; van.x += van.vx * dt; van.z += van.vz * dt; if (race.down > LOST) rescue(race); clock(race, dt); return; }
+  if (race.down) { race.down += dt; fly(van, null, dt); van.x += van.vx * dt; van.z += van.vz * dt; if (race.down > LOST) rescue(race); clock(race, dt); return; }
   const was = race.at, wish = wheels(van, hands, roadAhead(race), how), { gas, steer, hand } = how.help ? helped(van, was, road, wish, race.plan) : wish;
   drive(van, { gas, steer, hand }, dt, van.air ? undefined : groundAt(was), was.slope * Math.cos(van.angle - was.angle));
   if (!race.off) { const hit = rails(road, van, was.piece.n); if (hit) events.push({ what: hit.hard > KNOCK ? 'knock' : 'scrape', ...hit }); }

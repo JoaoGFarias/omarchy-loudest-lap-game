@@ -902,6 +902,7 @@ const BASICS = ['room.0', 'room.1', 'cab bass', 'cab crunch', 'cab wall'];
 // Names of sounds, sorted by when a song first wants them: the room, drums and bass, the guitar, second takes, the rest.
 function inOrder(names, songs, id) {
   const show = openShow(songs, id), song = songs[id], bars = song.form.reduce((sum, s) => sum + song.sections[s].bars, 0), low = new Set(), high = new Set();
+  // Stryker disable next-line EqualityOperator: one bar more is the first one again, whose sounds are in already
   for (let i = 0; i < bars; i++) for (const e of nextBar(show).events) for (const name of needs(e)) (e.part === 'guitar' ? high : low).add(name);
   const first = [...BASICS, ...low, ...high], again = new Set(first.map(n => n.split('.')[0]));
   const rank = name => { const k = first.indexOf(name); return k >= 0 ? k : first.length + (again.has(name.split('.')[0]) ? 0 : 1); };
@@ -1341,8 +1342,8 @@ function buildRoad({ id, road: text, things = [] }) {
   for (const kind of letters(text)) {
     const angle = dir * HARD, turn = 'rR'.includes(kind) ? 1 : 'lL'.includes(kind) ? -1 : 0, radius = 'LR'.includes(kind) ? TILE * 1.5 : TILE / 2, cos = Math.round(Math.cos(angle)), sin = Math.round(Math.sin(angle));
     const long = turn ? radius * HARD : TILE, up = kind === 'u' ? 1 : kind === 'd' ? -1 : 0;
-    const p = { n: pieces.length, kind, x, z, angle, turn, radius, long, s, level, up, half: WIDTH[kind] ?? HALF, things: [] };
-    if (turn) { p.cx = x - sin * turn * radius; p.cz = z + cos * turn * radius; x += (cos - sin * turn) * radius; z += (sin + cos * turn) * radius; }
+    const side = turn * radius, p = { n: pieces.length, kind, x, z, angle, turn, radius, long, s, level, up, half: WIDTH[kind] ?? HALF, things: [] };
+    if (turn) { p.cx = x - sin * side; p.cz = z + cos * side; x += cos * radius - sin * side; z += sin * radius + cos * side; }
     else { x += cos * TILE; z += sin * TILE; }
     pieces.push(p); dir = (dir + turn + 4) % 4; level += up; s += long;
   }
@@ -1363,6 +1364,7 @@ const nextTo = (road, n) => road.pieces[mod(n, road.pieces.length)];
 // The road at a distance from the start: where, how high, which way, how steep. across: metres right of the middle.
 function spot(road, s, across = 0) {
   s = mod(s, road.length); let p = road.pieces[0];
+  // Stryker disable next-line EqualityOperator: where two tiles meet, both give the same spot
   for (const q of road.pieces) if (q.s <= s) p = q;
   return { piece: p, ...along(p, s - p.s, across), ...height(road, p, s - p.s) };
 }
@@ -1388,7 +1390,9 @@ function onRoad(road, x, z, near) {
   for (let k = -2; k <= 2; k++) {
     const p = nextTo(road, near + k); let a, across;
     if (p.turn) {
+      // Stryker disable next-line ArithmeticOperator: a turn is 1 or -1, so times and divided by are the same
       const dx = x - p.cx, dz = z - p.cz, angle = Math.atan2(dx * p.turn, -dz * p.turn);
+      // Stryker disable next-line ArithmeticOperator: as above
       a = (turnTo((angle - p.angle) * p.turn - HARD / 2) + HARD / 2) * p.radius; across = p.turn * (p.radius - Math.hypot(dx, dz));
     } else { const cos = Math.cos(p.angle), sin = Math.sin(p.angle), dx = x - p.x, dz = z - p.z; a = dx * cos + dz * sin; across = dz * cos - dx * sin; }
     const past = Math.max(0, -a, a - p.long) + Math.max(0, Math.abs(across) - p.half);
@@ -1614,7 +1618,7 @@ function ghostAt(lap, time) {
 // When the ghost had come that far.
 function ghostTime(lap, way) {
   const { list } = lap, n = list.length / FIELDS, at = i => list[i * FIELDS + 4] / FINE;
-  let i = 0; while (i < n && at(i) < way) i++;
+  let i = 0; while (at(i) < way) i++;
   if (i === 0) return 0;
   if (i === n) return lap.time;
   return (i - 1 + (way - at(i - 1)) / (at(i) - at(i - 1))) * BEAT;
@@ -1626,7 +1630,8 @@ const sound_ = lap => !!lap && Number.isFinite(lap.time) && lap.time > 5 && lap.
 const BITE = 13, BRAKES = 15;
 function planOf(road, k, nerve = 1) {
   const { line } = road, n = line.length, step = road.length / n;
-  const plan = line.map(({ bend }) => { const b = Math.abs(bend) + 1e-6; return Math.min(k.top * 1.2, nerve * Math.min(k.turn / (b + 0.42 * k.turn / k.top), Math.sqrt(BITE * k.grip / 6.5 / b))); });
+  const plan = line.map(({ bend }) => { const b = Math.abs(bend) + 1e-6; return Math.min(k.top * 1.2, nerve * Math.sqrt(BITE * k.grip / 6.5 / b)); });
+  // Stryker disable next-line ArithmeticOperator,EqualityOperator: twice round is plenty, a point more or less changes nothing
   for (let i = 2 * n - 1; i >= 0; i--) plan[i % n] = Math.min(plan[i % n], Math.sqrt(plan[(i + 1) % n] ** 2 + 2 * BRAKES * step));
   return plan;
 }
@@ -1660,7 +1665,7 @@ const KNOCK = 3, LOST = 0.8, STUCK = 2.5, AGAIN = 9, BACKWARDS = 1.2;
 function newRace(road, { laps = 4, ghost = null, kind = 'stopgap', pulse = 0.8 } = {}) {
   const at = spot(road, -GRID);
   const van = newVan(kind, at);
-  return { plan: planOf(road, spec(van)), road, laps, ghost, pulse, van, at: onRoad(road, at.x, at.z, at.piece.n), way: -GRID, count: COUNT * pulse, clicks: COUNT + 1, time: 0, lap: 0, lapTime: 0, times: [],
+  return { plan: planOf(road, spec(van)), road, laps, ghost, pulse, van, at: onRoad(road, at.x, at.z, at.piece.n), way: -GRID, count: COUNT * pulse, clicks: null, time: 0, lap: 0, lapTime: 0, times: [],
     best: ghost?.time ?? null, tape: newTape(), record: ghost, off: false, down: 0, still: 0, wrong: 0, warned: false, over: null, events: [] };
 }
 const running = race => race.count <= 0;
@@ -1680,7 +1685,7 @@ function tick(race, hands, dt, how = {}) {
     return;
   }
   race.time += dt;
-  if (race.down) { race.down += dt; van.vy -= 13 * dt; van.y += van.vy * dt; van.x += van.vx * dt; van.z += van.vz * dt; if (race.down > LOST) rescue(race); clock(race, dt); return; }
+  if (race.down) { race.down += dt; fly(van, null, dt); van.x += van.vx * dt; van.z += van.vz * dt; if (race.down > LOST) rescue(race); clock(race, dt); return; }
   const was = race.at, wish = wheels(van, hands, roadAhead(race), how), { gas, steer, hand } = how.help ? helped(van, was, road, wish, race.plan) : wish;
   drive(van, { gas, steer, hand }, dt, van.air ? undefined : groundAt(was), was.slope * Math.cos(van.angle - was.angle));
   if (!race.off) { const hit = rails(road, van, was.piece.n); if (hit) events.push({ what: hit.hard > KNOCK ? 'knock' : 'scrape', ...hit }); }

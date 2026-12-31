@@ -24,6 +24,7 @@ export const BASICS = ['room.0', 'room.1', 'cab bass', 'cab crunch', 'cab wall']
 // Names of sounds, sorted by when a song first wants them: the room, drums and bass, the guitar, second takes, the rest.
 export function inOrder(names, songs, id) {
   const show = openShow(songs, id), song = songs[id], bars = song.form.reduce((sum, s) => sum + song.sections[s].bars, 0), low = new Set(), high = new Set();
+  // Stryker disable next-line EqualityOperator: one bar more is the first one again, whose sounds are in already
   for (let i = 0; i < bars; i++) for (const e of nextBar(show).events) for (const name of needs(e)) (e.part === 'guitar' ? high : low).add(name);
   const first = [...BASICS, ...low, ...high], again = new Set(first.map(n => n.split('.')[0]));
   const rank = name => { const k = first.indexOf(name); return k >= 0 ? k : first.length + (again.has(name.split('.')[0]) ? 0 : 1); };

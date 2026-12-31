@@ -53,3 +53,7 @@ test('exact figures: bodies and blows', () => {
   const v = at({ x: 3, z: -2, angle: 0.7, vx: 5, vz: -3, spin: 0.8 }); figures('circles', M.circles(v)); figures('pace at a point', [M.paceAt(v, 4, 1), M.paceAt(v, 0, -3)]); figures('ease at a point', [M.easeAt(v, 4, 1, 1, 0), M.easeAt(v, 4, 1, 0.6, 0.8)]); M.shove(v, 4, 1, 2, -3); figures('shove', [v.vx, v.vz, v.spin]);
   const out = []; for (const more of [{}, { x: 2.6, z: 1.2, angle: 2 }, { x: 1, z: 1.5, angle: 1 }, { x: -3, z: -1, angle: -0.5, spin: 1 }, { x: 0, z: 0, y: 1.8 }, { x: 0, z: 0, vx: -4 }, { x: 4.2, z: 0.3, vz: -5, tune: { ...K, heavy: 3, long: 5 } }]) { const a = at({ vx: 12, vz: 2, spin: 0.3 }), b = at(more), hard = M.collide(a, b); out.push([hard, ...[a, b].flatMap(({ x, z, vx, vz, spin }) => [x, z, vx, vz, spin])]); } figures('collide', out);
 });
+test('height matters between vans, not above the ground; and wide vans meet earlier, wherever they are', () => {
+  const blow = (more, both = {}) => { const a = at({ vx: 12, z: 30, ...both }), b = at({ x: 4, z: 30.4, ...both, ...more }), hard = M.collide(a, b); return [hard, a, b]; };
+  assert.ok(blow({}, { y: 6 })[0] > 0); assert.equal(blow({ y: 9 }, { y: 6 })[0], 0); const [hard, a, b] = blow({}, { tune: { ...K, wide: 3 } }); assert.ok(hard > 0); figures('wide vans', [hard, ...[a, b].flatMap(v => [v.x, v.z, v.vx, v.vz, v.spin])]);
+});

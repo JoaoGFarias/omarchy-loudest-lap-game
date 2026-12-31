@@ -133,7 +133,7 @@ Mouse: click to start, then the van follows the pointer. A pointer near the van 
 
 ## What is already covered, and what is not
 
-**Automated checks** (`npm test`, `npm run browser`): every language has every text with the same gaps; language choice, contrast adjustment of page text colours, batching of screen reader lines and gamepad-to-key mapping have unit tests. Drivers without hands, from careful to very clumsy, get round both tracks in both steerings, and the driving help more than halves how often the clumsy ones hit a rail. A headless browser starts and drives by keyboard, by a pretend gamepad and through a whole race by mouse, checks that a gamepad reaches every button, and goes through the screens in all six languages and in a small window.
+**Automated checks** (`npm test`, `npm run browser`): every language has every text with the same gaps; language choice, contrast adjustment of page text colours, batching of screen reader lines and gamepad-to-key mapping have unit tests. Drivers without hands, from careful to very clumsy, get round both tracks in both steerings, and the driving help more than halves how often the clumsy ones hit a rail. A headless browser starts and drives by keyboard, by a pretend gamepad and through a whole race by mouse, checks that a gamepad reaches every button, and goes through the screens in all six languages. A small window (640 × 360) has only been looked at in pictures.
 
 **Never tested by a person:** no run with a real screen reader, no physical gamepad, no measurement of contrast or flashing on the drawn picture, no native-speaker review (the translations were made by AI).
 

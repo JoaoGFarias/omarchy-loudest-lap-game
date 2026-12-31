@@ -21,3 +21,5 @@ test('of several blows it tells the hardest', () => { const v = at(20, 4.6, 0, 0
 test('exact figures: blows on the rails', () => {
   const out = [], corner = road.pieces[4]; for (const [s, n] of [[20, 1], [corner.s + 4, 4]]) for (const across of [-4.6, -3.6, 3.2, 3.9, 4.6]) for (const turn of [-1.4, -0.4, 0.05, 0.5, 1.5]) for (const pace of [3, 16]) { const v = at(s, across, turn, pace, { spin: 0.4 }), hit = rails(road, v, n); out.push([hit, v.x, v.z, v.vx, v.vz, v.spin]); } figures('rails', out);
 });
+test('of several blows it tells the hardest, also when that is the last', () => { const v = at(20, 4.3, -0.05, 0, { vz: 6, spin: -3 }), hit = rails(road, v, 1); close(hit.hard, 4.27, 0.01); assert.ok(hit.x < 20.5, `${hit.x}`); });
+test('on a bridge the rails are as high as the road', () => { const r = buildRoad({ id: 'x', road: 's u2 s' }), high = y => { const v = newVan('stopgap', { x: 42, y, z: 4.6, angle: 0.5 }); v.vz = 8; return rails(r, v, 3); }; assert.ok(high(6)); assert.ok(high(6 + RAIL)); assert.equal(high(6 + RAIL + 0.01), null); });

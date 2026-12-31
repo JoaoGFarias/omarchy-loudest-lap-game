@@ -3,7 +3,8 @@
 const BITE = 13, BRAKES = 15;
 export function planOf(road, k, nerve = 1) {
   const { line } = road, n = line.length, step = road.length / n;
-  const plan = line.map(({ bend }) => { const b = Math.abs(bend) + 1e-6; return Math.min(k.top * 1.2, nerve * Math.min(k.turn / (b + 0.42 * k.turn / k.top), Math.sqrt(BITE * k.grip / 6.5 / b))); });
+  const plan = line.map(({ bend }) => { const b = Math.abs(bend) + 1e-6; return Math.min(k.top * 1.2, nerve * Math.sqrt(BITE * k.grip / 6.5 / b)); });
+  // Stryker disable next-line ArithmeticOperator,EqualityOperator: twice round is plenty, a point more or less changes nothing
   for (let i = 2 * n - 1; i >= 0; i--) plan[i % n] = Math.min(plan[i % n], Math.sqrt(plan[(i + 1) % n] ** 2 + 2 * BRAKES * step));
   return plan;
 }

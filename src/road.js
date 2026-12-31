@@ -22,8 +22,8 @@ export function buildRoad({ id, road: text, things = [] }) {
   for (const kind of letters(text)) {
     const angle = dir * HARD, turn = 'rR'.includes(kind) ? 1 : 'lL'.includes(kind) ? -1 : 0, radius = 'LR'.includes(kind) ? TILE * 1.5 : TILE / 2, cos = Math.round(Math.cos(angle)), sin = Math.round(Math.sin(angle));
     const long = turn ? radius * HARD : TILE, up = kind === 'u' ? 1 : kind === 'd' ? -1 : 0;
-    const p = { n: pieces.length, kind, x, z, angle, turn, radius, long, s, level, up, half: WIDTH[kind] ?? HALF, things: [] };
-    if (turn) { p.cx = x - sin * turn * radius; p.cz = z + cos * turn * radius; x += (cos - sin * turn) * radius; z += (sin + cos * turn) * radius; }
+    const side = turn * radius, p = { n: pieces.length, kind, x, z, angle, turn, radius, long, s, level, up, half: WIDTH[kind] ?? HALF, things: [] };
+    if (turn) { p.cx = x - sin * side; p.cz = z + cos * side; x += cos * radius - sin * side; z += sin * radius + cos * side; }
     else { x += cos * TILE; z += sin * TILE; }
     pieces.push(p); dir = (dir + turn + 4) % 4; level += up; s += long;
   }
@@ -44,6 +44,7 @@ export const nextTo = (road, n) => road.pieces[mod(n, road.pieces.length)];
 // The road at a distance from the start: where, how high, which way, how steep. across: metres right of the middle.
 export function spot(road, s, across = 0) {
   s = mod(s, road.length); let p = road.pieces[0];
+  // Stryker disable next-line EqualityOperator: where two tiles meet, both give the same spot
   for (const q of road.pieces) if (q.s <= s) p = q;
   return { piece: p, ...along(p, s - p.s, across), ...height(road, p, s - p.s) };
 }
@@ -69,7 +70,9 @@ export function onRoad(road, x, z, near) {
   for (let k = -2; k <= 2; k++) {
     const p = nextTo(road, near + k); let a, across;
     if (p.turn) {
+      // Stryker disable next-line ArithmeticOperator: a turn is 1 or -1, so times and divided by are the same
       const dx = x - p.cx, dz = z - p.cz, angle = Math.atan2(dx * p.turn, -dz * p.turn);
+      // Stryker disable next-line ArithmeticOperator: as above
       a = (turnTo((angle - p.angle) * p.turn - HARD / 2) + HARD / 2) * p.radius; across = p.turn * (p.radius - Math.hypot(dx, dz));
     } else { const cos = Math.cos(p.angle), sin = Math.sin(p.angle), dx = x - p.x, dz = z - p.z; a = dx * cos + dz * sin; across = dz * cos - dx * sin; }
     const past = Math.max(0, -a, a - p.long) + Math.max(0, Math.abs(across) - p.half);
