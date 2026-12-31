@@ -1,18 +1,20 @@
 // ---- The band at work: tuning up, feeding it bar by bar, and what sounds now. The same for the race and the sound test. ----
 const DARK = PALETTE.mode === 'dark', clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const TINT = { guitar: 'red', bass: 'blue', drums: 'yellow', keys: 'green' }, AHEAD = 0.25, DECIDE = 0.12, RING = 2.6;
-const pots = kitchen(48000), beat = { guitar: 0, bass: 0, drums: 0, keys: 0 };
+const TINT = { guitar: 'red', bass: 'blue', drums: 'yellow', keys: 'green' }, AHEAD = 0.25, DECIDE = 0.12, RING = 2.6, PATIENCE = 2500;
+const cellar = openCellar(NAME), pots = kitchen(48000, (name, samples) => cellar.keep(name, samples)), beat = { guitar: 0, bass: 0, drums: 0, keys: 0 };
 let hall = null, quietAt = 0, show_ = null, crew = null, nextAt = 0, bars = [], heard = null, loud = null, seenTo = 0, tone = GUITARS.includes(saved.get('guitar', '')) ? saved.get('guitar', '') : 'crunch', lates = 0, ending = 0;
 
-function openStage(song, seed) { show_ = openShow(SONGS, song, { seed }); heard = null; ending = 0; nextAt = 0; bars = []; crew?.stop(); }
+function openStage(song, seed) { pots.want(names => inOrder(names, SONGS, song)); show_ = openShow(SONGS, song, { seed }); heard = null; ending = 0; nextAt = 0; bars = []; crew?.stop(); }
 function herald(text, seconds = 1.6) { $('herald').textContent = text; $('herald').className = 'show'; clearTimeout(herald.timer); herald.timer = setTimeout(() => { $('herald').className = ''; }, seconds * 1000); }
 
 // Fed once per picture: a bar is settled a tenth of a second before its line, and notes go out just before they sound.
 // on: whether it plays now. wait: seconds until the first bar, for a countdown. news: what to do when the bar line changes something.
 function feed(dt, on, wait = 0, news = () => {}) {
   for (const part of PARTS) beat[part] *= Math.exp(-dt * 9);
-  if (pots.done < 1) { pots.step(Math.max(5, dt * 300)); put_('tuning', say('tuningUp', { n: Math.floor(pots.done * 100) })); return; }
-  put_('tuning', say('tuned'));
+  // Sounds kept from the last visit are waited for, but not for long. What is missing is worked out, a little in each picture.
+  if (cellar.stock) { const kept = cellar.stock; cellar.stock = null; pots.stock(kept); for (const [name, buffer] of pots.pantry) if (!kept.has(name)) cellar.keep(name, buffer.getChannelData(0)); }
+  if (pots.done < 1 && (cellar.state !== 'opening' || performance.now() > PATIENCE)) pots.step(Math.max(5, dt * 300));
+  put_('tuning', pots.done < 1 ? say('tuningUp', { n: Math.floor(pots.done * 100) }) : say('tuned')); if (!BASICS.every(name => pots.pantry.has(name))) return;
   if (!crew) {
     if (!on) return;
     // The music has an audio context of its own: it may answer a little later than the clicks of the menus, and in return it doesn't stutter on a busy computer.
@@ -27,7 +29,7 @@ function feed(dt, on, wait = 0, news = () => {}) {
   }
   if (hall.state !== 'running') { hall.resume(); return; }
   if (nextAt < now - 0.2) nextAt = now + Math.max(0.15, wait);       // the start, or after a long stall
-  while (!ending && nextAt < now + DECIDE) { const last = show_.done, next = nextBar(show_), bar = last ? closing(next) : next; crew.play(bar, nextAt); bars.push({ bar, t: nextAt }); nextAt += bar.seconds; if (last) ending = nextAt + RING - bar.seconds; }
+  while (!ending && nextAt < now + DECIDE) { const last = show_.done, next = nextBar(show_), bar = playable(last ? closing(next) : next, pots.pantry, tone); crew.play(bar, nextAt); bars.push({ bar, t: nextAt }); nextAt += bar.seconds; if (last) ending = nextAt + RING - bar.seconds; }
   const late = crew.pump(now + AHEAD); if (late) { lates += late; log('warn', 'late notes', late); }
   while (bars.length > 1 && bars[1].t <= now) bars.shift();
   if (bars[0] && bars[0].t <= now) {

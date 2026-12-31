@@ -1,20 +1,25 @@
 import { pitch, curve, guard, larder } from './dsp.js';
 import { PLACE_DB, PARTS } from './song.js';
+import { soundFor, notesOf } from './pantry.js';
 // ---- The band: Web Audio. It gets bars from song.js and makes them sound. No sample files: larder() works every sound out. ----
 const db = v => 10 ** (v / 20);
 export const GUITARS = ['crunch', 'wall', 'saw'];
 
-// Works the sounds out bit by bit: call step(ms) once per picture until it returns true.
-export function kitchen(rate = 48000) {
-  const jobs = larder(rate), pantry = new Map(), all = jobs.length; let now = null, name = '';
+// Works the sounds out bit by bit: call step(ms) once per picture until it returns true. want(sort) puts what is left
+// into another order; stock(map) takes in sounds that were kept; ready(name, samples) hears of each new one.
+export function kitchen(rate = 48000, ready = () => {}) {
+  const jobs = new Map(larder(rate)), pantry = new Map(), all = jobs.size; let list = [...jobs.keys()], now = null, name = '';
+  const put = (key, samples) => { const buffer = new AudioBuffer({ length: samples.length, numberOfChannels: 1, sampleRate: rate }); buffer.copyToChannel(samples, 0); pantry.set(key, buffer); };
   return {
     pantry, rate, get done() { return pantry.size / all; },
+    want(sort) { list = sort(list); },
+    stock(kept) { for (const [key, samples] of kept) if (jobs.has(key) && !pantry.has(key) && samples instanceof Float32Array) put(key, samples); },
     step(ms) {
       const until = performance.now() + ms;
       while (performance.now() < until) {
-        if (!now) { if (!jobs.length) return true; const job = jobs.shift(); name = job[0]; now = job[1](); }
+        if (!now) { name = list.shift(); if (!name) return true; if (pantry.has(name)) continue; now = jobs.get(name)(); }
         const r = now.next(); if (!r.done) continue;
-        const buffer = new AudioBuffer({ length: r.value.length, numberOfChannels: 1, sampleRate: rate }); buffer.copyToChannel(r.value, 0); pantry.set(name, buffer); now = null;
+        now = null; if (!pantry.has(name)) { put(name, r.value); ready(name, r.value); }
       }
       return pantry.size === all;
     },
@@ -85,15 +90,9 @@ export function createBand(ctx, pantry, { guitar = 'crunch', out = ctx.destinati
     const long = n.long, wob = vibrato(n, t, long, solo ? 28 : 9, solo ? 5.6 : 5), off = solo ? 0 : take ? 5 : -5, hand = amp(0);
     hand.gain.setValueAtTime(1, t); hand.gain.setValueAtTime(1, Math.max(t, t + long - 0.012)); hand.gain.setTargetAtTime(0, t + long - 0.012, 0.007); hand.connect(input); hands.push([hand, t + long]);
     if (sort === 'saw') return sawed(hand, n, t, force, off, wob, solo);
-    const notes = n.kind === 'dead' ? [null] : n.notes;
-    notes.forEach((note, i) => {
-      const at = t + i * (n.kind === 'mute' ? 0.002 : 0.0045), src = ctx.createBufferSource(); let name, base = off;
-      if (note === null) name = `dead.${take}`;
-      else {
-        const [kind, low, high] = n.kind === 'mute' ? ['mute', 40, 64] : solo || note > 69 ? ['lead', 62, 90] : ['ring', 40, 68], near = Math.min(high, Math.max(low, note - note % 2));
-        name = `${kind}${near}.${kind === 'lead' ? 0 : take}`; base += (note - near) * 100;
-      }
-      src.buffer = pantry.get(name); movePitch(src.detune, base, n, at, long, wob);
+    notesOf(n).forEach((note, i) => {
+      const at = t + i * (n.kind === 'mute' ? 0.002 : 0.0045), src = ctx.createBufferSource(), sound = soundFor(n, note, take), base = off + sound.off * 100;
+      src.buffer = pantry.get(sound.name) ?? pantry.get(soundFor(n, note).name); movePitch(src.detune, base, n, at, long, wob);
       chain(src, amp(force * (solo ? 0.8 : i ? 0.42 : 0.5)), hand); src.start(at); src.stop(t + long + 0.06);
     });
   }
@@ -109,7 +108,7 @@ export function createBand(ctx, pantry, { guitar = 'crunch', out = ctx.destinati
   chain(bassIn, eq('lowpass', 260), shaper(1.6, 0, 'none'), bassSum); chain(bassIn, eq('highpass', 420), amp(1.2), shaper(6, 0.3, '2x'), box('bass'), amp(0.4), bassSum); bassSum.connect(part.bass.input);
   function pluckBass(n, t, force) {
     const wob = vibrato(n, t, n.long, 18, 5), hand = amp(1); hand.gain.setValueAtTime(1, Math.max(t, t + n.long - 0.02)); hand.gain.setTargetAtTime(0, t + n.long - 0.02, 0.01); hand.connect(bassIn); hands.push([hand, t + n.long]);
-    for (const note of n.notes) { const near = Math.min(58, Math.max(26, note - note % 2)), src = ctx.createBufferSource(); src.buffer = pantry.get(`bass${near}.0`); movePitch(src.detune, (note - near) * 100, n, t, n.long, wob); chain(src, amp(force * 0.8), hand); src.start(t); src.stop(t + n.long + 0.08); }
+    for (const note of n.notes) { const sound = soundFor(n, note), src = ctx.createBufferSource(); src.buffer = pantry.get(sound.name); movePitch(src.detune, sound.off * 100, n, t, n.long, wob); chain(src, amp(force * 0.8), hand); src.start(t); src.stop(t + n.long + 0.08); }
   }
 
   // ---- Keys: an organ of sine waves through a turning loudspeaker, a little overdriven.
