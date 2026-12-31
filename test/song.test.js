@@ -26,7 +26,7 @@ test('the same seed gives the same show, another one a different show', () => {
   assert.deepEqual(next(open('exposure', { seed: 5 }), 3), next(open('exposure', { seed: 5 }), 3)); assert.notDeepEqual(next(open('exposure', { seed: 5 }), 3), next(open('exposure', { seed: 6 }), 3));
   assert.throws(() => open('nothing'), /no such song: nothing/);
 });
-test('every bar of both songs, with every leader, on every lap', () => {
+test('every bar of every song, with every leader, on every lap', () => {
   for (const id of Object.keys(SONGS)) for (const leader of S.PARTS) for (const up of [false, true]) {
     const show = open(id); S.askFront(show, leader); S.askLastLap(show, up); const seen = new Set();
     for (let i = 0; i < 33; i++) {
