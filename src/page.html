@@ -42,7 +42,7 @@
   .card h2 { margin: 0; font-size: 18px; } .card p { margin: 2px 0 6px; font-size: 14px; } .card > div { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; } #panel button { font-size: 14px; padding: 6px 10px; } #panel button.on { border-color: var(--accent); outline: 2px solid var(--accent); }
   @media (max-width: 700px) { #band { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; } .card { padding: 4px; } #hud { font-size: 14px; } }
   @media (max-height: 640px) { .card p { margin: 0 0 3px; font-size: 13px; } #panel button { padding: 3px 7px; font-size: 13px; } #tip { display: none; } }
-  #help table { margin: 12px auto; border-spacing: 20px 6px; font-size: 18px; text-align: left; }
+  .race .for-sound, .sound .for-race { display: none; } #help table { margin: 12px auto; border-spacing: 20px 6px; font-size: 18px; text-align: left; }
 </style>
 <!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
      three.min.js beside the games, since a page opened from a file can load a
@@ -101,6 +101,7 @@
 <div id="help" class="screen"><div>
   <h1 data-say="controls"></h1>
   <table>
+    <tbody class="for-race">
     <tr><td class="key" data-say="keysDrive"></td><td data-say="kTurn"></td></tr>
     <tr><td></td><td data-say="kPoint"></td></tr>
     <tr><td class="key" data-say="keysSlide"></td><td data-say="kSlide"></td></tr>
@@ -108,10 +109,20 @@
     <tr><td class="key" data-say="keysMouse"></td><td data-say="kMouse"></td></tr>
     <tr><td class="key" data-say="keysPad"></td><td data-say="kPad"></td></tr>
     <tr><td class="key">T</td><td data-say="kTest"></td></tr>
+    </tbody><tbody class="for-sound">
+    <tr><td class="key">1 2 3 4</td><td data-say="kFront"></td></tr>
+    <tr><td class="key">5 6 7 8</td><td data-say="kHush"></td></tr>
+    <tr><td class="key" data-say="keysMove"></td><td data-say="kMove"></td></tr>
+    <tr><td class="key">T</td><td data-say="kSong"></td></tr>
+    <tr><td class="key">G</td><td data-say="kGuitar"></td></tr>
+    <tr><td class="key">C</td><td data-say="kSection"></td></tr>
+    <tr><td class="key">L</td><td data-say="kLast"></td></tr>
+    </tbody><tbody>
     <tr><td class="key">Esc / P</td><td data-say="kPause"></td></tr>
     <tr><td class="key">M</td><td data-say="kMute"></td></tr>
     <tr><td class="key">I</td><td data-say="kInfo"></td></tr>
     <tr><td class="key">O</td><td data-say="kOptions"></td></tr>
+    </tbody>
   </table>
   <p class="dim" data-say="close"></p>
 </div></div>

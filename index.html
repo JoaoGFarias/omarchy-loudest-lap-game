@@ -42,7 +42,7 @@
   .card h2 { margin: 0; font-size: 18px; } .card p { margin: 2px 0 6px; font-size: 14px; } .card > div { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; } #panel button { font-size: 14px; padding: 6px 10px; } #panel button.on { border-color: var(--accent); outline: 2px solid var(--accent); }
   @media (max-width: 700px) { #band { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; } .card { padding: 4px; } #hud { font-size: 14px; } }
   @media (max-height: 640px) { .card p { margin: 0 0 3px; font-size: 13px; } #panel button { padding: 3px 7px; font-size: 13px; } #tip { display: none; } }
-  #help table { margin: 12px auto; border-spacing: 20px 6px; font-size: 18px; text-align: left; }
+  .race .for-sound, .sound .for-race { display: none; } #help table { margin: 12px auto; border-spacing: 20px 6px; font-size: 18px; text-align: left; }
 </style>
 <!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
      three.min.js beside the games, since a page opened from a file can load a
@@ -101,6 +101,7 @@
 <div id="help" class="screen"><div>
   <h1 data-say="controls"></h1>
   <table>
+    <tbody class="for-race">
     <tr><td class="key" data-say="keysDrive"></td><td data-say="kTurn"></td></tr>
     <tr><td></td><td data-say="kPoint"></td></tr>
     <tr><td class="key" data-say="keysSlide"></td><td data-say="kSlide"></td></tr>
@@ -108,10 +109,20 @@
     <tr><td class="key" data-say="keysMouse"></td><td data-say="kMouse"></td></tr>
     <tr><td class="key" data-say="keysPad"></td><td data-say="kPad"></td></tr>
     <tr><td class="key">T</td><td data-say="kTest"></td></tr>
+    </tbody><tbody class="for-sound">
+    <tr><td class="key">1 2 3 4</td><td data-say="kFront"></td></tr>
+    <tr><td class="key">5 6 7 8</td><td data-say="kHush"></td></tr>
+    <tr><td class="key" data-say="keysMove"></td><td data-say="kMove"></td></tr>
+    <tr><td class="key">T</td><td data-say="kSong"></td></tr>
+    <tr><td class="key">G</td><td data-say="kGuitar"></td></tr>
+    <tr><td class="key">C</td><td data-say="kSection"></td></tr>
+    <tr><td class="key">L</td><td data-say="kLast"></td></tr>
+    </tbody><tbody>
     <tr><td class="key">Esc / P</td><td data-say="kPause"></td></tr>
     <tr><td class="key">M</td><td data-say="kMute"></td></tr>
     <tr><td class="key">I</td><td data-say="kInfo"></td></tr>
     <tr><td class="key">O</td><td data-say="kOptions"></td></tr>
+    </tbody>
   </table>
   <p class="dim" data-say="close"></p>
 </div></div>
@@ -259,9 +270,8 @@ const WORDS = {
     go: 'Go!', lastNow: 'Last lap! One tone up.', newBestLap: 'Your best lap: {time}', lapDone: 'Lap: {time}', fell: 'Off the road', wrong: 'Wrong way',
     gapAhead: '{n} s ahead of your ghost', gapBehind: '{n} s behind your ghost', finished: 'FINISHED', result: 'Race {time}. Fastest lap {lap}.', hintBrake: 'Tight bends want a brake, or a slide with {Space}.', tuningNow: 'The band is still tuning up: {n}%',
     playing: '{song}: {part} leads', raceStands: '{track}. Lap {n} of {of}. This lap {time}. {best}. {speed} km/h.', keysDrive: 'Arrows / WASD', kTurn: 'Turn: gas, brake, left, right', kPoint: 'Point: the way to go on the screen', keysMouse: 'Click, then move',
-    kMouse: 'The van follows the pointer. Right button slides.', keysSlide: 'Space / Shift', kSlide: 'Slide (handbrake)', kRescue: 'Back on the road', kTest: 'Sound test: all its keys are on its buttons', keysPad: 'Gamepad',
-    kPad: 'Stick steers, A gas, X brake, B slide, Y back on the road', optSpeed: 'Race speed', optGas: 'Throttle', byHand: 'By hand', optGhost: 'Ghost', percent: '{n}%',
-    kPlayers: 'Sound test: to the front, or silent' },
+    kMouse: 'The van follows the pointer. Right button slides.', keysSlide: 'Space / Shift', kSlide: 'Slide (handbrake)', kRescue: 'Back on the road', kTest: 'Sound test. Its keys are here too while it is paused', keysPad: 'Gamepad',
+    kPad: 'Stick steers, A gas, X brake, B slide, Y back on the road', optSpeed: 'Race speed', optGas: 'Throttle', byHand: 'By hand', optGhost: 'Ghost', percent: '{n}%' },
   pt: { title: 'Loudest Lap', allKeys: 'Todas as teclas {?}', goal: 'Quatro voltas, uma van, uma música. Supere sua melhor volta.', tuningUp: 'Afinando: {n}%', tuned: 'Afinado.', guitar: 'Guitarra', bass: 'Baixo', drums: 'Bateria', keys: 'Teclado',
     place: 'Lugar {n}', leads: 'Lidera a música', quiet: 'Em silêncio', soon: 'No próximo compasso', toFront: 'Para a frente', ahead: 'Avançar', behind: 'Recuar', hush: 'Silenciar', revive: 'Trazer de volta',
     song: 'Música: {name}', sound: 'Som da guitarra: {name}', crunch: 'Quente', wall: 'Parede', saw: 'Serra', nextPart: 'Próxima parte', lastLap: 'Última volta, um tom acima', verse: 'Verso', chorus: 'Refrão', lead: 'Solo', bar: '{part}, compasso {n} de {of}',
@@ -274,9 +284,8 @@ const WORDS = {
     go: 'Já!', lastNow: 'Última volta! Um tom acima.', newBestLap: 'Sua melhor volta: {time}', lapDone: 'Volta: {time}', fell: 'Fora da pista', wrong: 'Sentido contrário',
     gapAhead: '{n} s à frente do seu fantasma', gapBehind: '{n} s atrás do seu fantasma', finished: 'CHEGADA', result: 'Corrida {time}. Volta mais rápida {lap}.', hintBrake: 'Curvas fechadas pedem freio, ou uma derrapagem com {Space}.', tuningNow: 'A banda ainda está afinando: {n}%',
     playing: '{song}: {part} na frente', raceStands: '{track}. Volta {n} de {of}. Esta volta {time}. {best}. {speed} km/h.', keysDrive: 'Setas / WASD', kTurn: 'Virar: acelerar, frear, esquerda, direita', kPoint: 'Apontar: a direção na tela', keysMouse: 'Clique e mova',
-    kMouse: 'A van segue o ponteiro. O botão direito derrapa.', keysSlide: 'Espaço / Shift', kSlide: 'Derrapar (freio de mão)', kRescue: 'De volta à pista', kTest: 'Teste de som: as teclas estão nos botões', keysPad: 'Controle',
-    kPad: 'Direcional vira, A acelera, X freia, B derrapa, Y volta à pista', optSpeed: 'Velocidade', optGas: 'Acelerador', byHand: 'Manual', optGhost: 'Fantasma', percent: '{n}%',
-    kPlayers: 'Teste de som: para a frente ou em silêncio' },
+    kMouse: 'A van segue o ponteiro. O botão direito derrapa.', keysSlide: 'Espaço / Shift', kSlide: 'Derrapar (freio de mão)', kRescue: 'De volta à pista', kTest: 'Teste de som. As teclas aparecem aqui quando ele está em pausa', keysPad: 'Controle',
+    kPad: 'Direcional vira, A acelera, X freia, B derrapa, Y volta à pista', optSpeed: 'Velocidade', optGas: 'Acelerador', byHand: 'Manual', optGhost: 'Fantasma', percent: '{n}%' },
   es: { title: 'Loudest Lap', allKeys: 'Todas las teclas {?}', goal: 'Cuatro vueltas, una furgoneta, una canción. Supera tu mejor vuelta.', tuningUp: 'Afinando: {n}%', tuned: 'Afinado.', guitar: 'Guitarra', bass: 'Bajo', drums: 'Batería', keys: 'Teclado',
     place: 'Puesto {n}', leads: 'Lidera la canción', quiet: 'En silencio', soon: 'En el próximo compás', toFront: 'Al frente', ahead: 'Adelantar', behind: 'Retrasar', hush: 'Silenciar', revive: 'Recuperar',
     song: 'Canción: {name}', sound: 'Sonido de guitarra: {name}', crunch: 'Cálido', wall: 'Muro', saw: 'Sierra', nextPart: 'Siguiente parte', lastLap: 'Última vuelta, un tono más alto', verse: 'Estrofa', chorus: 'Estribillo', lead: 'Solo', bar: '{part}, compás {n} de {of}',
@@ -289,9 +298,8 @@ const WORDS = {
     go: '¡Ya!', lastNow: '¡Última vuelta! Un tono más alto.', newBestLap: 'Tu mejor vuelta: {time}', lapDone: 'Vuelta: {time}', fell: 'Fuera de la pista', wrong: 'Dirección contraria',
     gapAhead: '{n} s por delante de tu fantasma', gapBehind: '{n} s por detrás de tu fantasma', finished: 'META', result: 'Carrera {time}. Vuelta más rápida {lap}.', hintBrake: 'Las curvas cerradas piden freno, o un derrape con {Space}.', tuningNow: 'La banda aún está afinando: {n}%',
     playing: '{song}: {part} al frente', raceStands: '{track}. Vuelta {n} de {of}. Esta vuelta {time}. {best}. {speed} km/h.', keysDrive: 'Flechas / WASD', kTurn: 'Girar: gas, freno, izquierda, derecha', kPoint: 'Apuntar: la dirección en la pantalla', keysMouse: 'Clic y mover',
-    kMouse: 'La furgoneta sigue el puntero. El botón derecho derrapa.', keysSlide: 'Espacio / Mayús', kSlide: 'Derrapar (freno de mano)', kRescue: 'Volver a la pista', kTest: 'Prueba de sonido: sus teclas están en los botones', keysPad: 'Mando',
-    kPad: 'La palanca gira, A gas, X freno, B derrape, Y volver a la pista', optSpeed: 'Velocidad', optGas: 'Acelerador', byHand: 'Manual', optGhost: 'Fantasma', percent: '{n} %',
-    kPlayers: 'Prueba de sonido: al frente o en silencio' },
+    kMouse: 'La furgoneta sigue el puntero. El botón derecho derrapa.', keysSlide: 'Espacio / Mayús', kSlide: 'Derrapar (freno de mano)', kRescue: 'Volver a la pista', kTest: 'Prueba de sonido. Sus teclas aparecen aquí cuando está en pausa', keysPad: 'Mando',
+    kPad: 'La palanca gira, A gas, X freno, B derrape, Y volver a la pista', optSpeed: 'Velocidad', optGas: 'Acelerador', byHand: 'Manual', optGhost: 'Fantasma', percent: '{n} %' },
   fr: { title: 'Loudest Lap', allKeys: 'Toutes les touches {?}', goal: 'Quatre tours, un van, une chanson. Battez votre meilleur tour.', tuningUp: 'Accordage : {n} %', tuned: 'Accordé.', guitar: 'Guitare', bass: 'Basse', drums: 'Batterie', keys: 'Clavier',
     place: 'Place {n}', leads: 'Mène la chanson', quiet: 'Silencieux', soon: 'À la prochaine mesure', toFront: 'En tête', ahead: 'Avancer', behind: 'Reculer', hush: 'Couper', revive: 'Faire revenir',
     song: 'Chanson : {name}', sound: 'Son de guitare : {name}', crunch: 'Chaud', wall: 'Mur', saw: 'Scie', nextPart: 'Partie suivante', lastLap: 'Dernier tour, un ton plus haut', verse: 'Couplet', chorus: 'Refrain', lead: 'Solo', bar: '{part}, mesure {n} sur {of}',
@@ -304,9 +312,8 @@ const WORDS = {
     go: 'Partez !', lastNow: 'Dernier tour ! Un ton plus haut.', newBestLap: 'Votre meilleur tour : {time}', lapDone: 'Tour : {time}', fell: 'Hors de la route', wrong: 'Mauvais sens',
     gapAhead: '{n} s devant votre fantôme', gapBehind: '{n} s derrière votre fantôme', finished: 'ARRIVÉE', result: 'Course {time}. Tour le plus rapide {lap}.', hintBrake: 'Un virage serré veut un coup de frein, ou une glisse avec {Space}.', tuningNow: 'Le groupe s’accorde encore : {n} %',
     playing: '{song} : {part} en tête', raceStands: '{track}. Tour {n} sur {of}. Ce tour {time}. {best}. {speed} km/h.', keysDrive: 'Flèches / WASD', kTurn: 'Tourner : gaz, frein, gauche, droite', kPoint: 'Pointer : la direction à l’écran', keysMouse: 'Clic, puis bouger',
-    kMouse: 'Le van suit le pointeur. Le bouton droit fait glisser.', keysSlide: 'Espace / Maj', kSlide: 'Glisser (frein à main)', kRescue: 'Revenir sur la route', kTest: 'Test de son : ses touches sont sur les boutons', keysPad: 'Manette',
-    kPad: 'Le stick dirige, A gaz, X frein, B glisse, Y retour sur la route', optSpeed: 'Vitesse', optGas: 'Accélérateur', byHand: 'Manuel', optGhost: 'Fantôme', percent: '{n} %',
-    kPlayers: 'Test de son : en tête, ou silencieux' },
+    kMouse: 'Le van suit le pointeur. Le bouton droit fait glisser.', keysSlide: 'Espace / Maj', kSlide: 'Glisser (frein à main)', kRescue: 'Revenir sur la route', kTest: 'Test de son. Ses touches s’affichent ici pendant sa pause', keysPad: 'Manette',
+    kPad: 'Le stick dirige, A gaz, X frein, B glisse, Y retour sur la route', optSpeed: 'Vitesse', optGas: 'Accélérateur', byHand: 'Manuel', optGhost: 'Fantôme', percent: '{n} %' },
   de: { title: 'Loudest Lap', allKeys: 'Alle Tasten {?}', goal: 'Vier Runden, ein Bus, ein Lied. Schlag deine beste Runde.', tuningUp: 'Stimmen: {n} %', tuned: 'Gestimmt.', guitar: 'Gitarre', bass: 'Bass', drums: 'Schlagzeug', keys: 'Orgel',
     place: 'Platz {n}', leads: 'Führt das Lied an', quiet: 'Stumm', soon: 'Ab dem nächsten Takt', toFront: 'Nach vorn', ahead: 'Vor', behind: 'Zurück', hush: 'Stumm', revive: 'Zurückholen',
     song: 'Lied: {name}', sound: 'Gitarrenklang: {name}', crunch: 'Warm', wall: 'Wand', saw: 'Säge', nextPart: 'Nächster Teil', lastLap: 'Letzte Runde, ein Ton höher', verse: 'Strophe', chorus: 'Refrain', lead: 'Solo', bar: '{part}, Takt {n} von {of}',
@@ -319,9 +326,8 @@ const WORDS = {
     go: 'Los!', lastNow: 'Letzte Runde! Einen Ton höher.', newBestLap: 'Deine beste Runde: {time}', lapDone: 'Runde: {time}', fell: 'Von der Straße', wrong: 'Falsche Richtung',
     gapAhead: '{n} s vor deinem Geist', gapBehind: '{n} s hinter deinem Geist', finished: 'IM ZIEL', result: 'Rennen {time}. Schnellste Runde {lap}.', hintBrake: 'Enge Kurven wollen die Bremse, oder einen Drift mit {Space}.', tuningNow: 'Die Band stimmt noch: {n} %',
     playing: '{song}: {part} führt', raceStands: '{track}. Runde {n} von {of}. Diese Runde {time}. {best}. {speed} km/h.', keysDrive: 'Pfeile / WASD', kTurn: 'Drehen: Gas, Bremse, links, rechts', kPoint: 'Zeigen: die Richtung auf dem Bildschirm', keysMouse: 'Klicken, dann bewegen',
-    kMouse: 'Der Bus folgt dem Zeiger. Rechte Taste driftet.', keysSlide: 'Leertaste / Umschalt', kSlide: 'Driften (Handbremse)', kRescue: 'Zurück auf die Straße', kTest: 'Klangtest: seine Tasten stehen auf den Knöpfen', keysPad: 'Gamepad',
-    kPad: 'Stick lenkt, A Gas, X Bremse, B Drift, Y zurück auf die Straße', optSpeed: 'Renntempo', optGas: 'Gas', byHand: 'Von Hand', optGhost: 'Geist', percent: '{n} %',
-    kPlayers: 'Klangtest: nach vorn oder stumm' },
+    kMouse: 'Der Bus folgt dem Zeiger. Rechte Taste driftet.', keysSlide: 'Leertaste / Umschalt', kSlide: 'Driften (Handbremse)', kRescue: 'Zurück auf die Straße', kTest: 'Klangtest. Seine Tasten stehen hier, solange er pausiert', keysPad: 'Gamepad',
+    kPad: 'Stick lenkt, A Gas, X Bremse, B Drift, Y zurück auf die Straße', optSpeed: 'Renntempo', optGas: 'Gas', byHand: 'Von Hand', optGhost: 'Geist', percent: '{n} %' },
   zh: { title: 'Loudest Lap', allKeys: '全部按键 {?}', goal: '四圈赛程，一辆车，一首歌。打破你自己的最快圈速。', tuningUp: '正在调音：{n}%', tuned: '调音完成。', guitar: '吉他', bass: '贝斯', drums: '鼓', keys: '键盘',
     place: '第 {n} 位', leads: '领奏', quiet: '静音', soon: '下一小节生效', toFront: '到最前', ahead: '前移', behind: '后移', hush: '静音', revive: '恢复',
     song: '歌曲：{name}', sound: '吉他音色：{name}', crunch: '温暖', wall: '音墙', saw: '锯齿', nextPart: '下一段', lastLap: '最后一圈，升高一个全音', verse: '主歌', chorus: '副歌', lead: '独奏', bar: '{part}，第 {n} 小节，共 {of} 小节',
@@ -334,9 +340,8 @@ const WORDS = {
     go: '出发！', lastNow: '最后一圈！升高一个全音。', newBestLap: '你的最快圈速：{time}', lapDone: '单圈：{time}', fell: '冲出赛道', wrong: '方向反了',
     gapAhead: '领先幽灵车 {n} 秒', gapBehind: '落后幽灵车 {n} 秒', finished: '完赛', result: '总时间 {time}。最快单圈 {lap}。', hintBrake: '急弯要刹车，或按 {Space} 漂移。', tuningNow: '乐队还在调音：{n}%',
     playing: '{song}：{part}领奏', raceStands: '{track}。第 {n} 圈，共 {of} 圈。本圈 {time}。{best}。时速 {speed} 公里。', keysDrive: '方向键 / WASD', kTurn: '转弯方式：油门、刹车、左、右', kPoint: '指向方式：屏幕上要去的方向', keysMouse: '点击后移动',
-    kMouse: '面包车跟着指针走，右键漂移。', keysSlide: '空格 / Shift', kSlide: '漂移（手刹）', kRescue: '回到赛道', kTest: '声音测试：按键写在按钮上', keysPad: '手柄',
-    kPad: '摇杆转向，A 油门，X 刹车，B 漂移，Y 回到赛道', optSpeed: '比赛速度', optGas: '油门', byHand: '手动', optGhost: '幽灵车', percent: '{n}%',
-    kPlayers: '声音测试：到最前，或静音' },
+    kMouse: '面包车跟着指针走，右键漂移。', keysSlide: '空格 / Shift', kSlide: '漂移（手刹）', kRescue: '回到赛道', kTest: '声音测试。暂停时，这里会显示它的按键', keysPad: '手柄',
+    kPad: '摇杆转向，A 油门，X 刹车，B 漂移，Y 回到赛道', optSpeed: '比赛速度', optGas: '油门', byHand: '手动', optGhost: '幽灵车', percent: '{n}%' },
 };
 // The words every one of these games shares, by language. A game's own words.js wins where both have one.
 const SHARED_WORDS = {
@@ -2168,7 +2173,8 @@ function update(dt) {
   while (left >= TICKS) { left -= TICKS; tick(race, wish, TICKS, { auto: autoGas }); conduct(show_, race); for (const e of race.events.splice(0)) happen(e); }
   if (race.over && (done += dt) > HOLD) finishRace();
 }
-const whereItStands = () => say('raceStands', { track: say(`t_${track}`), n: Math.min(race.laps, race.lap + 1), of: race.laps, time: formatLap(race.lapTime), best: bestLine(race.record), speed: Math.round(speedOf(race.van) * 3.6) });
+const byNow = () => { const by = race.over ? null : gap(race), n = by === null ? 0 : Math.round(Math.abs(by) * 10) / 10; return n ? say(by > 0 ? 'gapBehind' : 'gapAhead', { n }) : ''; };
+const whereItStands = () => sentences([say('raceStands', { track: say(`t_${track}`), n: Math.min(race.laps, race.lap + 1), of: race.laps, time: formatLap(race.lapTime), best: bestLine(race.record), speed: Math.round(speedOf(race.van) * 3.6) }), byNow()], LANG);
 const SPARK = blendOf(PALETTE.yellow, '#ffffff', 0.4), DUST = blendOf(HUES.mud, '#ffffff', 0.25), SMOKE = blendOf(FG, BG, 0.35);
 
 function happen(e) {
@@ -2220,7 +2226,7 @@ function drawVan(dt, more, live) {
   v.position.set(x, y, z); v.rotation.set(0, -(van.angle + van.spin * more), v.tip, 'YXZ'); v.body.position.y = v.press * 0.3 + (van.air ? 0.1 : 0) + (live && !calm() ? Math.sin(race.time * 31) * 0.012 * Math.min(1, Math.abs(pace) / 8) : 0); v.body.rotation.set(-v.lean, 0, v.pushed, 'YXZ');
   v.turned = damp(v.turned ?? 0, clamp(van.spin / 2.4, -1, 1) * 0.5 - (Math.abs(side) > 1.5 ? clamp(side * 0.05, -0.35, 0.35) * -1 : 0), 14); v.wheels.forEach(({ hub, roll }, i) => { if (i < 2) hub.rotation.y = -v.turned; hub.position.y = 0.4 - (van.air ? 0.13 : 0); roll.rotation.z -= pace * dt / 0.4; });
   v.cone.emissiveIntensity = 0.15 + (state === 'playing' ? beat.guitar : 0) * 0.8; if (!calm()) for (const c of v.cones) c.position.x = 0.78 + beat.guitar * 0.05;
-  ring.position.set(x, van.air ? at.y : y, z); ring.rotation.set(0, -van.angle, Math.atan(at.slope) * face, 'YXZ'); ring.visible = state !== 'title' && !race.down;
+  ring.position.set(x, van.air ? at.y : y, z); ring.rotation.set(0, -van.angle, Math.atan(at.slope) * face, 'YXZ'); ring.visible = !race.down; ring.children[0].visible = ring.children[1].visible = state !== 'title';
   // In the air: a dark spot below it, and a ring where it will come down.
   spotMark.visible = van.air && van.high > 0.08 && !race.down && !race.off; if (spotMark.visible) { const [blob, goal] = spotMark.children; blob.position.set(x, at.y + 0.05, z); blob.rotation.z = Math.atan(at.slope) * face; let px = van.x, py = van.y, pz = van.z, vy = van.vy, o = at; for (let k = 0; k < 40 && (k < 2 || py > o.y); k++) { vy -= FALL * 0.05; py += vy * 0.05; px += van.vx * 0.05; pz += van.vz * 0.05; o = onRoad(race.road, px, pz, o.piece.n); } goal.position.set(px, o.y + 0.06, pz); }
   if (!live || van.air || race.down) return;

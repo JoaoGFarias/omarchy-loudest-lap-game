@@ -6,11 +6,13 @@ async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); for (let i
   if (now && lang !== (now === 'zh' ? 'zh-CN' : now)) errs.push(`speaks ${lang}, not ${now}`);
 
   // The play screen first: what lies along its edges must be inside the window. Then T.end() ends the round, so that the end screen has its words.
-  T.showScreen('playing'); await wait(150);
-  for (const e of document.querySelectorAll('#hud > span, #tip, #panel button, .card')) { const r = e.getBoundingClientRect(); if (r.width && (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || e.scrollWidth > e.clientWidth + 2)) errs.push(`playing: "${short(e)}" is cut off`); }
-  
+  T.auto({}); $('begin').click(); T.ahead(T.race.road.length * 3 + 40); T.showScreen('playing'); await wait(400);
+  for (const e of document.querySelectorAll('#dials > div, #herald')) { const r = e.getBoundingClientRect(); if (r.width && (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || e.scrollWidth > e.clientWidth + 2)) errs.push(`playing: "${short(e)}" is cut off`); }
+  // Then the end of the race, and last the sound test.
+  T.ahead(1e9); await wait(3400); for (let i = 0; i < 100 && T.state === 'playing'; i++) await wait(100); if (T.state !== 'won') errs.push(`no end: ${T.state}`);
+
   const lines = e => { const range = document.createRange(); range.selectNodeContents(e); return new Set([...range.getClientRects()].filter(r => r.width).map(r => Math.round(r.bottom / 8))).size; };
-  for (const id of ['title', 'options', 'paused', 'help']) {
+  for (const id of ['over', 'title', 'options', 'paused', 'help']) {
     if (id === 'options') $('to-options').click(); else T.showScreen(id); await wait(30); const box = document.querySelector(`#${id} > div`), text = box.textContent;
     if (!box.offsetParent && !box.getClientRects().length) errs.push(`${id} doesn't show`);
     for (const e of [box, ...box.querySelectorAll('button, p, h1, td, .row > span')]) if (e.getClientRects().length && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline') errs.push(`${id}: "${short(e)}" is cut off`);
@@ -20,6 +22,8 @@ async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); for (let i
     if (id === 'options' && ![...box.querySelectorAll('button')].some(b => b.textContent === '简体中文' && b.lang === 'zh-CN')) errs.push('Chinese is not among the languages');
     if (now === 'en') said[id] = text; else if (now && said[id] === text) errs.push(`${id} is still in English`);
   }
+
+  T.showScreen('title'); $('to-sound').click(); await wait(300); for (const e of document.querySelectorAll('#hud > span, #tip, #panel button, .card')) { const r = e.getBoundingClientRect(); if (r.width && (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || e.scrollWidth > e.clientWidth + 2)) errs.push(`sound test: "${short(e)}" is cut off`); }
 
   // Every letter of every text, drawn and compared with two that no font has.
   const paper = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); paper.canvas.width = paper.canvas.height = 40;

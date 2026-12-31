@@ -69,7 +69,8 @@ function update(dt) {
   while (left >= TICKS) { left -= TICKS; tick(race, wish, TICKS, { auto: autoGas }); conduct(show_, race); for (const e of race.events.splice(0)) happen(e); }
   if (race.over && (done += dt) > HOLD) finishRace();
 }
-const whereItStands = () => say('raceStands', { track: say(`t_${track}`), n: Math.min(race.laps, race.lap + 1), of: race.laps, time: formatLap(race.lapTime), best: bestLine(race.record), speed: Math.round(speedOf(race.van) * 3.6) });
+const byNow = () => { const by = race.over ? null : gap(race), n = by === null ? 0 : Math.round(Math.abs(by) * 10) / 10; return n ? say(by > 0 ? 'gapBehind' : 'gapAhead', { n }) : ''; };
+const whereItStands = () => sentences([say('raceStands', { track: say(`t_${track}`), n: Math.min(race.laps, race.lap + 1), of: race.laps, time: formatLap(race.lapTime), best: bestLine(race.record), speed: Math.round(speedOf(race.van) * 3.6) }), byNow()], LANG);
 const SPARK = blendOf(PALETTE.yellow, '#ffffff', 0.4), DUST = blendOf(HUES.mud, '#ffffff', 0.25), SMOKE = blendOf(FG, BG, 0.35);
 
 function happen(e) {
@@ -121,7 +122,7 @@ function drawVan(dt, more, live) {
   v.position.set(x, y, z); v.rotation.set(0, -(van.angle + van.spin * more), v.tip, 'YXZ'); v.body.position.y = v.press * 0.3 + (van.air ? 0.1 : 0) + (live && !calm() ? Math.sin(race.time * 31) * 0.012 * Math.min(1, Math.abs(pace) / 8) : 0); v.body.rotation.set(-v.lean, 0, v.pushed, 'YXZ');
   v.turned = damp(v.turned ?? 0, clamp(van.spin / 2.4, -1, 1) * 0.5 - (Math.abs(side) > 1.5 ? clamp(side * 0.05, -0.35, 0.35) * -1 : 0), 14); v.wheels.forEach(({ hub, roll }, i) => { if (i < 2) hub.rotation.y = -v.turned; hub.position.y = 0.4 - (van.air ? 0.13 : 0); roll.rotation.z -= pace * dt / 0.4; });
   v.cone.emissiveIntensity = 0.15 + (state === 'playing' ? beat.guitar : 0) * 0.8; if (!calm()) for (const c of v.cones) c.position.x = 0.78 + beat.guitar * 0.05;
-  ring.position.set(x, van.air ? at.y : y, z); ring.rotation.set(0, -van.angle, Math.atan(at.slope) * face, 'YXZ'); ring.visible = state !== 'title' && !race.down;
+  ring.position.set(x, van.air ? at.y : y, z); ring.rotation.set(0, -van.angle, Math.atan(at.slope) * face, 'YXZ'); ring.visible = !race.down; ring.children[0].visible = ring.children[1].visible = state !== 'title';
   // In the air: a dark spot below it, and a ring where it will come down.
   spotMark.visible = van.air && van.high > 0.08 && !race.down && !race.off; if (spotMark.visible) { const [blob, goal] = spotMark.children; blob.position.set(x, at.y + 0.05, z); blob.rotation.z = Math.atan(at.slope) * face; let px = van.x, py = van.y, pz = van.z, vy = van.vy, o = at; for (let k = 0; k < 40 && (k < 2 || py > o.y); k++) { vy -= FALL * 0.05; py += vy * 0.05; px += van.vx * 0.05; pz += van.vz * 0.05; o = onRoad(race.road, px, pz, o.piece.n); } goal.position.set(px, o.y + 0.06, pz); }
   if (!live || van.air || race.down) return;
