@@ -30,7 +30,7 @@ function endRound(won, { title, detail } = {}) {
   show(won ? 'won' : 'over');
 }
 
-for (const line of document.querySelectorAll('.leave')) line.hidden = history.length <= 1;
+for (const line of document.querySelectorAll('.leave')) line.hidden = !canLeave();
 
 // The loop: keys → fixed-step simulation → draw → render. Game rules never run in draw.
 const STEP = 1 / 120, _clock = new THREE.Clock();
@@ -57,14 +57,14 @@ function _frame(dt) {
     _helpFrom = state;
     show('help');
   } else if (state === 'title' && wasPressed('pause') && typeof screenBack === 'function' && screenBack()) {   // a game with pages on its title goes back one
-  } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause') && history.length > 1) {
-    history.back();                                      // back to Game Vibes, which opened the game
+  } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause') && canLeave()) {
+    leaveGame();                                         // back to Game Vibes, which opened the game
   } else if (state === 'title' || state === 'over' || state === 'won') {
     const kept = typeof screenInput === 'function' && [..._pressed].some(key => screenInput(key));
     if (!kept && (wasPressed('action') || wasClicked(0))) startRound();
   } else if (state === 'paused') {
     if (wasPressed('pause')) show('playing');
-    else if (wasPressed('leave') && history.length > 1) history.back();   // back to Game Vibes, mid-round
+    else if (wasPressed('leave') && canLeave()) leaveGame();   // back to Game Vibes, mid-round
     else if (typeof pausedInput === 'function') for (const key of _pressed) pausedInput(key);
   } else if (wasPressed('pause')) {
     show('paused');
