@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Loudest Lap</title>
-<meta name="description" content="Four laps on the floor of an empty reservoir, and a rock band that plays along">
+<meta name="description" content="Four vans, four laps, one song: whoever drives in front leads the band">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font-family: ui-monospace, "JetBrainsMono Nerd Font", monospace; }
   canvas { display: block; }
@@ -17,9 +17,7 @@
   .screen p { margin: 8px 0; font-size: 18px; }
   .key { color: var(--accent); }
   .dim { color: color-mix(in srgb, var(--foreground) 55%, var(--background)); }
-  #hud { align-items: center; justify-content: flex-start; gap: 12px; font-size: 18px; } #hud > .dim { margin-left: auto; }
-  #hud > span, #tip { padding: 5px 12px; border-radius: 8px; background: color-mix(in srgb, var(--background) 86%, transparent); }
-  #hud, #panel, #herald, #dials { visibility: hidden; } .playing.sound :is(#hud, #panel), .playing.race #dials, .playing #herald { visibility: visible; }
+  #hud, #herald, #dials { visibility: hidden; } .playing :is(#dials, #herald) { visibility: visible; }
   #panel { position: fixed; inset: auto 20px 14px 20px; display: flex; align-items: center; gap: 10px; font-size: 16px; pointer-events: none; } #tip { margin-right: auto; } #tip:empty { visibility: hidden; } #panel button { pointer-events: auto; }
   #herald { position: fixed; left: 50%; top: 70px; transform: translate(-50%, -12px); padding: 9px 26px; border-radius: 10px; font-size: 24px; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; background: color-mix(in srgb, var(--background) 92%, transparent); border: 2px solid var(--accent); } #herald.show { opacity: 1; transform: translate(-50%, 0); }
   button { font: inherit; font-size: 17px; padding: 9px 16px; border-radius: 10px; cursor: pointer; color: var(--foreground); background: color-mix(in srgb, var(--foreground) 10%, var(--background)); border: 1px solid color-mix(in srgb, var(--foreground) 30%, transparent); } button:disabled { opacity: .45; cursor: default; } button b { color: var(--accent); }
@@ -31,18 +29,17 @@
   #lap { font-size: 17px; } #clock, #kmh { font-size: 32px; font-weight: 700; line-height: 1.15; } #kmh small { font-size: 15px; font-weight: 400; } #gap { font-size: 21px; font-weight: 700; } #gap.up { color: var(--green-text); } #gap.off { color: var(--red-text); } #gap:empty { display: none; } #record, #leads { font-size: 15px; }
   #hint { left: 50%; bottom: 16px; transform: translateX(-50%); font-size: 16px; max-width: 44vw; text-align: center; } #hint:empty { display: none; }
   #count { position: fixed; left: 50%; top: 24%; transform: translate(-50%, -50%); display: flex; gap: 14px; } #count i { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--text); background: color-mix(in srgb, var(--background) 80%, transparent); box-sizing: border-box; } #count i.lit { background: var(--red); } #count.go i { background: var(--green); border-radius: 6px; } #count:not(.show) { display: none; }
-  .race .screen { background: none; } .race #title { place-items: center start; padding-left: 4vw; box-sizing: border-box; } .race #title > div { max-width: min(92vw, 560px); margin: auto auto auto 0; }
-  #title .row > span { min-width: 5.4em; text-align: right; align-self: center; } #title .row { justify-content: flex-start; } #about, #way { min-height: 1.3em; font-size: 15px !important; }
-  @media (max-width: 700px) { .race #title { padding: 0; place-items: center; } .race #title > div { margin: auto; } #d-map canvas { width: 110px; height: 78px; } #clock, #kmh { font-size: 22px; } #hint { bottom: 120px; max-width: 80vw; } }
-  @media (max-height: 420px) { #d-map canvas { width: 110px; height: 78px; } #clock, #kmh { font-size: 22px; } #title .row { flex-wrap: nowrap; } #title .row > span, #about, #way { font-size: 13px !important; } #hint { bottom: 10px; font-size: 12px; max-width: 46vw; padding: 5px 10px !important; } #herald { font-size: 16px; top: 44px; padding: 5px 14px; white-space: nowrap; } #lap, #record { font-size: 13px; } }
-  #title h1 { margin-bottom: 6px; } #title p { margin: 5px 0; } #title .row { margin: 9px 0; }
-  #panel { flex-direction: column; align-items: stretch; gap: 6px; } #panel .row { margin: 0; justify-content: flex-start; } #tip { margin-right: auto; }
-  #band { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-  .card { padding: 8px 10px; border-radius: 10px; border: 2px solid var(--edge); background: color-mix(in srgb, var(--background) 90%, transparent); text-align: center; } .card.first { border-color: var(--accent); } .card.quiet { border-style: dashed; }
-  .card h2 { margin: 0; font-size: 18px; } .card p { margin: 2px 0 6px; font-size: 14px; } .card > div { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; } #panel button { font-size: 14px; padding: 6px 10px; } #panel button.on { border-color: var(--accent); outline: 2px solid var(--accent); }
-  @media (max-width: 700px) { #band { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; } .card { padding: 4px; } #hud { font-size: 14px; } }
-  @media (max-height: 640px) { .card p { margin: 0 0 3px; font-size: 13px; } #panel button { padding: 3px 7px; font-size: 13px; } #tip { display: none; } }
-  .race .for-sound, .sound .for-race { display: none; } #help table { margin: 12px auto; border-spacing: 20px 6px; font-size: 18px; text-align: left; }
+  .screen { background: none; } #title { place-items: center start; padding-left: 4vw; box-sizing: border-box; } #title > div { max-width: min(92vw, 580px); margin: auto auto auto 0; }
+  .item { display: flex; gap: 6px; align-items: center; margin: 3px 0; } .item > span { width: 8.2em; text-align: right; margin-right: 6px; } .item button { padding: 5px 12px; font-size: 16px; } .item [data-part=main] { flex: 1; text-align: center; } .item.on [data-part=main] { border-color: var(--accent); outline: 2px solid var(--accent); } .item small { color: var(--soft); font-size: 14px; }
+  #note { min-height: 3.9em; font-size: 15px !important; max-width: 480px; } #page-name { margin: 4px 0 8px; font-size: 24px; }
+  ol { list-style: none; margin: 0; padding: 0; } #order li, #over-list li { font-size: 16px; text-align: left; } #order i { font-style: normal; } .mine { font-weight: 700; } #order .mine, #over-list .mine { text-decoration: underline; text-underline-offset: 3px; } #over-list { display: inline-block; margin: 8px 0; } #over-list li { font-size: 19px; white-space: pre; }
+  #place { font-size: 26px; font-weight: 700; } .band #clock { font-size: 20px; } .band :is(#record, #gap) { display: none; }
+  .health { position: relative; height: 20px; border-radius: 6px; border: 2px solid var(--edge); overflow: hidden; } .health i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--green) 55%, var(--background)); } .health.low i { background: color-mix(in srgb, var(--red) 60%, var(--background)); } .health b { position: relative; display: block; text-align: center; font-size: 14px; line-height: 16px; color: var(--text); }
+  .arms { margin: 5px 0; font-size: 15px; } .arms span { display: flex; gap: 7px; } .arms u { text-decoration: none; color: var(--bright); min-width: 1em; } .arms em { font-style: normal; flex: 1; text-align: left; } .arms s { text-decoration: none; letter-spacing: 1px; } .arms .empty { opacity: .6; } #d-pack { min-width: 190px; }
+  @media (max-width: 700px) { #title { padding: 0; place-items: center; } #title > div { margin: auto; } #d-map canvas { width: 110px; height: 78px; } #clock, #kmh { font-size: 22px; } #hint { bottom: 120px; max-width: 80vw; } }
+  @media (max-height: 420px) { #d-map canvas { width: 110px; height: 78px; } #clock, #kmh { font-size: 22px; } .item { margin: 1px 0; } .item button, .item > span { font-size: 12px; padding: 1px 8px; } #note { font-size: 12px !important; min-height: 2.6em; } #place { font-size: 17px; } .arms, #order li { font-size: 12px; } #hint { bottom: 10px; font-size: 12px; max-width: 46vw; padding: 5px 10px !important; } #herald { font-size: 16px; top: 44px; padding: 5px 14px; white-space: nowrap; } #lap, #record { font-size: 13px; } }
+  #title h1 { margin-bottom: 6px; } #title p { margin: 5px 0; }
+  #help table { margin: 12px auto; border-spacing: 20px 6px; font-size: 18px; text-align: left; }
 </style>
 <!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
      three.min.js beside the games, since a page opened from a file can load a
@@ -50,33 +47,26 @@
 <script src="../three.min.js"></script>
 </head>
 <body>
-<div id="hud"><span id="song"></span><span id="where"></span><span id="next" class="dim"></span><span id="score" hidden></span><span id="best" hidden></span></div>
+<div id="hud" hidden><span id="score"></span><span id="best"></span></div>
 
 <div id="herald" aria-hidden="true"></div>
-<div id="panel">
-  <div id="band" role="group"></div>
-  <div class="row"><button id="b-song"></button><button id="b-guitar"></button><button id="b-section"></button><button id="b-last"></button></div>
-  <span id="tip"></span>
-</div>
-
 <div id="dials" aria-hidden="true">
-  <div id="d-lap"><div id="lap"></div><div id="clock"></div><div id="gap"></div></div>
-  <div id="d-best"><div id="record"></div><div id="leads" class="dim"></div></div>
+  <div id="d-lap"><div id="place"></div><div id="lap"></div><div id="clock"></div><div id="gap"></div></div>
+  <div id="d-best"><ol id="order"></ol><div id="record"></div><div id="leads" class="dim"></div></div>
   <div id="d-map"><canvas id="map" width="340" height="240"></canvas></div>
-  <div id="d-pace"><div id="kmh"></div></div>
+  <div id="d-pace"><div id="d-pack"></div><div id="kmh"></div></div>
   <div id="hint"></div>
   <span id="count"><i></i><i></i><i></i><i></i></span>
 </div>
 
 <div id="title" class="screen show"><div>
   <h1 data-say="title"></h1>
-  <p data-say="goal"></p>
-  <div class="row" id="tracks" role="group"><span data-say="optTrack"></span></div>
-  <p class="dim" id="about"></p>
-  <div class="row" id="styles" role="group"><span data-say="optSteer"></span></div>
-  <p class="dim" id="way"></p>
+  <p id="goal" data-say="goal"></p>
+  <h2 id="page-name" hidden></h2>
+  <div id="menu"></div>
+  <p class="dim" id="note"></p>
   <button id="begin" class="plain" data-say="begin"></button>
-  <p><button id="to-sound" class="plain" data-say="soundTest"></button><button id="to-options" class="plain" data-say="optionsKey"></button></p>
+  <p><button id="to-options" class="plain" data-say="optionsKey"></button></p>
   <p class="dim"><span data-say="allKeys"></span> · <span id="tuning"></span></p>
 </div></div>
 
@@ -92,6 +82,7 @@
 <div id="over" class="screen"><div>
   <h1 id="over-title"></h1>
   <p id="over-detail"></p>
+  <ol id="over-list"></ol>
   <p id="over-best" class="key"></p>
   <button id="again" class="plain" data-say="again"></button>
   <p><button id="other" class="plain" data-say="otherTrack"></button></p>
@@ -101,23 +92,14 @@
 <div id="help" class="screen"><div>
   <h1 data-say="controls"></h1>
   <table>
-    <tbody class="for-race">
+    <tbody>
     <tr><td class="key" data-say="keysDrive"></td><td data-say="kTurn"></td></tr>
     <tr><td></td><td data-say="kPoint"></td></tr>
     <tr><td class="key" data-say="keysSlide"></td><td data-say="kSlide"></td></tr>
+    <tr><td class="key">F G H / J K L</td><td data-say="kFire"></td></tr>
     <tr><td class="key">R</td><td data-say="kRescue"></td></tr>
     <tr><td class="key" data-say="keysMouse"></td><td data-say="kMouse"></td></tr>
     <tr><td class="key" data-say="keysPad"></td><td data-say="kPad"></td></tr>
-    <tr><td class="key">T</td><td data-say="kTest"></td></tr>
-    </tbody><tbody class="for-sound">
-    <tr><td class="key">1 2 3 4</td><td data-say="kFront"></td></tr>
-    <tr><td class="key">5 6 7 8</td><td data-say="kHush"></td></tr>
-    <tr><td class="key" data-say="keysMove"></td><td data-say="kMove"></td></tr>
-    <tr><td class="key">T</td><td data-say="kSong"></td></tr>
-    <tr><td class="key">G</td><td data-say="kGuitar"></td></tr>
-    <tr><td class="key">C</td><td data-say="kSection"></td></tr>
-    <tr><td class="key">L</td><td data-say="kLast"></td></tr>
-    </tbody><tbody>
     <tr><td class="key">Esc / P</td><td data-say="kPause"></td></tr>
     <tr><td class="key">M</td><td data-say="kMute"></td></tr>
     <tr><td class="key">I</td><td data-say="kInfo"></td></tr>
@@ -148,15 +130,14 @@ const KEY_REPEAT = true;                  // true: a held move key repeats, for 
 const ACTIONS = {
   left: ['ArrowLeft', 'a'], right: ['ArrowRight', 'd'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'],
   hand: ['Space', 'ShiftLeft', 'ShiftRight', 'PadSlide'], gas: ['PadGas'], brake: ['PadBrake'], rescue: ['r', 'Backspace'], restart: ['n'], title: ['t'],
-  front1: ['Digit1', 'Numpad1'], front2: ['Digit2', 'Numpad2'], front3: ['Digit3', 'Numpad3'], front4: ['Digit4', 'Numpad4'],
-  hush1: ['Digit5', 'Numpad5'], hush2: ['Digit6', 'Numpad6'], hush3: ['Digit7', 'Numpad7'], hush4: ['Digit8', 'Numpad8'],
-  song: ['t'], guitar: ['g'], section: ['c'], last: ['l'],
+  front: ['f', 'j', 'Digit1', 'Numpad1', 'PadFront'], rear: ['g', 'k', 'Digit2', 'Numpad2', 'PadRear'], boost: ['h', 'l', 'Digit3', 'Numpad3', 'PadBoost'],
   action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'], options: ['o'],
   info: ['i'],
 };
-const PAD = { 0: 'PadGas', 1: 'PadSlide', 2: 'PadBrake', 3: 'r', 5: 'PadSlide', 6: 'PadBrake', 7: 'PadGas', 8: '?' };      // what a gamepad's buttons press while driving
+const PAD = { 0: 'PadGas', 1: 'PadSlide', 2: 'PadBrake', 3: 'PadBoost', 4: 'PadRear', 5: 'PadFront', 11: 'r', 6: 'PadBrake', 7: 'PadGas', 8: '?' };      // what a gamepad's buttons press while driving
 
 // @include shared/kit.js
+// @include shared/binds.js
 // @include words.js
 // @include shared/words.js
 // @include shared/log.js
@@ -175,16 +156,20 @@ const PAD = { 0: 'PadGas', 1: 'PadSlide', 2: 'PadBrake', 3: 'r', 5: 'PadSlide', 
 // @include ghost.js
 // @include plan.js
 // @include help.js
+// @include things.js
+// @include arms.js
 // @include race.js
 // @include rival.js
 // @include cue.js
 // @include shared/effects.js
 // @include cellar.js
 // @include stage.js
-// @include soundtest.js
 // @include scene.js
 // @include vans.js
+// @include looks.js
+// @include dials.js
 // @include game.js
+// @include menu.js
 // @include shared/loop.js
 </script>
 </body>

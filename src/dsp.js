@@ -63,7 +63,6 @@ export function* cabinet(rate, { bands, echoes = [], seconds = 0.0213 }) {
 export function answer(data, rate, f) { let re = 0, im = 0; const w = TAU_ * f / rate; for (let i = 0; i < data.length; i++) { re += data[i] * Math.cos(w * i); im += data[i] * Math.sin(w * i); } return Math.hypot(re, im); }
 
 export const CABS = {
-  crunch: { bands: [['high', 85, 0.8], ['peak', 130, 1.1, 3], ['peak', 480, 0.9, -3], ['peak', 2700, 0.7, 5], ['low', 5400, 0.9], ['low', 7000, 0.7]], echoes: [[0.42, 0.22], [1.3, -0.12], [2.9, 0.08]] },
   wall: { bands: [['high', 75, 0.9], ['peak', 120, 1, 7], ['peak', 430, 0.8, -6], ['peak', 1600, 1.2, 2], ['peak', 3000, 1.3, 2.5], ['low', 4700, 0.9], ['low', 5000, 0.7]], echoes: [[0.31, 0.3], [0.9, -0.15], [2.2, 0.1], [4.1, -0.05]] },
   bass: { bands: [['high', 45, 0.8], ['peak', 90, 1, 3], ['peak', 700, 0.8, 2], ['low', 3600, 0.7], ['low', 4200, 0.7]], echoes: [[0.6, 0.15]] },
 };

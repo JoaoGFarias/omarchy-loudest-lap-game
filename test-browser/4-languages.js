@@ -6,9 +6,9 @@ async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); for (let i
   if (now && lang !== (now === 'zh' ? 'zh-CN' : now)) errs.push(`speaks ${lang}, not ${now}`);
 
   // The play screen first: what lies along its edges must be inside the window. Then T.end() ends the round, so that the end screen has its words.
-  T.auto({}); $('begin').click(); T.ahead(T.race.road.length * 3 + 40); T.showScreen('playing'); await wait(400);
+  $('begin').click(); T.auto({}); T.ahead(T.race.road.length * 3 + 40); T.showScreen('playing'); await wait(400);
   for (const e of document.querySelectorAll('#dials > div, #herald')) { const r = e.getBoundingClientRect(); if (r.width && (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || e.scrollWidth > e.clientWidth + 2)) errs.push(`playing: "${short(e)}" is cut off`); }
-  // Then the end of the race, and last the sound test.
+  // Then the end of the race.
   T.ahead(1e9); await wait(3400); for (let i = 0; i < 100 && T.state === 'playing'; i++) await wait(100); if (T.state !== 'won') errs.push(`no end: ${T.state}`);
 
   const lines = e => { const range = document.createRange(); range.selectNodeContents(e); return new Set([...range.getClientRects()].filter(r => r.width).map(r => Math.round(r.bottom / 8))).size; };
@@ -23,7 +23,6 @@ async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); for (let i
     if (now === 'en') said[id] = text; else if (now && said[id] === text) errs.push(`${id} is still in English`);
   }
 
-  T.showScreen('title'); $('to-sound').click(); await wait(300); for (const e of document.querySelectorAll('#hud > span, #tip, #panel button, .card')) { const r = e.getBoundingClientRect(); if (r.width && (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || e.scrollWidth > e.clientWidth + 2)) errs.push(`sound test: "${short(e)}" is cut off`); }
 
   // Every letter of every text, drawn and compared with two that no font has.
   const paper = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); paper.canvas.width = paper.canvas.height = 40;

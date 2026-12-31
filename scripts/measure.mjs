@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { render, wav, loudness } from './render.mjs';
 const what = process.argv.slice(2), dir = new URL('../listen/', import.meta.url).pathname, on = name => !what.length || what.includes(name); fs.mkdirSync(`${dir}pictures`, { recursive: true });
-const GUITARS = ['crunch', 'wall', 'saw'], SONG = ['exposure', 'depot'], jobs = [];
+const GUITARS = ['wall'], SONG = ['exposure', 'depot'], jobs = [];
 if (on('stems')) for (const song of SONG) {
   for (const part of ['bass', 'drums', 'keys']) jobs.push({ name: `stem ${song} ${part}`, song, only: [part], order: ['drums', 'guitar', 'bass', 'keys'], bars: 16, bare: true });
   for (const guitar of GUITARS) { jobs.push({ name: `stem ${song} guitar ${guitar}`, song, guitar, only: ['guitar'], order: ['drums', 'guitar', 'bass', 'keys'], bars: 16, bare: true }); jobs.push({ name: `stem ${song} solo ${guitar}`, song, guitar, only: ['guitar solo'], skip: 16, bars: 8, bare: true }); }
@@ -14,7 +14,7 @@ const tour = { 20: [['askFront', 'keys']], 24: [['askFront', 'bass']], 28: [['as
 if (on('listen')) for (const song of SONG) for (const guitar of GUITARS) jobs.push({ name: `listen ${song} ${guitar}`, song, guitar, bars: 40, ask: tour });
 if (on('guitar')) for (const guitar of GUITARS) for (const song of SONG) jobs.push({ name: `alone ${song} ${guitar}`, song, guitar, only: ['guitar'], bars: 24 });
 // What it costs: short pieces, many times, the quickest counts, since a busy computer only ever adds time.
-if (on('cost')) for (const guitar of GUITARS) for (const only of [null, ['guitar'], ['drums'], ['bass'], ['keys']]) if (only?.[0] === 'guitar' || !only || guitar === 'crunch') jobs.push({ name: `cost ${only ?? 'all'} ${guitar}`, song: 'exposure', guitar, only, skip: 16, bars: 4, repeat: 8 });
+if (on('cost')) for (const guitar of GUITARS) for (const only of [null, ['guitar'], ['drums'], ['bass'], ['keys']]) if (only?.[0] === 'guitar' || !only || guitar === 'wall') jobs.push({ name: `cost ${only ?? 'all'} ${guitar}`, song: 'exposure', guitar, only, skip: 16, bars: 4, repeat: 8 });
 const rows = [];
 await render(jobs, { each(name, r) {
   if (r.error) { console.error(name, r.error); process.exitCode = 1; return; }

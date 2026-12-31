@@ -1,9 +1,9 @@
-// ---- The band at work: tuning up, feeding it bar by bar, and what sounds now. The same for the race and the sound test. ----
+// ---- The band at work: tuning up, feeding it bar by bar, and what sounds now. ----
 const DARK = PALETTE.mode === 'dark', clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const TINT = { guitar: 'red', bass: 'blue', drums: 'yellow', keys: 'green' }, AHEAD = 0.25, DECIDE = 0.12, RING = 2.6, PATIENCE = 2500;
 // The band's sounds are made for 48,000 samples a second, and a reverb takes no other rate than its context's: so the context is asked for that, whatever the loudspeakers use.
 const cellar = openCellar(NAME), pots = kitchen(48000, (name, samples) => cellar.keep(name, samples)), beat = { guitar: 0, bass: 0, drums: 0, keys: 0 };
-let hall = null, quietAt = 0, show_ = null, crew = null, nextAt = 0, bars = [], heard = null, loud = null, seenTo = 0, tone = GUITARS.includes(saved.get('guitar', '')) ? saved.get('guitar', '') : 'crunch', lates = 0, ending = 0;
+let hall = null, quietAt = 0, show_ = null, crew = null, nextAt = 0, bars = [], heard = null, loud = null, seenTo = 0, lates = 0, ending = 0;
 
 function openStage(song, seed) { pots.want(names => inOrder(names, SONGS, song)); show_ = openShow(SONGS, song, { seed }); heard = null; ending = 0; nextAt = 0; bars = []; crew?.stop(); }
 function herald(text, seconds = 1.6) { $('herald').textContent = text; $('herald').className = 'show'; clearTimeout(herald.timer); herald.timer = setTimeout(() => { $('herald').className = ''; }, seconds * 1000); }
@@ -20,7 +20,7 @@ function feed(dt, on, wait = 0, news = () => {}) {
     if (!on) return;
     // The music has an audio context of its own: it may answer a little later than the clicks of the menus, and in return it doesn't stutter on a busy computer.
     try { hall ??= new AudioContext({ latencyHint: 'playback', sampleRate: 48000 }); } catch { put_('tuning', say('noSound')); return; }
-    crew = createBand(hall, pots.pantry, { guitar: tone }); loud = null; log('info', 'band', { rate: hall.sampleRate, delay: hall.baseLatency });
+    crew = createBand(hall, pots.pantry); loud = null; log('info', 'band', { rate: hall.sampleRate, delay: hall.baseLatency });
   }
   const audible = (on || ending > 0) && !_muted, now = hall.currentTime;
   if (audible !== loud) { loud = audible; crew.volume.gain.cancelScheduledValues(now); crew.volume.gain.setTargetAtTime(audible ? 1 : 0, now, 0.03); }
@@ -30,7 +30,7 @@ function feed(dt, on, wait = 0, news = () => {}) {
   }
   if (hall.state !== 'running') { hall.resume(); return; }
   if (nextAt < now - 0.2) nextAt = now + Math.max(0.15, wait);       // the start, or after a long stall
-  while (!ending && nextAt < now + DECIDE) { const last = show_.done, next = nextBar(show_), bar = playable(last ? closing(next) : next, pots.pantry, tone); crew.play(bar, nextAt); bars.push({ bar, t: nextAt }); nextAt += bar.seconds; if (last) ending = nextAt + RING - bar.seconds; }
+  while (!ending && nextAt < now + DECIDE) { const last = show_.done, next = nextBar(show_), bar = playable(last ? closing(next) : next, pots.pantry); crew.play(bar, nextAt); bars.push({ bar, t: nextAt }); nextAt += bar.seconds; if (last) ending = nextAt + RING - bar.seconds; }
   const late = crew.pump(now + AHEAD); if (late) { lates += late; log('warn', 'late notes', late); }
   while (bars.length > 1 && bars[1].t <= now) bars.shift();
   if (bars[0] && bars[0].t <= now) {
@@ -39,4 +39,3 @@ function feed(dt, on, wait = 0, news = () => {}) {
   }
   seenTo = now;
 }
-const testNews = was => { paint(); if (['song', 'section', 'leader', 'up'].some(k => heard[k] !== was?.[k])) tell(standing()); };

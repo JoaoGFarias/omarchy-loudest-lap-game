@@ -13,14 +13,14 @@ export function soundFor(e, note, take = 0) {
   return e.voice === 'solo' || note > 69 ? string_('lead', note, 0) : string_('ring', note, take);
 }
 export const notesOf = e => (e.kind === 'dead' && e.part === 'guitar' ? [null] : e.notes);
-// Every sound an event can't do without. Keys and the saw guitar are made of oscillators and need none.
-export function needs(e, tone) {
+// Every sound an event can't do without. Keys are made of oscillators and need none.
+export function needs(e) {
   if (e.part === 'drums') return [`${e.voice}.0`];
-  if (e.part === 'keys' || (e.part === 'guitar' && tone === 'saw')) return [];
+  if (e.part === 'keys') return [];
   return notesOf(e).map(note => soundFor(e, note).name);
 }
 
-export const BASICS = ['room.0', 'room.1', 'cab bass', 'cab crunch', 'cab wall'];
+export const BASICS = ['room.0', 'room.1', 'cab bass', 'cab wall'];
 // Names of sounds, sorted by when a song first wants them: the room, drums and bass, the guitar, second takes, the rest.
 export function inOrder(names, songs, id) {
   const show = openShow(songs, id), song = songs[id], bars = song.form.reduce((sum, s) => sum + song.sections[s].bars, 0), low = new Set(), high = new Set();
@@ -31,7 +31,7 @@ export function inOrder(names, songs, id) {
   return [...names].sort((a, b) => rank(a) - rank(b));
 }
 // A bar without the voices that still lack a sound for it.
-export function playable(bar, pantry, tone) {
-  const voice = e => `${e.part} ${e.voice}`, lacking = new Set(bar.events.filter(e => needs(e, tone).some(name => !pantry.has(name))).map(voice));
+export function playable(bar, pantry) {
+  const voice = e => `${e.part} ${e.voice}`, lacking = new Set(bar.events.filter(e => needs(e).some(name => !pantry.has(name))).map(voice));
   return { ...bar, events: bar.events.filter(e => !lacking.has(voice(e))) };
 }

@@ -3,8 +3,13 @@
 // Grown out of Write-Off's motor.js.
 
 // push: how hard it pulls away. top: its top speed. grip: how fast it stops sliding sideways. turn: how fast it turns.
+// health: the noise it can take. land: how much of a landing's loss it feels. sure: slicks and soft ground don't matter.
 export const VANS = {
-  stopgap: { long: 4.4, wide: 2, push: 15, top: 26, grip: 6.5, turn: 2.9, heavy: 1.3 },
+  stopgap: { long: 4.4, wide: 2, push: 15.5, top: 26.5, grip: 6.7, turn: 2.9, heavy: 1.3, health: 100, price: 0 },
+  nipper: { long: 3.7, wide: 1.8, push: 17, top: 26, grip: 6.9, turn: 3.1, heavy: 0.9, health: 80, price: 12000 },
+  longcase: { long: 5.4, wide: 2, push: 14, top: 31.5, grip: 6.4, turn: 2.7, heavy: 1.5, health: 110, price: 12000 },
+  stilt: { long: 4.2, wide: 2, push: 16.5, top: 28, grip: 6.6, turn: 2.9, heavy: 1.2, health: 90, land: 0, price: 18000 },
+  anvil: { long: 4.7, wide: 2.2, push: 13, top: 24.5, grip: 7.8, turn: 2.8, heavy: 2.6, health: 160, sure: true, price: 18000 },
 };
 export const FALL = 13, SPRING = 3;                                  // how fast things fall, and a landing nobody feels
 const REVERSE = 0.35, FLOAT = 0.04;
@@ -17,14 +22,14 @@ export const ahead = van => van.vx * Math.cos(van.angle) + van.vz * Math.sin(van
 export const slide = van => van.vz * Math.cos(van.angle) - van.vx * Math.sin(van.angle);
 
 // One step over the ground. gas -1..1 (against the way it goes, it brakes), steer -1..1, hand: the handbrake.
-// ground: { grip, drag } from the road; hill: how steeply the way it points goes up.
+// ground: { grip, drag } from the road, and push and top, times its own; hill: how steeply the way it points goes up.
 export function drive(van, { gas = 0, steer = 0, hand = false }, dt, ground = { grip: 1, drag: 0 }, hill = 0) {
   const k = spec(van), cos = Math.cos(van.angle), sin = Math.sin(van.angle);
   let along = ahead(van), side = slide(van);
   const pace = Math.abs(along), fast = Math.min(1, pace / k.top);
   if (!van.air) {
-    const braking = gas * along < 0 && pace > 0.5, limit = gas > 0 ? k.top : k.top * REVERSE;
-    along += (gas * (braking ? 28 : k.push * Math.max(0, 1 - (along / limit) ** 2)) - hill * FALL) * dt;
+    const braking = gas * along < 0 && pace > 0.5, limit = (ground.top ?? 1) * (gas > 0 ? k.top : k.top * REVERSE);
+    along += (gas * (braking ? 28 : k.push * (ground.push ?? 1) * Math.max(0, 1 - (along / limit) ** 2)) - hill * FALL) * dt;
     along *= Math.exp(-(hand ? 0.9 : gas ? 0.02 : 0.5) * dt - ground.drag * fast * dt);
     // Tyres hold less the faster it goes, least with the handbrake on, and hardly just after a landing. What a slide
     // loses sideways goes partly into the way the van points, so a slide swings round instead of only stopping.

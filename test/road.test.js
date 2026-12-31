@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../src/road.js';
-import { TRACKS } from '../src/tracks.js';
+import { PLANNED as TRACKS } from '../src/tracks.js';
 import { figures } from '../testlib/figures.js';
 
 const close = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`), road = (text, things) => R.buildRoad({ id: 'x', road: text, things });
@@ -14,11 +14,11 @@ test('tiles follow each other: a tight bend takes one tile, a wide one two by tw
   assert.deepEqual(end, { x: 84, z: 48, dir: 0, level: 0 }); close(length, 36 + Math.PI * (6 + 18)); close(pieces[3].s, 12 + Math.PI * 6);
 });
 test('narrow and wide tiles say how much room there is', () => assert.deepEqual(road('s n w').pieces.map(p => p.half), [5, 3.4, 5.8]));
-test('things need a tile and a known ground', () => { assert.throws(() => road('s2', [{ at: 2, what: 'soft', side: 0 }]), /x: nothing can lie at 2/); assert.throws(() => road('s2', [{ at: 0, what: 'glue', side: 0 }]), /no such ground: glue/); });
+test('things need a tile and a known ground', () => { assert.throws(() => road('s2', [{ at: 2, what: 'soft', side: 0 }]), /x: nothing can lie at 2/); assert.throws(() => road('s2', [{ at: 0, what: 'glue', side: 0 }]), /no such thing: glue/); });
 test('angles come back between half a turn left and half a turn right', () => { close(R.turnTo(7), 7 - Math.PI * 2); close(R.turnTo(-4), Math.PI * 2 - 4); close(R.turnTo(1), 1); });
 
 test('a spot on the road and the place on it are each other\'s way back, on every tile and level', () => {
-  for (const t of TRACKS) { const r = R.buildRoad(t); for (let s = 0.5; s < r.length; s += 1.73) for (const across of [-4, 0, 3]) {
+  for (const t of TRACKS) { const r = R.buildRoad(t); for (let s = 0.5; s < r.length; s += 1.73) for (const across of [-3, 0, 3]) {
     const p = R.spot(r, s, across), back = R.onRoad(r, p.x, p.z, p.piece.n); close(back.s, s, 1e-6); close(back.across, across, 1e-6); assert.equal(back.piece, p.piece); close(R.turnTo(back.angle - p.angle), 0); close(back.y, p.y); close(back.slope, p.slope); } }
 });
 test('distances go round: past the end is the start again', () => { const r = road(RING), a = R.spot(r, -7), b = R.spot(r, r.length - 7); close(a.x, b.x); close(a.z, b.z); assert.equal(R.nextTo(r, -1), r.pieces.at(-1)); assert.equal(R.nextTo(r, r.pieces.length), r.pieces[0]); });
@@ -26,7 +26,7 @@ test('right is the positive side, on straights and in both bends', () => {
   const r = road('s r s l s'); close(R.spot(r, 6, 2).z, 2); const inRight = R.spot(r, 12 + 3 * Math.PI / 2, 2); close(Math.hypot(inRight.x - 12, inRight.z - 6), 4); const inLeft = R.spot(r, 24 + 3 * Math.PI + 3 * Math.PI / 2, 2); close(Math.hypot(inLeft.x - 24, inLeft.z - 18), 8);
 });
 test('only the tiles around count, so nobody falls from a bridge onto the road below', () => {
-  const r = R.buildRoad(TRACKS[1]), top = r.pieces[13], low = r.pieces.find(p => p.level === 0 && R.cellsOf(p)[0] === R.cellsOf(top)[0]), at = R.spot(r, top.s + 6); assert.ok(low);
+  const r = R.buildRoad(TRACKS.find(t => t.id === 'low_water')), top = r.pieces[13], low = r.pieces.find(p => p.level === 0 && R.cellsOf(p)[0] === R.cellsOf(top)[0]), at = R.spot(r, top.s + 6); assert.ok(low);
   assert.equal(R.onRoad(r, at.x, at.z, 13).piece, top); assert.equal(R.onRoad(r, at.x, at.z, 12).y, 6); assert.equal(R.onRoad(r, at.x, at.z, low.n).piece, low); assert.equal(R.onRoad(r, at.x, at.z, low.n + 1).y, 0);
 });
 test('beside the road it is still known how far off one is', () => { const r = road(RING), at = R.onRoad(r, 20, -9, 1); close(at.across, -9); assert.equal(at.piece.n, 1); const before = R.onRoad(road('s4'), -3, 0, 1); assert.equal(before.s, 0); });
@@ -38,8 +38,8 @@ test('slopes climb three metres a tile and are rounded where they meet', () => {
 test('a bump rises and falls within its tile', () => { const r = road('s b s'), y = s => R.spot(r, s); close(y(18).y, 0.8); close(y(12.001).y, 0, 1e-4); close(y(18).slope, 0); assert.ok(y(15).slope > 0.2 && y(21).slope < -0.2); });
 test('the lips of a gap stay sharp, and there is nothing between them', () => { const r = road('s u j d s'); close(R.spot(r, 23.99).slope, 0.25); close(R.spot(r, 36.01).slope, -0.25); assert.equal(R.spot(r, 30).slope, 0); assert.ok(R.onRoad(r, 30, 0, 2).hole); assert.ok(!R.onRoad(r, 20, 0, 1).hole); });
 test('a thing covers its own side of its own tile', () => {
-  const r = road('s3', [{ at: 1, side: 1, what: 'soft' }]), under = (s, across) => R.groundAt({ ...R.spot(r, s), across }); assert.equal(under(18, 2.75), R.GROUND.soft); assert.equal(under(18, 0.4), R.GROUND.road); assert.equal(under(18, -2.75), R.GROUND.road); assert.equal(under(6, 2.75), R.GROUND.road);
-  const both = road('s', [{ at: 0, side: -1, what: 'soft' }, { at: 0, side: 1, what: 'slick' }]); assert.equal(R.groundAt({ ...R.spot(both, 6), across: 2 }), R.GROUND.slick); assert.equal(R.groundAt({ ...R.spot(both, 6), across: -2 }), R.GROUND.soft);
+  const r = road('s3 w', [{ at: [1, 2], side: 1, what: 'soft' }, { at: 2, side: 0, what: 'open' }]); assert.deepEqual(r.pieces.map(p => p.things.length), [0, 1, 2, 0]); assert.equal(r.pieces[2].things[0].at, 2); assert.ok(r.pieces[2].open && !r.pieces[1].open);
+  const [p] = r.pieces; assert.ok(R.covers(p, 1, 2.75) && R.covers(p, 1, 0.6) && !R.covers(p, 1, 0.4) && !R.covers(p, 1, -2.75) && R.covers(p, -1, -2) && R.covers(p, 0, 2.2) && !R.covers(p, 0, 2.4)); assert.ok(R.covers(p, 1, 0.4, 0.5)); assert.ok(R.covers(r.pieces[3], 1, 5.7));
 });
 
 test('the racing line stays inside, and bends less than the middle of the road', () => {
@@ -62,7 +62,7 @@ test('a wide bend stands on four squares', () => { const r = road('s R'); assert
 test('a changed road has another mark, the same one the same', () => { const [a, b] = TRACKS; assert.equal(R.markOf(a), R.markOf({ ...a })); assert.notEqual(R.markOf(a), R.markOf(b)); assert.notEqual(R.markOf(a), R.markOf({ ...a, things: [] })); assert.equal(R.markOf({ road: 's' }), R.markOf({ road: 's', things: [] })); assert.match(R.markOf(a), /^[0-9a-z]+$/); });
 
 test('exact figures: the tracks, their lines, and points on and beside them', () => { for (const t of TRACKS) { const r = R.buildRoad(t); figures(`line of ${t.id}`, r.line.map(p => [p.across, p.bend])); figures(`spots of ${t.id}`, Array.from({ length: 60 }, (_, i) => { const s = i / 60 * r.length, p = R.spot(r, s, i % 5 - 2), o = R.onRoad(r, p.x + i % 3, p.z - i % 4, p.piece.n); return [p.x, p.y, p.z, p.angle, p.slope, o.piece.n, o.across, o.past, o.s, o.y, o.slope, o.angle, R.markOf(t)]; })); } });
-test('what each ground does', () => assert.deepEqual(R.GROUND, { road: { grip: 1, drag: 0 }, soft: { grip: 0.75, drag: 0.75 }, slick: { grip: 0.2, drag: 0 } }));
+test('what each ground does', () => assert.deepEqual(R.GROUND, { road: { grip: 1, drag: 0 }, soft: { grip: 0.75, drag: 0.75 }, slick: { grip: 0.2, drag: 0 }, wet: { grip: 0.45, drag: 0 } }));
 test('an empty road has nothing on it, and half a turn stays half a turn left', () => { assert.deepEqual(road('s2').pieces.map(p => p.things), [[], []]); assert.equal(R.turnTo(Math.PI), -Math.PI); assert.equal(R.turnTo(-Math.PI), -Math.PI); });
 test('nothing is rounded over a gap, at either end', () => { const r = road('s u j d s'); for (const s of [24, 24.5, 35.5]) assert.equal(R.spot(r, s).slope, 0); assert.equal(R.spot(r, 24.5).y, 3); });
 test('two tiles ahead and behind are looked at, and no further', () => { const r = road('s8'); for (const [near, n] of [[1, 3], [5, 3], [0, 2], [6, 4]]) assert.equal(R.onRoad(r, n * 12 + 6, 0, near).piece.n, n); });
@@ -75,3 +75,8 @@ test('roads may cross two levels apart, but not one, on slopes too', () => {
 });
 test('a wide bend stands on the right squares whichever way it comes', () => { assert.deepEqual(R.cellsOf(road('s r R').pieces[2]).sort(), ['0,1', '0,2', '1,1', '1,2']); assert.deepEqual(R.cellsOf(road('s r L').pieces[2]).sort(), ['1,1', '1,2', '2,1', '2,2']); });
 test('the same when the road is high first and comes back below, or both are raised', () => { const hits = text => R.faults(road(text)).filter(w => /run into/.test(w)).length; assert.equal(hits('s u2 s3 r d2 r s2 r s2 s s'), 0); assert.ok(hits('s u2 s3 r d2 r s2 r s2 u s') > 0); assert.ok(hits('s u s4 r s2 r s2 r u s s s') > 0); assert.equal(hits('s u s4 r s2 r s2 r u2 s s'), 0); });
+
+test('the line keeps off what is bad there all the time, and seeks a belt that carries it', () => {
+  const across = things => { const r = road('s9 r s2 r s9 r s2 r', things); return r.line.filter(p => p.s > 60 && p.s < 72).map(p => p.across); };
+  assert.ok(across([{ at: 5, side: 1, what: 'soft' }]).every(a => a <= -0.7)); assert.ok(across([{ at: 5, side: -1, what: 'hole' }]).every(a => a >= 0.7)); assert.ok(across([{ at: 5, side: 0, what: 'soft' }]).every(a => a >= 3)); assert.ok(across([{ at: 5, side: 1, what: 'belt', push: 9 }]).every(a => a >= 0.7)); assert.ok(across([{ at: 5, side: 1, what: 'belt', push: -9 }]).every(a => a <= -0.7)); assert.deepEqual(across([{ at: 5, side: 1, what: 'soft', last: true }, { at: 5, side: 0, what: 'dark' }, { at: 5, side: 1, what: 'belt', push: 9, last: true }]), across([]));
+});

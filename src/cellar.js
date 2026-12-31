@@ -1,6 +1,6 @@
 // ---- Keeps finished sounds in the browser (IndexedDB) for the next visit. Where that isn't possible, the band works them out again. ----
 // The mark of the sounds kept: dsp.js as it was. A test says when it has to change, and then the old ones are thrown away.
-export const SOUNDS = '17bavun';
+export const SOUNDS = '9mhgud';
 export function openCellar(name) {
   const cellar = { state: 'opening', stock: null, keep() {} }, none = why => { if (cellar.state !== 'none') log('info', 'sounds not kept', String(why?.message ?? why)); cellar.state = 'none'; cellar.keep = () => {}; };
   try {
