@@ -67,7 +67,7 @@ const drift = (show, part) => (show.roll() + show.roll() - 1) * LOOSE[part];
 // A show is one song being played: what sounds now, and what was asked for the next bar line.
 export function openShow(songs, id, { order = PARTS, seed = 1 } = {}) {
   if (!songs[id]) throw Error(`no such song: ${id}`);
-  return { songs, id, order: [...order], out: new Set(), up: 0, bar: -1, at: 0, form: 0, since: 0, section: null, leader: null, jump: false, ask: {}, last: {}, roll: dice(seed) };
+  return { songs, id, order: [...order], out: new Set(), up: 0, bar: -1, at: 0, form: 0, since: 0, section: null, leader: null, ask: {}, last: {}, roll: dice(seed) };
 }
 export function askOrder(show, order) {
   if ([...order].sort().join() !== [...PARTS].sort().join()) throw Error(`not an order: ${order}`);

@@ -45,18 +45,20 @@ export function think(driver, racer, dt, race = null) {
 // Ten times a second: who and what is near, which side to take, and whether to fire.
 function survey(driver, racer, race) {
   const { road, van, at } = racer, { ways, roll } = driver, pace = speedOf(van), line = lineAt(road, at.s + pace * 0.5).across, half = at.piece.half - 1.5;
-  const ahead = r => { const d = (r.at.s - at.s) / road.length; return (d - Math.round(d)) * road.length; }, others = race.racers.filter(r => !r.down && Math.abs(r.van.y - van.y) < 3).map(r => ({ r, far: ahead(r), across: r.at.across - at.across }));
+  const others = race.racers.filter(r => !r.down && Math.abs(r.van.y - van.y) < 3).map(r => ({ r, far: apart(road, r.at.s, at.s), across: r.at.across - at.across }));
   let side = 0; const next = others.filter(o => o.far > 0 && o.far < 16).sort((a, b) => a.far - b.far)[0], behind = others.filter(o => o.far < 0 && o.far > -14).sort((a, b) => b.far - a.far)[0];
   // Round whoever is slower and in the way, on the side with more room; or right into them.
   if (next) { const rush = pace - speedOf(next.r.van); if (ways.ram > 0.5 && next.far < 9) side = next.r.at.across - line; else if (rush > -1 && Math.abs(next.across) < 2.6) side = (next.r.at.across > 0 ? -1 : 1) * (1.6 + ways.shy) + (next.r.at.across - line); }
   else if (behind && ways.block > 0.5 && behind.far > -9) side = (behind.r.at.across - line) * 0.7;
   // Traps ahead: whoever looks goes round them.
-  if (ways.blind < 0.5) for (const t of race.traps) if (t.kind !== 'hum') { const lies = onRoad(road, t.x, t.z, t.n); let d = (lies.s - at.s) / road.length; d = (d - Math.round(d)) * road.length; if (d > 0 && d < 9 + pace * 0.6 && Math.abs(t.y - van.y) < 3) { const mine = lineAt(road, lies.s).across + side; if (Math.abs(mine - lies.across) < 3) side += (lies.across > 0 ? lies.across - 3.2 : lies.across + 3.2) - mine; } }
+  if (ways.blind < 0.5) for (const t of race.traps) if (t.kind !== 'hum') { const lies = onRoad(road, t.x, t.z, t.n); const d = apart(road, lies.s, at.s); if (d > 0 && d < 9 + pace * 0.6 && Math.abs(t.y - van.y) < 3) { const mine = lineAt(road, lies.s).across + side; if (Math.abs(mine - lies.across) < 3) side += (lies.across > 0 ? lies.across - 3.2 : lies.across + 3.2) - mine; } }
   // Things on the road ahead, where they will be when it gets there.
-  for (let k = 0; k < 4; k++) { const p = nextTo(road, at.piece.n + k); let d = (p.s + p.long / 2 - at.s) / road.length; d = (d - Math.round(d)) * road.length; if (d < -4 || d > 8 + pace * 1.1) continue; const mine = lineAt(road, p.s + p.long / 2).across + side; for (const { across, wide } of avoid(race, p, race.time + Math.max(0, d) / Math.max(8, pace))) if (Math.abs(mine - across) < wide + 1.3) side += (across > 0 ? across - wide - 1.4 : across + wide + 1.4) - mine; }
+  for (let k = 0; k < 4; k++) { const p = nextTo(road, at.piece.n + k); const d = apart(road, p.s + p.long / 2, at.s); if (d < -4 || d > 8 + pace * 1.1) continue; const mine = lineAt(road, p.s + p.long / 2).across + side; for (const { across, wide } of avoid(race, p, race.time + Math.max(0, d) / Math.max(8, pace))) if (Math.abs(mine - across) < wide + 1.3) side += (across > 0 ? across - wide - 1.4 : across + wide + 1.4) - mine; }
   driver.side = Math.max(-half - line, Math.min(half - line, side));
   driver.shots = driver.fights && race.arms ? shoot(driver, racer, race, others, behind) : {};
 }
+// How far one place on the track is ahead of another, the shorter way round.
+const apart = (road, to, from) => { const laps = (to - from) / road.length; return (laps - Math.round(laps)) * road.length; };
 function shoot(driver, racer, race, others, behind) {
   const { ways, roll } = driver, { van, at, arms, held } = racer, out = {}, place = race.order.indexOf(racer.i), lastLap = racer.lap >= race.laps - 1;
   const ready = slot => arms[slot].left > 0 && arms[slot].wait <= 0 && !held[slot], careless = ways.spend && place > 1 ? 0.5 : 0;
