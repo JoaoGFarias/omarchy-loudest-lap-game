@@ -51,7 +51,7 @@ export function buy(season, item) {
 // A kind of van with parts in it. They fit every van.
 export function tuned(kind, parts) {
   const van = { ...VANS[kind], land: VANS[kind].land ?? 1 };
-  for (const [part, steps] of Object.entries(parts)) for (const [key, k] of Object.entries(UPGRADES[part])) van[key] = key === 'health' ? van.health + k * steps : key === 'land' ? Math.max(0, van.land + k * steps) : van[key] * (1 + k * steps);
+  for (const [part, steps] of Object.entries(parts)) for (const [key, k] of Object.entries(UPGRADES[part])) van[key] = key === 'health' ? van.health + k * steps : van[key] * (1 + k * steps);
   return van;
 }
 // The rivals buy parts too, a step at a time, and never more than one can have bought by then.

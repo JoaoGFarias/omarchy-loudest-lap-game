@@ -20,7 +20,7 @@ test('the next race is the first one not driven at the last open stop, or the wo
 });
 test('the fifth race is the fourth track, changed from the start, with a guest in a rival’s place', () => {
   assert.deepEqual(raceAt(0, 0), { track: 'plughole', changed: false, guest: null }); assert.deepEqual(raceAt(1, 3), { track: 'conveyor', changed: false, guest: null }); assert.deepEqual(raceAt(4, 4), { track: 'sign_off', changed: true, guest: GUESTS.mast });
-  for (const { id } of STOPS) { const g = GUESTS[id]; assert.ok(g.instead in DRIVERS && g.kind in VANS && g.called.length > 5, id); assert.ok(Object.values(g.ways).every(v => v >= 0 && v <= 1)); } assert.equal(new Set(Object.values(GUESTS).map(g => g.called)).size, RACES);
+  for (const { id } of STOPS) { const g = GUESTS[id]; assert.ok(g.instead in DRIVERS && g.kind in VANS && g.called.length > 5, id); assert.ok(Object.values(g.ways).every(v => v >= 0 && v <= 1)); assert.ok(['eager', 'aim', 'shy'].every(w => w in g.ways), id); } assert.equal(new Set(Object.values(GUESTS).map(g => g.called)).size, RACES);
 });
 test('prizes grow by a quarter at each stop, and a race driven again pays half', () => {
   const s = newSeason(); assert.deepEqual([0, 1, 2, 3].map(p => payFor(s, 0, 0, p, 0, 0)), PRIZES); assert.equal(payFor(s, 2, 0, 0, 500, 3), 7500 + 500 + 1500); s.places[2][0] = 3; assert.equal(payFor(s, 2, 0, 0, 500, 3), 4750);

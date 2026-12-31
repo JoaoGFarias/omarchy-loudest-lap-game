@@ -33,13 +33,16 @@
       "test/ghost.test.js"
     ],
     "src/things.js": [
-      "test/things.test.js"
+      "test/things.test.js",
+      "test/whole.test.js"
     ],
     "src/arms.js": [
-      "test/arms.test.js"
+      "test/arms.test.js",
+      "test/whole.test.js"
     ],
     "src/race.js": [
-      "test/race.test.js"
+      "test/race.test.js",
+      "test/whole.test.js"
     ],
     "src/cue.js": [
       "test/cue.test.js"
@@ -48,11 +51,13 @@
       "test/plan.test.js"
     ],
     "src/help.js": [
-      "test/help.test.js"
+      "test/help.test.js",
+      "test/whole.test.js"
     ],
     "src/rival.js": [
       "test/plan.test.js",
-      "test/rival.test.js"
+      "test/rival.test.js",
+      "test/whole.test.js"
     ],
     "src/pantry.js": [
       "test/pantry.test.js"

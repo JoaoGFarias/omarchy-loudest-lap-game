@@ -1,0 +1,110 @@
+{
+  "src/season.js": {
+    "changes": 218,
+    "failed": 214,
+    "endless": 4,
+    "unnoticed": 0,
+    "ignored": 0,
+    "fingerprint": "94e02f587c19",
+    "date": "2026-12-31"
+  },
+  "src/road.js": {
+    "changes": 520,
+    "failed": 503,
+    "endless": 3,
+    "unnoticed": 14,
+    "ignored": 15,
+    "fingerprint": "566241cf54fe",
+    "date": "2026-12-31"
+  },
+  "src/motor.js": {
+    "changes": 268,
+    "failed": 252,
+    "endless": 0,
+    "unnoticed": 16,
+    "ignored": 2,
+    "fingerprint": "3cd11f01126d",
+    "date": "2026-12-31"
+  },
+  "src/walls.js": {
+    "changes": 74,
+    "failed": 70,
+    "endless": 0,
+    "unnoticed": 4,
+    "ignored": 2,
+    "fingerprint": "8386ed8fd823",
+    "date": "2026-12-31"
+  },
+  "src/steer.js": {
+    "changes": 87,
+    "failed": 81,
+    "endless": 0,
+    "unnoticed": 6,
+    "ignored": 0,
+    "fingerprint": "8966540affc7",
+    "date": "2026-12-31"
+  },
+  "src/ghost.js": {
+    "changes": 108,
+    "failed": 108,
+    "endless": 0,
+    "unnoticed": 0,
+    "ignored": 0,
+    "fingerprint": "75fa26e27b6e",
+    "date": "2026-12-31"
+  },
+  "src/things.js": {
+    "changes": 295,
+    "failed": 260,
+    "endless": 0,
+    "unnoticed": 35,
+    "ignored": 0,
+    "fingerprint": "45bb71a350f0",
+    "date": "2026-12-31"
+  },
+  "src/arms.js": {
+    "changes": 405,
+    "failed": 323,
+    "endless": 0,
+    "unnoticed": 82,
+    "ignored": 0,
+    "fingerprint": "33547cf89570",
+    "date": "2026-12-31"
+  },
+  "src/race.js": {
+    "changes": 459,
+    "failed": 323,
+    "endless": 12,
+    "unnoticed": 124,
+    "ignored": 0,
+    "fingerprint": "b9c38584a3a3",
+    "date": "2026-12-31"
+  },
+  "src/cue.js": {
+    "changes": 91,
+    "failed": 89,
+    "endless": 0,
+    "unnoticed": 2,
+    "ignored": 0,
+    "fingerprint": "7ec14f0b3b3b",
+    "date": "2026-12-31"
+  },
+  "src/plan.js": {
+    "changes": 13,
+    "failed": 12,
+    "endless": 1,
+    "unnoticed": 0,
+    "ignored": 11,
+    "fingerprint": "32741253d5e1",
+    "date": "2026-12-31"
+  },
+  "src/help.js": {
+    "changes": 79,
+    "failed": 73,
+    "endless": 0,
+    "unnoticed": 6,
+    "ignored": 0,
+    "fingerprint": "bc86c6f67cd9",
+    "date": "2026-12-31"
+  }
+}
