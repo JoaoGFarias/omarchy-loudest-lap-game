@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Loudest Lap</title>
-<meta name="description" content="A sound test: four players, one song, and the leader takes the lead">
+<meta name="description" content="Four laps on the floor of an empty reservoir, and a rock band that plays along">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font-family: ui-monospace, "JetBrainsMono Nerd Font", monospace; }
   canvas { display: block; }
@@ -19,12 +19,22 @@
   .dim { color: color-mix(in srgb, var(--foreground) 55%, var(--background)); }
   #hud { align-items: center; justify-content: flex-start; gap: 12px; font-size: 18px; } #hud > .dim { margin-left: auto; }
   #hud > span, #tip { padding: 5px 12px; border-radius: 8px; background: color-mix(in srgb, var(--background) 86%, transparent); }
-  #hud, #panel, #herald { visibility: hidden; } .playing #hud, .playing #panel, .playing #herald { visibility: visible; }
+  #hud, #panel, #herald, #dials { visibility: hidden; } .playing.sound :is(#hud, #panel), .playing.race #dials, .playing #herald { visibility: visible; }
   #panel { position: fixed; inset: auto 20px 14px 20px; display: flex; align-items: center; gap: 10px; font-size: 16px; pointer-events: none; } #tip { margin-right: auto; } #tip:empty { visibility: hidden; } #panel button { pointer-events: auto; }
   #herald { position: fixed; left: 50%; top: 70px; transform: translate(-50%, -12px); padding: 9px 26px; border-radius: 10px; font-size: 24px; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; background: color-mix(in srgb, var(--background) 92%, transparent); border: 2px solid var(--accent); } #herald.show { opacity: 1; transform: translate(-50%, 0); }
   button { font: inherit; font-size: 17px; padding: 9px 16px; border-radius: 10px; cursor: pointer; color: var(--foreground); background: color-mix(in srgb, var(--foreground) 10%, var(--background)); border: 1px solid color-mix(in srgb, var(--foreground) 30%, transparent); } button:disabled { opacity: .45; cursor: default; } button b { color: var(--accent); }
   .row { display: flex; gap: 10px; justify-content: center; margin: 13px 0; } .row .on { border-color: var(--accent); outline: 2px solid var(--accent); }
   [hidden] { display: none !important; }
+  /* The race: dials in the corners, the road free. */
+  #dials { position: fixed; inset: 0; pointer-events: none; font-variant-numeric: tabular-nums; } #dials > div { position: absolute; padding: 8px 14px; border-radius: 10px; background: color-mix(in srgb, var(--background) 84%, transparent); }
+  #d-lap { left: 18px; top: 16px; } #d-best { right: 18px; top: 16px; text-align: right; } #d-map { left: 18px; bottom: 16px; padding: 6px !important; } #d-map canvas { width: 170px; height: 120px; } #d-pace { right: 18px; bottom: 16px; text-align: right; }
+  #lap { font-size: 17px; } #clock, #kmh { font-size: 32px; font-weight: 700; line-height: 1.15; } #kmh small { font-size: 15px; font-weight: 400; } #gap { font-size: 21px; font-weight: 700; } #gap.up { color: var(--green-text); } #gap.off { color: var(--red-text); } #gap:empty { display: none; } #record, #leads { font-size: 15px; }
+  #hint { left: 50%; bottom: 16px; transform: translateX(-50%); font-size: 16px; max-width: 44vw; text-align: center; } #hint:empty { display: none; }
+  #count { position: fixed; left: 50%; top: 24%; transform: translate(-50%, -50%); display: flex; gap: 14px; } #count i { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--text); background: color-mix(in srgb, var(--background) 80%, transparent); box-sizing: border-box; } #count i.lit { background: var(--red); } #count.go i { background: var(--green); border-radius: 6px; } #count:not(.show) { display: none; }
+  .race .screen { background: none; } .race #title { place-items: center start; padding-left: 4vw; box-sizing: border-box; } .race #title > div { max-width: min(92vw, 560px); margin: auto auto auto 0; }
+  #title .row > span { min-width: 5.4em; text-align: right; align-self: center; } #title .row { justify-content: flex-start; } #about, #way { min-height: 1.3em; font-size: 15px !important; }
+  @media (max-width: 700px) { .race #title { padding: 0; place-items: center; } .race #title > div { margin: auto; } #d-map canvas { width: 110px; height: 78px; } #clock, #kmh { font-size: 22px; } #hint { bottom: 120px; max-width: 80vw; } }
+  @media (max-height: 420px) { #d-map canvas { width: 110px; height: 78px; } #clock, #kmh { font-size: 22px; } #title .row { flex-wrap: nowrap; } }
   #title h1 { margin-bottom: 6px; } #title p { margin: 5px 0; } #title .row { margin: 9px 0; }
   #panel { flex-direction: column; align-items: stretch; gap: 6px; } #panel .row { margin: 0; justify-content: flex-start; } #tip { margin-right: auto; }
   #band { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
@@ -49,19 +59,33 @@
   <span id="tip"></span>
 </div>
 
+<div id="dials" aria-hidden="true">
+  <div id="d-lap"><div id="lap"></div><div id="clock"></div><div id="gap"></div></div>
+  <div id="d-best"><div id="record"></div><div id="leads" class="dim"></div></div>
+  <div id="d-map"><canvas id="map" width="340" height="240"></canvas></div>
+  <div id="d-pace"><div id="kmh"></div></div>
+  <div id="hint"></div>
+  <span id="count"><i></i><i></i><i></i><i></i></span>
+</div>
+
 <div id="title" class="screen show"><div>
   <h1 data-say="title"></h1>
   <p data-say="goal"></p>
-  <p class="dim" id="tuning"></p>
+  <div class="row" id="tracks" role="group"><span data-say="optTrack"></span></div>
+  <p class="dim" id="about"></p>
+  <div class="row" id="styles" role="group"><span data-say="optSteer"></span></div>
+  <p class="dim" id="way"></p>
   <button id="begin" class="plain" data-say="begin"></button>
-  <p class="dim" data-say="allKeys"></p>
-  <p class="dim"><button id="to-options" class="plain" data-say="optionsKey"></button></p>
+  <p><button id="to-sound" class="plain" data-say="soundTest"></button><button id="to-options" class="plain" data-say="optionsKey"></button></p>
+  <p class="dim"><span data-say="allKeys"></span> · <span id="tuning"></span></p>
 </div></div>
 
 <div id="paused" class="screen"><div>
   <h1 data-say="paused"></h1>
   <p><button id="go-on" class="plain" data-say="resumeKey"></button></p>
+  <p><button id="restart" class="plain" data-say="restart"></button></p>
   <p><button id="to-options-too" class="plain" data-say="optionsKey"></button></p>
+  <p><button id="to-title" class="plain" data-say="toTitle"></button></p>
   <p class="leave"><button id="leave" class="plain" data-say="leave"></button></p>
 </div></div>
 
@@ -70,18 +94,20 @@
   <p id="over-detail"></p>
   <p id="over-best" class="key"></p>
   <button id="again" class="plain" data-say="again"></button>
+  <p><button id="other" class="plain" data-say="otherTrack"></button></p>
+  <p><button id="to-title-too" class="plain" data-say="toTitle"></button></p>
 </div></div>
 
 <div id="help" class="screen"><div>
   <h1 data-say="controls"></h1>
   <table>
-    <tr><td class="key">1 2 3 4</td><td data-say="kFront"></td></tr>
-    <tr><td class="key">5 6 7 8</td><td data-say="kHush"></td></tr>
-    <tr><td class="key" data-say="keysMove"></td><td data-say="kMove"></td></tr>
-    <tr><td class="key">T</td><td data-say="kSong"></td></tr>
-    <tr><td class="key">G</td><td data-say="kGuitar"></td></tr>
-    <tr><td class="key">C</td><td data-say="kSection"></td></tr>
-    <tr><td class="key">L</td><td data-say="kLast"></td></tr>
+    <tr><td class="key" data-say="keysDrive"></td><td data-say="kTurn"></td></tr>
+    <tr><td></td><td data-say="kPoint"></td></tr>
+    <tr><td class="key" data-say="keysSlide"></td><td data-say="kSlide"></td></tr>
+    <tr><td class="key">R</td><td data-say="kRescue"></td></tr>
+    <tr><td class="key" data-say="keysMouse"></td><td data-say="kMouse"></td></tr>
+    <tr><td class="key" data-say="keysPad"></td><td data-say="kPad"></td></tr>
+    <tr><td class="key">T</td><td data-say="kTest"></td></tr>
     <tr><td class="key">Esc / P</td><td data-say="kPause"></td></tr>
     <tr><td class="key">M</td><td data-say="kMute"></td></tr>
     <tr><td class="key">I</td><td data-say="kInfo"></td></tr>
@@ -104,19 +130,20 @@ const PALETTE = themed({
   background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
   red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
 });
-const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
-const formatScore = value => Math.floor(value).toLocaleString(LANG);
+const BEST_IS = 'lower';                  // a lap time, in thousandths of a second
+const formatScore = value => { const t = Math.round(value / 10); return `${Math.floor(t / 6000)}:${String(Math.floor(t / 100) % 60).padStart(2, '0')}.${String(t % 100).padStart(2, '0')}`; };
 const KEY_REPEAT = true;                  // true: a held move key repeats, for cursors on boards and cards
 
 const ACTIONS = {
-  left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'],
+  left: ['ArrowLeft', 'a'], right: ['ArrowRight', 'd'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'],
+  hand: ['Space', 'ShiftLeft', 'ShiftRight', 'PadSlide'], gas: ['PadGas'], brake: ['PadBrake'], rescue: ['r', 'Backspace'], restart: ['n'], title: ['t'],
   front1: ['Digit1', 'Numpad1'], front2: ['Digit2', 'Numpad2'], front3: ['Digit3', 'Numpad3'], front4: ['Digit4', 'Numpad4'],
   hush1: ['Digit5', 'Numpad5'], hush2: ['Digit6', 'Numpad6'], hush3: ['Digit7', 'Numpad7'], hush4: ['Digit8', 'Numpad8'],
   song: ['t'], guitar: ['g'], section: ['c'], last: ['l'],
   action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'], options: ['o'],
   info: ['i'],
 };
-const PAD = { 8: '?' };      // what a gamepad's other buttons press
+const PAD = { 0: 'PadGas', 1: 'PadSlide', 2: 'PadBrake', 3: 'r', 5: 'PadSlide', 6: 'PadBrake', 7: 'PadGas', 8: '?' };      // what a gamepad's buttons press while driving
 
 // @include shared/kit.js
 // @include words.js
@@ -128,7 +155,20 @@ const PAD = { 8: '?' };      // what a gamepad's other buttons press
 // @include songs.js
 // @include dsp.js
 // @include band.js
+// @include road.js
+// @include tracks.js
+// @include motor.js
+// @include walls.js
+// @include steer.js
+// @include ghost.js
+// @include race.js
+// @include rival.js
+// @include cue.js
 // @include shared/effects.js
+// @include stage.js
+// @include soundtest.js
+// @include scene.js
+// @include vans.js
 // @include game.js
 // @include shared/loop.js
 </script>

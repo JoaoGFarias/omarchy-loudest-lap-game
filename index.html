@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Loudest Lap</title>
-<meta name="description" content="A sound test: four players, one song, and the leader takes the lead">
+<meta name="description" content="Four laps on the floor of an empty reservoir, and a rock band that plays along">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font-family: ui-monospace, "JetBrainsMono Nerd Font", monospace; }
   canvas { display: block; }
@@ -19,12 +19,22 @@
   .dim { color: color-mix(in srgb, var(--foreground) 55%, var(--background)); }
   #hud { align-items: center; justify-content: flex-start; gap: 12px; font-size: 18px; } #hud > .dim { margin-left: auto; }
   #hud > span, #tip { padding: 5px 12px; border-radius: 8px; background: color-mix(in srgb, var(--background) 86%, transparent); }
-  #hud, #panel, #herald { visibility: hidden; } .playing #hud, .playing #panel, .playing #herald { visibility: visible; }
+  #hud, #panel, #herald, #dials { visibility: hidden; } .playing.sound :is(#hud, #panel), .playing.race #dials, .playing #herald { visibility: visible; }
   #panel { position: fixed; inset: auto 20px 14px 20px; display: flex; align-items: center; gap: 10px; font-size: 16px; pointer-events: none; } #tip { margin-right: auto; } #tip:empty { visibility: hidden; } #panel button { pointer-events: auto; }
   #herald { position: fixed; left: 50%; top: 70px; transform: translate(-50%, -12px); padding: 9px 26px; border-radius: 10px; font-size: 24px; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; background: color-mix(in srgb, var(--background) 92%, transparent); border: 2px solid var(--accent); } #herald.show { opacity: 1; transform: translate(-50%, 0); }
   button { font: inherit; font-size: 17px; padding: 9px 16px; border-radius: 10px; cursor: pointer; color: var(--foreground); background: color-mix(in srgb, var(--foreground) 10%, var(--background)); border: 1px solid color-mix(in srgb, var(--foreground) 30%, transparent); } button:disabled { opacity: .45; cursor: default; } button b { color: var(--accent); }
   .row { display: flex; gap: 10px; justify-content: center; margin: 13px 0; } .row .on { border-color: var(--accent); outline: 2px solid var(--accent); }
   [hidden] { display: none !important; }
+  /* The race: dials in the corners, the road free. */
+  #dials { position: fixed; inset: 0; pointer-events: none; font-variant-numeric: tabular-nums; } #dials > div { position: absolute; padding: 8px 14px; border-radius: 10px; background: color-mix(in srgb, var(--background) 84%, transparent); }
+  #d-lap { left: 18px; top: 16px; } #d-best { right: 18px; top: 16px; text-align: right; } #d-map { left: 18px; bottom: 16px; padding: 6px !important; } #d-map canvas { width: 170px; height: 120px; } #d-pace { right: 18px; bottom: 16px; text-align: right; }
+  #lap { font-size: 17px; } #clock, #kmh { font-size: 32px; font-weight: 700; line-height: 1.15; } #kmh small { font-size: 15px; font-weight: 400; } #gap { font-size: 21px; font-weight: 700; } #gap.up { color: var(--green-text); } #gap.off { color: var(--red-text); } #gap:empty { display: none; } #record, #leads { font-size: 15px; }
+  #hint { left: 50%; bottom: 16px; transform: translateX(-50%); font-size: 16px; max-width: 44vw; text-align: center; } #hint:empty { display: none; }
+  #count { position: fixed; left: 50%; top: 24%; transform: translate(-50%, -50%); display: flex; gap: 14px; } #count i { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--text); background: color-mix(in srgb, var(--background) 80%, transparent); box-sizing: border-box; } #count i.lit { background: var(--red); } #count.go i { background: var(--green); border-radius: 6px; } #count:not(.show) { display: none; }
+  .race .screen { background: none; } .race #title { place-items: center start; padding-left: 4vw; box-sizing: border-box; } .race #title > div { max-width: min(92vw, 560px); margin: auto auto auto 0; }
+  #title .row > span { min-width: 5.4em; text-align: right; align-self: center; } #title .row { justify-content: flex-start; } #about, #way { min-height: 1.3em; font-size: 15px !important; }
+  @media (max-width: 700px) { .race #title { padding: 0; place-items: center; } .race #title > div { margin: auto; } #d-map canvas { width: 110px; height: 78px; } #clock, #kmh { font-size: 22px; } #hint { bottom: 120px; max-width: 80vw; } }
+  @media (max-height: 420px) { #d-map canvas { width: 110px; height: 78px; } #clock, #kmh { font-size: 22px; } #title .row { flex-wrap: nowrap; } }
   #title h1 { margin-bottom: 6px; } #title p { margin: 5px 0; } #title .row { margin: 9px 0; }
   #panel { flex-direction: column; align-items: stretch; gap: 6px; } #panel .row { margin: 0; justify-content: flex-start; } #tip { margin-right: auto; }
   #band { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
@@ -49,19 +59,33 @@
   <span id="tip"></span>
 </div>
 
+<div id="dials" aria-hidden="true">
+  <div id="d-lap"><div id="lap"></div><div id="clock"></div><div id="gap"></div></div>
+  <div id="d-best"><div id="record"></div><div id="leads" class="dim"></div></div>
+  <div id="d-map"><canvas id="map" width="340" height="240"></canvas></div>
+  <div id="d-pace"><div id="kmh"></div></div>
+  <div id="hint"></div>
+  <span id="count"><i></i><i></i><i></i><i></i></span>
+</div>
+
 <div id="title" class="screen show"><div>
   <h1 data-say="title"></h1>
   <p data-say="goal"></p>
-  <p class="dim" id="tuning"></p>
+  <div class="row" id="tracks" role="group"><span data-say="optTrack"></span></div>
+  <p class="dim" id="about"></p>
+  <div class="row" id="styles" role="group"><span data-say="optSteer"></span></div>
+  <p class="dim" id="way"></p>
   <button id="begin" class="plain" data-say="begin"></button>
-  <p class="dim" data-say="allKeys"></p>
-  <p class="dim"><button id="to-options" class="plain" data-say="optionsKey"></button></p>
+  <p><button id="to-sound" class="plain" data-say="soundTest"></button><button id="to-options" class="plain" data-say="optionsKey"></button></p>
+  <p class="dim"><span data-say="allKeys"></span> · <span id="tuning"></span></p>
 </div></div>
 
 <div id="paused" class="screen"><div>
   <h1 data-say="paused"></h1>
   <p><button id="go-on" class="plain" data-say="resumeKey"></button></p>
+  <p><button id="restart" class="plain" data-say="restart"></button></p>
   <p><button id="to-options-too" class="plain" data-say="optionsKey"></button></p>
+  <p><button id="to-title" class="plain" data-say="toTitle"></button></p>
   <p class="leave"><button id="leave" class="plain" data-say="leave"></button></p>
 </div></div>
 
@@ -70,18 +94,20 @@
   <p id="over-detail"></p>
   <p id="over-best" class="key"></p>
   <button id="again" class="plain" data-say="again"></button>
+  <p><button id="other" class="plain" data-say="otherTrack"></button></p>
+  <p><button id="to-title-too" class="plain" data-say="toTitle"></button></p>
 </div></div>
 
 <div id="help" class="screen"><div>
   <h1 data-say="controls"></h1>
   <table>
-    <tr><td class="key">1 2 3 4</td><td data-say="kFront"></td></tr>
-    <tr><td class="key">5 6 7 8</td><td data-say="kHush"></td></tr>
-    <tr><td class="key" data-say="keysMove"></td><td data-say="kMove"></td></tr>
-    <tr><td class="key">T</td><td data-say="kSong"></td></tr>
-    <tr><td class="key">G</td><td data-say="kGuitar"></td></tr>
-    <tr><td class="key">C</td><td data-say="kSection"></td></tr>
-    <tr><td class="key">L</td><td data-say="kLast"></td></tr>
+    <tr><td class="key" data-say="keysDrive"></td><td data-say="kTurn"></td></tr>
+    <tr><td></td><td data-say="kPoint"></td></tr>
+    <tr><td class="key" data-say="keysSlide"></td><td data-say="kSlide"></td></tr>
+    <tr><td class="key">R</td><td data-say="kRescue"></td></tr>
+    <tr><td class="key" data-say="keysMouse"></td><td data-say="kMouse"></td></tr>
+    <tr><td class="key" data-say="keysPad"></td><td data-say="kPad"></td></tr>
+    <tr><td class="key">T</td><td data-say="kTest"></td></tr>
     <tr><td class="key">Esc / P</td><td data-say="kPause"></td></tr>
     <tr><td class="key">M</td><td data-say="kMute"></td></tr>
     <tr><td class="key">I</td><td data-say="kInfo"></td></tr>
@@ -104,19 +130,20 @@ const PALETTE = themed({
   background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
   red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
 });
-const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
-const formatScore = value => Math.floor(value).toLocaleString(LANG);
+const BEST_IS = 'lower';                  // a lap time, in thousandths of a second
+const formatScore = value => { const t = Math.round(value / 10); return `${Math.floor(t / 6000)}:${String(Math.floor(t / 100) % 60).padStart(2, '0')}.${String(t % 100).padStart(2, '0')}`; };
 const KEY_REPEAT = true;                  // true: a held move key repeats, for cursors on boards and cards
 
 const ACTIONS = {
-  left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'],
+  left: ['ArrowLeft', 'a'], right: ['ArrowRight', 'd'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'],
+  hand: ['Space', 'ShiftLeft', 'ShiftRight', 'PadSlide'], gas: ['PadGas'], brake: ['PadBrake'], rescue: ['r', 'Backspace'], restart: ['n'], title: ['t'],
   front1: ['Digit1', 'Numpad1'], front2: ['Digit2', 'Numpad2'], front3: ['Digit3', 'Numpad3'], front4: ['Digit4', 'Numpad4'],
   hush1: ['Digit5', 'Numpad5'], hush2: ['Digit6', 'Numpad6'], hush3: ['Digit7', 'Numpad7'], hush4: ['Digit8', 'Numpad8'],
   song: ['t'], guitar: ['g'], section: ['c'], last: ['l'],
   action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'], options: ['o'],
   info: ['i'],
 };
-const PAD = { 8: '?' };      // what a gamepad's other buttons press
+const PAD = { 0: 'PadGas', 1: 'PadSlide', 2: 'PadBrake', 3: 'r', 5: 'PadSlide', 6: 'PadBrake', 7: 'PadGas', 8: '?' };      // what a gamepad's buttons press while driving
 
 // ---- Kit: what every game shares and can be tested without a page ----------------------------------
 // Languages. words: { en: { key: 'text with {gaps}' or { one, other } }, ... }. English has every key; a
@@ -220,36 +247,96 @@ function toward(spots, at, way) {
 }
 // Every word the game shows, by language. Texts name keys as {T}; numbers go in as {n}.
 const WORDS = {
-  en: { title: 'Loudest Lap', allKeys: 'All keys {?}', goal: 'A sound test. Whoever leads the race leads the song.', tuningUp: 'Tuning up: {n}%', tuned: 'In tune.', guitar: 'Guitar', bass: 'Bass', drums: 'Drums', keys: 'Keys',
+  en: { title: 'Loudest Lap', allKeys: 'All keys {?}', goal: 'Four laps, one van, one song. Beat your own best lap.', tuningUp: 'Tuning up: {n}%', tuned: 'In tune.', guitar: 'Guitar', bass: 'Bass', drums: 'Drums', keys: 'Keys',
     place: 'Place {n}', leads: 'Leads the song', quiet: 'Silent', soon: 'At the next bar', toFront: 'To the front', ahead: 'Ahead', behind: 'Behind', hush: 'Silence', revive: 'Bring back',
     song: 'Song: {name}', sound: 'Guitar sound: {name}', crunch: 'Crunch', wall: 'Wall', saw: 'Saw', nextPart: 'Next section', lastLap: 'Last lap, one tone up', verse: 'Verse', chorus: 'Chorus', lead: 'Lead', bar: '{part}, bar {n} of {of}',
     tip: 'Changes come in on the next bar line. Silence comes at once.', keysMove: 'Arrows', kFront: 'Guitar, bass, drums or keys to the front', kHush: 'Silence one of them, or bring it back', kMove: 'Choose a player, and move it ahead or behind', kSong: 'The other song', kGuitar: 'The next guitar sound', kSection: 'Jump to the next section', kLast: 'Last lap on or off',
-    stands: '{song}. {where}. The order is {order}. Silent: {out}.', nobody: 'nobody', noSound: 'This browser gives no sound.' },
-  pt: { title: 'Loudest Lap', allKeys: 'Todas as teclas {?}', goal: 'Um teste de som. Quem lidera a corrida lidera a música.', tuningUp: 'Afinando: {n}%', tuned: 'Afinado.', guitar: 'Guitarra', bass: 'Baixo', drums: 'Bateria', keys: 'Teclado',
+    stands: '{song}. {where}. The order is {order}. Silent: {out}.', nobody: 'nobody', noSound: 'This browser gives no sound.',
+    // The race.
+    t_plughole: 'Plughole', a_plughole: 'Round the great drain. Wide and tight bends take turns.', t_low_water: 'Low Water', a_low_water: 'A figure of eight. One big jump on every lap.', optTrack: 'Track', optSteer: 'Steering',
+    turnStyle: 'Turn', pointStyle: 'Point', s_turn: 'Left and right turn the van.', s_point: 'Hold the way you want to go on the screen. Pull back to brake.', soundTest: 'Sound test {T}', toTitle: 'Back to the title {T}',
+    restart: 'Start again {N}', otherTrack: 'Other track {N}', lapOf: 'Lap {n} of {of}', bestLap: 'Best lap {time}', noBest: 'No best lap yet', ready: 'Get ready',
+    go: 'Go!', lastNow: 'Last lap! One tone up.', newBestLap: 'Your best lap: {time}', lapDone: 'Lap: {time}', fell: 'Off the road', wrong: 'Wrong way',
+    gapAhead: '{n} s ahead of your ghost', gapBehind: '{n} s behind your ghost', finished: 'FINISHED', result: 'Race {time}. Fastest lap {lap}.', hintBrake: 'Tight bends want a brake, or a slide with {Space}.', tuningNow: 'The band is still tuning up: {n}%',
+    playing: '{song}: {part} leads', raceStands: '{track}. Lap {n} of {of}. This lap {time}. {best}. {speed} km/h.', keysDrive: 'Arrows / WASD', kTurn: 'Turn: gas, brake, left, right', kPoint: 'Point: the way to go on the screen', keysMouse: 'Click, then move',
+    kMouse: 'The van follows the pointer. Right button slides.', keysSlide: 'Space / Shift', kSlide: 'Slide (handbrake)', kRescue: 'Back on the road', kTest: 'Sound test: all its keys are on its buttons', keysPad: 'Gamepad',
+    kPad: 'Stick steers, A gas, X brake, B slide, Y back on the road', optSpeed: 'Race speed', optGas: 'Throttle', byHand: 'By hand', optGhost: 'Ghost', percent: '{n}%',
+    kPlayers: 'Sound test: to the front, or silent' },
+  pt: { title: 'Loudest Lap', allKeys: 'Todas as teclas {?}', goal: 'Quatro voltas, uma van, uma música. Supere sua melhor volta.', tuningUp: 'Afinando: {n}%', tuned: 'Afinado.', guitar: 'Guitarra', bass: 'Baixo', drums: 'Bateria', keys: 'Teclado',
     place: 'Lugar {n}', leads: 'Lidera a música', quiet: 'Em silêncio', soon: 'No próximo compasso', toFront: 'Para a frente', ahead: 'Avançar', behind: 'Recuar', hush: 'Silenciar', revive: 'Trazer de volta',
     song: 'Música: {name}', sound: 'Som da guitarra: {name}', crunch: 'Quente', wall: 'Parede', saw: 'Serra', nextPart: 'Próxima parte', lastLap: 'Última volta, um tom acima', verse: 'Verso', chorus: 'Refrão', lead: 'Solo', bar: '{part}, compasso {n} de {of}',
     tip: 'As mudanças entram no próximo compasso. O silêncio vem na hora.', keysMove: 'Setas', kFront: 'Guitarra, baixo, bateria ou teclado para a frente', kHush: 'Silenciar um deles ou trazer de volta', kMove: 'Escolher um músico e avançar ou recuar', kSong: 'A outra música', kGuitar: 'O próximo som de guitarra', kSection: 'Ir para a próxima parte', kLast: 'Última volta: ligar ou desligar',
-    stands: '{song}. {where}. A ordem é {order}. Em silêncio: {out}.', nobody: 'ninguém', noSound: 'Este navegador não oferece som.' },
-  es: { title: 'Loudest Lap', allKeys: 'Todas las teclas {?}', goal: 'Una prueba de sonido. Quien lidera la carrera lidera la canción.', tuningUp: 'Afinando: {n}%', tuned: 'Afinado.', guitar: 'Guitarra', bass: 'Bajo', drums: 'Batería', keys: 'Teclado',
+    stands: '{song}. {where}. A ordem é {order}. Em silêncio: {out}.', nobody: 'ninguém', noSound: 'Este navegador não oferece som.',
+    // The race.
+    t_plughole: 'Ralo', a_plughole: 'Em volta do grande ralo. Curvas abertas e fechadas se alternam.', t_low_water: 'Água Baixa', a_low_water: 'Um oito com ponte. Um grande salto a cada volta.', optTrack: 'Pista', optSteer: 'Direção',
+    turnStyle: 'Virar', pointStyle: 'Apontar', s_turn: 'Esquerda e direita viram a van.', s_point: 'Segure na tela a direção para onde quer ir. Puxe para trás para frear.', soundTest: 'Teste de som {T}', toTitle: 'Voltar ao início {T}',
+    restart: 'Recomeçar {N}', otherTrack: 'Outra pista {N}', lapOf: 'Volta {n} de {of}', bestLap: 'Melhor volta {time}', noBest: 'Ainda sem melhor volta', ready: 'Prepare-se',
+    go: 'Já!', lastNow: 'Última volta! Um tom acima.', newBestLap: 'Sua melhor volta: {time}', lapDone: 'Volta: {time}', fell: 'Fora da pista', wrong: 'Sentido contrário',
+    gapAhead: '{n} s à frente do seu fantasma', gapBehind: '{n} s atrás do seu fantasma', finished: 'CHEGADA', result: 'Corrida {time}. Volta mais rápida {lap}.', hintBrake: 'Curvas fechadas pedem freio, ou uma derrapagem com {Space}.', tuningNow: 'A banda ainda está afinando: {n}%',
+    playing: '{song}: {part} na frente', raceStands: '{track}. Volta {n} de {of}. Esta volta {time}. {best}. {speed} km/h.', keysDrive: 'Setas / WASD', kTurn: 'Virar: acelerar, frear, esquerda, direita', kPoint: 'Apontar: a direção na tela', keysMouse: 'Clique e mova',
+    kMouse: 'A van segue o ponteiro. O botão direito derrapa.', keysSlide: 'Espaço / Shift', kSlide: 'Derrapar (freio de mão)', kRescue: 'De volta à pista', kTest: 'Teste de som: as teclas estão nos botões', keysPad: 'Controle',
+    kPad: 'Direcional vira, A acelera, X freia, B derrapa, Y volta à pista', optSpeed: 'Velocidade', optGas: 'Acelerador', byHand: 'Manual', optGhost: 'Fantasma', percent: '{n}%',
+    kPlayers: 'Teste de som: para a frente ou em silêncio' },
+  es: { title: 'Loudest Lap', allKeys: 'Todas las teclas {?}', goal: 'Cuatro vueltas, una furgoneta, una canción. Supera tu mejor vuelta.', tuningUp: 'Afinando: {n}%', tuned: 'Afinado.', guitar: 'Guitarra', bass: 'Bajo', drums: 'Batería', keys: 'Teclado',
     place: 'Puesto {n}', leads: 'Lidera la canción', quiet: 'En silencio', soon: 'En el próximo compás', toFront: 'Al frente', ahead: 'Adelantar', behind: 'Retrasar', hush: 'Silenciar', revive: 'Recuperar',
     song: 'Canción: {name}', sound: 'Sonido de guitarra: {name}', crunch: 'Cálido', wall: 'Muro', saw: 'Sierra', nextPart: 'Siguiente parte', lastLap: 'Última vuelta, un tono más alto', verse: 'Estrofa', chorus: 'Estribillo', lead: 'Solo', bar: '{part}, compás {n} de {of}',
     tip: 'Los cambios entran en el próximo compás. El silencio llega al momento.', keysMove: 'Flechas', kFront: 'Guitarra, bajo, batería o teclado al frente', kHush: 'Silenciar uno de ellos o recuperarlo', kMove: 'Elegir un músico y adelantarlo o retrasarlo', kSong: 'La otra canción', kGuitar: 'El siguiente sonido de guitarra', kSection: 'Saltar a la siguiente parte', kLast: 'Última vuelta: sí o no',
-    stands: '{song}. {where}. El orden es {order}. En silencio: {out}.', nobody: 'nadie', noSound: 'Este navegador no ofrece sonido.' },
-  fr: { title: 'Loudest Lap', allKeys: 'Toutes les touches {?}', goal: 'Un test de son. Qui mène la course mène la chanson.', tuningUp: 'Accordage : {n} %', tuned: 'Accordé.', guitar: 'Guitare', bass: 'Basse', drums: 'Batterie', keys: 'Clavier',
+    stands: '{song}. {where}. El orden es {order}. En silencio: {out}.', nobody: 'nadie', noSound: 'Este navegador no ofrece sonido.',
+    // The race.
+    t_plughole: 'El Sumidero', a_plughole: 'Alrededor del gran desagüe. Se alternan curvas abiertas y cerradas.', t_low_water: 'Aguas Bajas', a_low_water: 'Un ocho con puente. Un gran salto en cada vuelta.', optTrack: 'Pista', optSteer: 'Dirección',
+    turnStyle: 'Girar', pointStyle: 'Apuntar', s_turn: 'Izquierda y derecha giran la furgoneta.', s_point: 'Mantén en la pantalla la dirección a la que quieres ir. Tira hacia atrás para frenar.', soundTest: 'Prueba de sonido {T}', toTitle: 'Volver al inicio {T}',
+    restart: 'Empezar de nuevo {N}', otherTrack: 'Otra pista {N}', lapOf: 'Vuelta {n} de {of}', bestLap: 'Mejor vuelta {time}', noBest: 'Aún sin mejor vuelta', ready: 'Prepárate',
+    go: '¡Ya!', lastNow: '¡Última vuelta! Un tono más alto.', newBestLap: 'Tu mejor vuelta: {time}', lapDone: 'Vuelta: {time}', fell: 'Fuera de la pista', wrong: 'Dirección contraria',
+    gapAhead: '{n} s por delante de tu fantasma', gapBehind: '{n} s por detrás de tu fantasma', finished: 'META', result: 'Carrera {time}. Vuelta más rápida {lap}.', hintBrake: 'Las curvas cerradas piden freno, o un derrape con {Space}.', tuningNow: 'La banda aún está afinando: {n}%',
+    playing: '{song}: {part} al frente', raceStands: '{track}. Vuelta {n} de {of}. Esta vuelta {time}. {best}. {speed} km/h.', keysDrive: 'Flechas / WASD', kTurn: 'Girar: gas, freno, izquierda, derecha', kPoint: 'Apuntar: la dirección en la pantalla', keysMouse: 'Clic y mover',
+    kMouse: 'La furgoneta sigue el puntero. El botón derecho derrapa.', keysSlide: 'Espacio / Mayús', kSlide: 'Derrapar (freno de mano)', kRescue: 'Volver a la pista', kTest: 'Prueba de sonido: sus teclas están en los botones', keysPad: 'Mando',
+    kPad: 'La palanca gira, A gas, X freno, B derrape, Y volver a la pista', optSpeed: 'Velocidad', optGas: 'Acelerador', byHand: 'Manual', optGhost: 'Fantasma', percent: '{n} %',
+    kPlayers: 'Prueba de sonido: al frente o en silencio' },
+  fr: { title: 'Loudest Lap', allKeys: 'Toutes les touches {?}', goal: 'Quatre tours, un van, une chanson. Battez votre meilleur tour.', tuningUp: 'Accordage : {n} %', tuned: 'Accordé.', guitar: 'Guitare', bass: 'Basse', drums: 'Batterie', keys: 'Clavier',
     place: 'Place {n}', leads: 'Mène la chanson', quiet: 'Silencieux', soon: 'À la prochaine mesure', toFront: 'En tête', ahead: 'Avancer', behind: 'Reculer', hush: 'Couper', revive: 'Faire revenir',
     song: 'Chanson : {name}', sound: 'Son de guitare : {name}', crunch: 'Chaud', wall: 'Mur', saw: 'Scie', nextPart: 'Partie suivante', lastLap: 'Dernier tour, un ton plus haut', verse: 'Couplet', chorus: 'Refrain', lead: 'Solo', bar: '{part}, mesure {n} sur {of}',
     tip: 'Les changements arrivent à la prochaine mesure. Le silence est immédiat.', keysMove: 'Flèches', kFront: 'Guitare, basse, batterie ou clavier en tête', kHush: 'Couper l’un d’eux ou le faire revenir', kMove: 'Choisir un musicien, l’avancer ou le reculer', kSong: 'L’autre chanson', kGuitar: 'Le son de guitare suivant', kSection: 'Passer à la partie suivante', kLast: 'Dernier tour : oui ou non',
-    stands: '{song}. {where}. L’ordre est {order}. Silencieux : {out}.', nobody: 'personne', noSound: 'Ce navigateur ne donne pas de son.' },
-  de: { title: 'Loudest Lap', allKeys: 'Alle Tasten {?}', goal: 'Ein Klangtest. Wer das Rennen anführt, führt das Lied an.', tuningUp: 'Stimmen: {n} %', tuned: 'Gestimmt.', guitar: 'Gitarre', bass: 'Bass', drums: 'Schlagzeug', keys: 'Orgel',
+    stands: '{song}. {where}. L’ordre est {order}. Silencieux : {out}.', nobody: 'personne', noSound: 'Ce navigateur ne donne pas de son.',
+    // The race.
+    t_plughole: 'La Bonde', a_plughole: 'Autour du grand trou. Virages larges et serrés se relaient.', t_low_water: 'Basses Eaux', a_low_water: 'Un huit avec un pont. Un grand saut à chaque tour.', optTrack: 'Circuit', optSteer: 'Conduite',
+    turnStyle: 'Tourner', pointStyle: 'Pointer', s_turn: 'Gauche et droite font tourner le van.', s_point: 'Maintenez à l’écran la direction voulue. Tirez en arrière pour freiner.', soundTest: 'Test de son {T}', toTitle: 'Retour au titre {T}',
+    restart: 'Recommencer {N}', otherTrack: 'Autre circuit {N}', lapOf: 'Tour {n} sur {of}', bestLap: 'Meilleur tour {time}', noBest: 'Pas encore de meilleur tour', ready: 'Préparez-vous',
+    go: 'Partez !', lastNow: 'Dernier tour ! Un ton plus haut.', newBestLap: 'Votre meilleur tour : {time}', lapDone: 'Tour : {time}', fell: 'Hors de la route', wrong: 'Mauvais sens',
+    gapAhead: '{n} s devant votre fantôme', gapBehind: '{n} s derrière votre fantôme', finished: 'ARRIVÉE', result: 'Course {time}. Tour le plus rapide {lap}.', hintBrake: 'Un virage serré veut un coup de frein, ou une glisse avec {Space}.', tuningNow: 'Le groupe s’accorde encore : {n} %',
+    playing: '{song} : {part} en tête', raceStands: '{track}. Tour {n} sur {of}. Ce tour {time}. {best}. {speed} km/h.', keysDrive: 'Flèches / WASD', kTurn: 'Tourner : gaz, frein, gauche, droite', kPoint: 'Pointer : la direction à l’écran', keysMouse: 'Clic, puis bouger',
+    kMouse: 'Le van suit le pointeur. Le bouton droit fait glisser.', keysSlide: 'Espace / Maj', kSlide: 'Glisser (frein à main)', kRescue: 'Revenir sur la route', kTest: 'Test de son : ses touches sont sur les boutons', keysPad: 'Manette',
+    kPad: 'Le stick dirige, A gaz, X frein, B glisse, Y retour sur la route', optSpeed: 'Vitesse', optGas: 'Accélérateur', byHand: 'Manuel', optGhost: 'Fantôme', percent: '{n} %',
+    kPlayers: 'Test de son : en tête, ou silencieux' },
+  de: { title: 'Loudest Lap', allKeys: 'Alle Tasten {?}', goal: 'Vier Runden, ein Bus, ein Lied. Schlag deine beste Runde.', tuningUp: 'Stimmen: {n} %', tuned: 'Gestimmt.', guitar: 'Gitarre', bass: 'Bass', drums: 'Schlagzeug', keys: 'Orgel',
     place: 'Platz {n}', leads: 'Führt das Lied an', quiet: 'Stumm', soon: 'Ab dem nächsten Takt', toFront: 'Nach vorn', ahead: 'Vor', behind: 'Zurück', hush: 'Stumm', revive: 'Zurückholen',
     song: 'Lied: {name}', sound: 'Gitarrenklang: {name}', crunch: 'Warm', wall: 'Wand', saw: 'Säge', nextPart: 'Nächster Teil', lastLap: 'Letzte Runde, ein Ton höher', verse: 'Strophe', chorus: 'Refrain', lead: 'Solo', bar: '{part}, Takt {n} von {of}',
     tip: 'Änderungen kommen mit dem nächsten Takt. Stumm wird es sofort.', keysMove: 'Pfeile', kFront: 'Gitarre, Bass, Schlagzeug oder Orgel nach vorn', kHush: 'Jemanden stumm schalten oder zurückholen', kMove: 'Jemanden wählen und vor- oder zurücksetzen', kSong: 'Das andere Lied', kGuitar: 'Der nächste Gitarrenklang', kSection: 'Zum nächsten Teil springen', kLast: 'Letzte Runde an oder aus',
-    stands: '{song}. {where}. Die Reihenfolge ist {order}. Stumm: {out}.', nobody: 'niemand', noSound: 'Dieser Browser gibt keinen Ton aus.' },
-  zh: { title: 'Loudest Lap', allKeys: '全部按键 {?}', goal: '声音测试。谁领跑，谁就领奏。', tuningUp: '正在调音：{n}%', tuned: '调音完成。', guitar: '吉他', bass: '贝斯', drums: '鼓', keys: '键盘',
+    stands: '{song}. {where}. Die Reihenfolge ist {order}. Stumm: {out}.', nobody: 'niemand', noSound: 'Dieser Browser gibt keinen Ton aus.',
+    // The race.
+    t_plughole: 'Abfluss', a_plughole: 'Rund um den großen Abfluss. Weite und enge Kurven wechseln sich ab.', t_low_water: 'Niedrigwasser', a_low_water: 'Eine Acht mit Brücke. Ein großer Sprung in jeder Runde.', optTrack: 'Strecke', optSteer: 'Lenkung',
+    turnStyle: 'Drehen', pointStyle: 'Zeigen', s_turn: 'Links und rechts drehen den Bus.', s_point: 'Halte auf dem Bildschirm die Richtung, in die du willst. Nach hinten ziehen bremst.', soundTest: 'Klangtest {T}', toTitle: 'Zurück zum Titel {T}',
+    restart: 'Neu starten {N}', otherTrack: 'Andere Strecke {N}', lapOf: 'Runde {n} von {of}', bestLap: 'Beste Runde {time}', noBest: 'Noch keine beste Runde', ready: 'Mach dich bereit',
+    go: 'Los!', lastNow: 'Letzte Runde! Einen Ton höher.', newBestLap: 'Deine beste Runde: {time}', lapDone: 'Runde: {time}', fell: 'Von der Straße', wrong: 'Falsche Richtung',
+    gapAhead: '{n} s vor deinem Geist', gapBehind: '{n} s hinter deinem Geist', finished: 'IM ZIEL', result: 'Rennen {time}. Schnellste Runde {lap}.', hintBrake: 'Enge Kurven wollen die Bremse, oder einen Drift mit {Space}.', tuningNow: 'Die Band stimmt noch: {n} %',
+    playing: '{song}: {part} führt', raceStands: '{track}. Runde {n} von {of}. Diese Runde {time}. {best}. {speed} km/h.', keysDrive: 'Pfeile / WASD', kTurn: 'Drehen: Gas, Bremse, links, rechts', kPoint: 'Zeigen: die Richtung auf dem Bildschirm', keysMouse: 'Klicken, dann bewegen',
+    kMouse: 'Der Bus folgt dem Zeiger. Rechte Taste driftet.', keysSlide: 'Leertaste / Umschalt', kSlide: 'Driften (Handbremse)', kRescue: 'Zurück auf die Straße', kTest: 'Klangtest: seine Tasten stehen auf den Knöpfen', keysPad: 'Gamepad',
+    kPad: 'Stick lenkt, A Gas, X Bremse, B Drift, Y zurück auf die Straße', optSpeed: 'Renntempo', optGas: 'Gas', byHand: 'Von Hand', optGhost: 'Geist', percent: '{n} %',
+    kPlayers: 'Klangtest: nach vorn oder stumm' },
+  zh: { title: 'Loudest Lap', allKeys: '全部按键 {?}', goal: '四圈赛程，一辆车，一首歌。打破你自己的最快圈速。', tuningUp: '正在调音：{n}%', tuned: '调音完成。', guitar: '吉他', bass: '贝斯', drums: '鼓', keys: '键盘',
     place: '第 {n} 位', leads: '领奏', quiet: '静音', soon: '下一小节生效', toFront: '到最前', ahead: '前移', behind: '后移', hush: '静音', revive: '恢复',
     song: '歌曲：{name}', sound: '吉他音色：{name}', crunch: '温暖', wall: '音墙', saw: '锯齿', nextPart: '下一段', lastLap: '最后一圈，升高一个全音', verse: '主歌', chorus: '副歌', lead: '独奏', bar: '{part}，第 {n} 小节，共 {of} 小节',
     tip: '改动从下一小节开始生效，静音立即生效。', keysMove: '方向键', kFront: '让吉他、贝斯、鼓或键盘到最前', kHush: '让其中一个静音或恢复', kMove: '选择乐手，前移或后移', kSong: '换另一首歌', kGuitar: '下一种吉他音色', kSection: '跳到下一段', kLast: '开关最后一圈',
-    stands: '{song}。{where}。顺序：{order}。静音：{out}。', nobody: '无', noSound: '此浏览器没有声音。' },
+    stands: '{song}。{where}。顺序：{order}。静音：{out}。', nobody: '无', noSound: '此浏览器没有声音。',
+    // The race.
+    t_plughole: '排水口', a_plughole: '绕着巨大的排水口跑，缓弯和急弯交替出现。', t_low_water: '低水位', a_low_water: '带桥的八字赛道，每圈有一次大飞跃。', optTrack: '赛道', optSteer: '转向',
+    turnStyle: '转弯', pointStyle: '指向', s_turn: '左右键让面包车转弯。', s_point: '按住屏幕上想去的方向，向后拉就是刹车。', soundTest: '声音测试 {T}', toTitle: '返回标题 {T}',
+    restart: '重新开始 {N}', otherTrack: '换赛道 {N}', lapOf: '第 {n} 圈，共 {of} 圈', bestLap: '最快圈速 {time}', noBest: '还没有最快圈速', ready: '准备',
+    go: '出发！', lastNow: '最后一圈！升高一个全音。', newBestLap: '你的最快圈速：{time}', lapDone: '单圈：{time}', fell: '冲出赛道', wrong: '方向反了',
+    gapAhead: '领先幽灵车 {n} 秒', gapBehind: '落后幽灵车 {n} 秒', finished: '完赛', result: '总时间 {time}。最快单圈 {lap}。', hintBrake: '急弯要刹车，或按 {Space} 漂移。', tuningNow: '乐队还在调音：{n}%',
+    playing: '{song}：{part}领奏', raceStands: '{track}。第 {n} 圈，共 {of} 圈。本圈 {time}。{best}。时速 {speed} 公里。', keysDrive: '方向键 / WASD', kTurn: '转弯方式：油门、刹车、左、右', kPoint: '指向方式：屏幕上要去的方向', keysMouse: '点击后移动',
+    kMouse: '面包车跟着指针走，右键漂移。', keysSlide: '空格 / Shift', kSlide: '漂移（手刹）', kRescue: '回到赛道', kTest: '声音测试：按键写在按钮上', keysPad: '手柄',
+    kPad: '摇杆转向，A 油门，X 刹车，B 漂移，Y 回到赛道', optSpeed: '比赛速度', optGas: '油门', byHand: '手动', optGhost: '幽灵车', percent: '{n}%',
+    kPlayers: '声音测试：到最前，或静音' },
 };
 // The words every one of these games shares, by language. A game's own words.js wins where both have one.
 const SHARED_WORDS = {
@@ -1192,6 +1279,429 @@ function createBand(ctx, pantry, { guitar = 'crunch', out = ctx.destination, bar
     stop() { queue = []; const t = ctx.currentTime; for (const [hand] of hands) { hand.gain.cancelScheduledValues(t); hand.gain.setTargetAtTime(0, t, 0.01); } hands = []; },
   };
 }
+// Roads: a line of letters becomes tiles, heights, gates and a racing line. No drawing in here. Metres and radians;
+// angle 0 looks east, and angles grow clockwise as seen from above, so "right" is always the positive side of a road.
+//   s straight   l r tight bends   L R wide bends   u up   d down   j gap   b bump   n narrow   w wide
+// A number repeats a letter: "s4 r u2". The order of the letters is the order of driving, so where a van is on the
+// road, which gate comes next and who leads all follow from it, and a road may cross itself on a bridge.
+const TILE = 12, HALF = 5, RISE = 3;                         // a tile, half a road's width, one level
+const ROUND = 2, BUMP = 0.8, WIDTH = { n: 3.4, w: 5.8 }, HARD = Math.PI / 2;
+// What lies on a road, and what it does to a van: how much it holds, and how much it drags.
+const GROUND = { road: { grip: 1, drag: 0 }, soft: { grip: 0.75, drag: 0.75 }, slick: { grip: 0.2, drag: 0 } };
+
+function letters(text) {
+  return text.trim().split(/\s+/).flatMap(word => {
+    const m = /^([slrLRudjbnw])(\d*)$/.exec(word);
+    if (!m) throw Error(`can't read "${word}" in the road "${text}"`);
+    return Array.from({ length: Number(m[2] || 1) }, () => m[1]);
+  });
+}
+
+// { id, road, things } -> the road, ready to drive on.
+function buildRoad({ id, road: text, things = [] }) {
+  const pieces = []; let x = 0, z = 0, dir = 0, level = 0, s = 0;
+  for (const kind of letters(text)) {
+    const angle = dir * HARD, turn = 'rR'.includes(kind) ? 1 : 'lL'.includes(kind) ? -1 : 0, radius = 'LR'.includes(kind) ? TILE * 1.5 : TILE / 2, cos = Math.round(Math.cos(angle)), sin = Math.round(Math.sin(angle));
+    const long = turn ? radius * HARD : TILE, up = kind === 'u' ? 1 : kind === 'd' ? -1 : 0;
+    const p = { n: pieces.length, kind, x, z, angle, turn, radius, long, s, level, up, half: WIDTH[kind] ?? HALF, things: [] };
+    if (turn) { p.cx = x - sin * turn * radius; p.cz = z + cos * turn * radius; x += (cos - sin * turn) * radius; z += (sin + cos * turn) * radius; }
+    else { x += cos * TILE; z += sin * TILE; }
+    pieces.push(p); dir = (dir + turn + 4) % 4; level += up; s += long;
+  }
+  for (const t of things) {
+    if (!pieces[t.at]) throw Error(`${id}: nothing can lie at ${t.at}`);
+    if (!GROUND[t.what]) throw Error(`${id}: no such ground: ${t.what}`);
+    pieces[t.at].things.push(t);
+  }
+  const road = { id, text, pieces, length: s, end: { x, z, dir, level } };
+  road.line = racingLine(road);
+  return road;
+}
+
+const mod = (a, n) => ((a % n) + n) % n;
+const turnTo = a => mod(a + Math.PI, Math.PI * 2) - Math.PI;     // the same angle, between half a turn left and half a turn right
+const nextTo = (road, n) => road.pieces[mod(n, road.pieces.length)];
+
+// The road at a distance from the start: where, how high, which way, how steep. across: metres right of the middle.
+function spot(road, s, across = 0) {
+  s = mod(s, road.length); let p = road.pieces[0];
+  for (const q of road.pieces) if (q.s <= s) p = q;
+  return { piece: p, ...along(p, s - p.s, across), ...height(road, p, s - p.s) };
+}
+function along(p, a, across) {
+  const angle = p.angle + p.turn * (p.turn ? a / p.radius : 0), cos = Math.cos(angle), sin = Math.sin(angle);
+  if (!p.turn) return { x: p.x + cos * a - sin * across, z: p.z + sin * a + cos * across, angle };
+  const r = p.turn * p.radius - across;
+  return { x: p.cx + sin * r, z: p.cz - cos * r, angle };
+}
+// Slopes are straight, and rounded where one meets another, except at the lips of a gap.
+function height(road, p, a) {
+  const steep = q => q.up * RISE / q.long, own = steep(p); let y = p.level * RISE + own * a, slope = own;
+  if (p.kind === 'b') { const k = Math.PI * 2 / p.long; return { y: y + BUMP * (1 - Math.cos(k * a)) / 2, slope: BUMP * k * Math.sin(k * a) / 2 }; }
+  const before = a < p.long / 2, q = nextTo(road, p.n + (before ? -1 : 1)), from = before ? a : p.long - a;
+  if (from < ROUND && q.kind !== 'j' && p.kind !== 'j') { const d = before ? own - steep(q) : steep(q) - own; y += d * (ROUND - from) ** 2 / (4 * ROUND); slope += (before ? -1 : 1) * d * (ROUND - from) / (2 * ROUND); }
+  return { y, slope };
+}
+
+// Where a point is on the road: how far along, how far across, which piece. Only the pieces around `near` are
+// looked at, so a van on a bridge is never taken for one below it.
+function onRoad(road, x, z, near) {
+  let best = null;
+  for (let k = -2; k <= 2; k++) {
+    const p = nextTo(road, near + k); let a, across;
+    if (p.turn) {
+      const dx = x - p.cx, dz = z - p.cz, angle = Math.atan2(dx * p.turn, -dz * p.turn);
+      a = (turnTo((angle - p.angle) * p.turn - HARD / 2) + HARD / 2) * p.radius; across = p.turn * (p.radius - Math.hypot(dx, dz));
+    } else { const cos = Math.cos(p.angle), sin = Math.sin(p.angle), dx = x - p.x, dz = z - p.z; a = dx * cos + dz * sin; across = dz * cos - dx * sin; }
+    const past = Math.max(0, -a, a - p.long) + Math.max(0, Math.abs(across) - p.half);
+    if (!best || past < best.past - 1e-9) best = { piece: p, a, across, past };
+  }
+  const { piece, across } = best, a = Math.min(piece.long, Math.max(0, best.a));
+  return { piece, across, s: piece.s + a, angle: piece.angle + (piece.turn ? piece.turn * a / piece.radius : 0), ...height(road, piece, a), hole: piece.kind === 'j' };
+}
+// What is under the wheels there. A thing covers its side of the tile: side -1 left, 0 the middle, 1 right.
+function groundAt(at) {
+  for (const t of at.piece.things) if (Math.abs(at.across - t.side * at.piece.half * 0.55) < at.piece.half * 0.45) return GROUND[t.what];
+  return GROUND.road;
+}
+
+// The racing line, as points every few metres with how far across it runs there and how tight it is. Each point moves
+// sideways until it bends as much as its neighbours do on average, again and again: so the bends grow wide and even.
+const STEP_ = 4, SPARE = 1.9;
+const bendOf = (a, b, c) => 2 * ((b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x)) / (Math.hypot(b.x - a.x, b.z - a.z) * Math.hypot(c.x - b.x, c.z - b.z) * Math.hypot(c.x - a.x, c.z - a.z));
+function racingLine(road) {
+  const n = Math.round(road.length / STEP_), points = Array.from({ length: n }, (_, i) => { const s = i / n * road.length, { piece, x, z, angle } = spot(road, s); return { s, x, z, mx: x, mz: z, nx: -Math.sin(angle), nz: Math.cos(angle), room: piece.half - SPARE, across: 0 }; });
+  const at = i => points[mod(i, n)], move = (p, across) => { p.across = Math.min(p.room, Math.max(-p.room, across)); p.x = p.mx + p.nx * p.across; p.z = p.mz + p.nz * p.across; }, NUDGE = 0.01;
+  for (let turn = 0; turn < 400; turn++) for (let i = 0; i < n; i++) {
+    const [a, b, p, c, d] = [at(i - 2), at(i - 1), points[i], at(i + 1), at(i + 2)], goal = (bendOf(a, b, p) + bendOf(p, c, d)) / 2, now = bendOf(b, p, c), from = p.across;
+    const more = bendOf(b, { x: p.x + p.nx * NUDGE, z: p.z + p.nz * NUDGE }, c);
+    move(p, from + (goal - now) / (more - now) * NUDGE * 0.8);
+  }
+  return points.map((p, i) => ({ s: p.s, across: p.across, bend: bendOf(at(i - 1), p, at(i + 1)) }));
+}
+// The line at a distance from the start, between two of its points.
+function lineAt(road, s) {
+  const { line } = road, k = mod(s, road.length) / road.length * line.length, i = Math.floor(k) % line.length, a = line[i], b = line[(i + 1) % line.length], f = k - Math.floor(k);
+  return { across: a.across + (b.across - a.across) * f, bend: a.bend + (b.bend - a.bend) * f };
+}
+
+// What is wrong with a road, as a list of plain sentences; an empty list means it holds together.
+function faults(road) {
+  const { pieces, end } = road, wrong = [], cells = new Map();
+  if (pieces.length < 16 || pieces.length > 60) wrong.push(`${pieces.length} tiles, not 16 to 60`);
+  if (end.x || end.z) wrong.push(`ends ${end.x / TILE} east and ${end.z / TILE} south of the start`);
+  if (end.dir) wrong.push('ends looking another way');
+  if (end.level) wrong.push(`ends ${end.level} levels up`);
+  if (pieces.some(p => p.level + p.up < 0)) wrong.push('goes below the ground');
+  if (pieces[0].kind !== 's' || pieces.at(-1).kind !== 's') wrong.push('the start line needs a straight on both sides');
+  pieces.forEach((p, i) => { if (p.kind === 'j' && nextTo(road, i + 1).kind === 'j' && nextTo(road, i + 2).kind === 'j') wrong.push(`the gap at ${i} is too long`); });
+  for (const p of pieces) for (const key of cellsOf(p)) {
+    const low = Math.min(p.level, p.level + p.up), high = Math.max(p.level, p.level + p.up);
+    for (const q of cells.get(key) ?? []) if (Math.max(low - q.high, q.low - high) < 2) wrong.push(`tiles ${q.n} and ${p.n} run into each other`);
+    cells.set(key, [...cells.get(key) ?? [], { n: p.n, low, high }]);
+  }
+  return wrong;
+}
+// The squares of the plan a piece stands on.
+function cellsOf(p) {
+  const cos = Math.round(Math.cos(p.angle)), sin = Math.round(Math.sin(p.angle)), wide = p.radius > TILE ? [0, 1] : [0], out = [];
+  for (const f of wide) for (const r of wide) out.push(`${Math.floor((p.x + (cos * (f + 0.5) - sin * p.turn * r) * TILE) / TILE)},${Math.floor((p.z + (sin * (f + 0.5) + cos * p.turn * r) * TILE) / TILE)}`);
+  return out;
+}
+// A short mark of a road, kept with its best laps: a changed road starts new ones.
+const markOf = ({ road, things = [] }) => { let h = 5381; for (const c of road + JSON.stringify(things)) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
+// The tracks, as data: the road is read by road.js. `things` lie on a tile (at), on its left (-1), middle (0) or right (1).
+const LAPS = 4;
+const TRACKS = [
+  { id: 'plughole', song: 'exposure', road: 's5 R s u s r s3 b s3 R s d s r s2', things: [{ at: 6, side: -1, what: 'soft' }] },
+  { id: 'low_water', song: 'depot', road: 's4 r s2 r s2 r u2 s d2 l s3 l s2 l s2', things: [{ at: 18, side: 1, what: 'soft' }] },
+];
+// How vans move, slide, fly, land and hit each other. No drawing in here. Metres, seconds and radians; angle 0 looks
+// east, and angles grow clockwise as seen from above. A van is { kind, x, y, z, angle, vx, vy, vz, spin, air, ... }.
+// Grown out of Write-Off's motor.js.
+
+// push: how hard it pulls away. top: its top speed. grip: how fast it stops sliding sideways. turn: how fast it turns.
+const VANS = {
+  stopgap: { long: 4.4, wide: 2, push: 15, top: 26, grip: 6.5, turn: 2.9, heavy: 1.3 },
+};
+const FALL = 13, SPRING = 3;                                  // how fast things fall, and a landing nobody feels
+const REVERSE = 0.35, FLOAT = 0.04;
+// What a van is like now: `tune` stands in for its kind when parts have changed it.
+const spec = van => van.tune ?? VANS[van.kind];
+const newVan = (kind, { x, y = 0, z, angle }) => ({ kind, x, y, z, angle, vx: 0, vy: 0, vz: 0, spin: 0, air: false, high: 0, loose: 0 });
+const speedOf = van => Math.hypot(van.vx, van.vz);
+// How fast it goes the way it points (negative when it goes backwards), and how fast it slides to its right.
+const ahead = van => van.vx * Math.cos(van.angle) + van.vz * Math.sin(van.angle);
+const slide = van => van.vz * Math.cos(van.angle) - van.vx * Math.sin(van.angle);
+
+// One step over the ground. gas -1..1 (against the way it goes, it brakes), steer -1..1, hand: the handbrake.
+// ground: { grip, drag } from the road; hill: how steeply the way it points goes up.
+function drive(van, { gas = 0, steer = 0, hand = false }, dt, ground = { grip: 1, drag: 0 }, hill = 0) {
+  const k = spec(van), cos = Math.cos(van.angle), sin = Math.sin(van.angle);
+  let along = ahead(van), side = slide(van);
+  const pace = Math.abs(along), fast = Math.min(1, pace / k.top);
+  if (!van.air) {
+    const braking = gas * along < 0 && pace > 0.5, limit = gas > 0 ? k.top : k.top * REVERSE;
+    along += (gas * (braking ? 28 : k.push * Math.max(0, 1 - (along / limit) ** 2)) - hill * FALL) * dt;
+    along *= Math.exp(-(hand ? 0.9 : gas ? 0.02 : 0.5) * dt - ground.drag * fast * dt);
+    // Tyres hold less the faster it goes, least with the handbrake on, and hardly just after a landing. What a slide
+    // loses sideways goes partly into the way the van points, so a slide swings round instead of only stopping.
+    const hold = k.grip * ground.grip * (1 - 0.4 * fast * fast) * (hand ? 0.28 : 1) * (van.loose > 0 ? 0.5 : 1), left = side * Math.exp(-hold * dt);
+    along = Math.sign(along) * Math.sqrt(along * along + 0.45 * (side * side - left * left)); side = left;
+  }
+  van.loose = Math.max(0, van.loose - dt);
+  // It turns as it rolls: hardly at a crawl, most at a middling pace, less when fast, and only a little in the air.
+  const want = steer * k.turn * Math.min(1, pace / 5) * (1 - 0.42 * fast) * Math.sign(along) * (hand ? 1.3 : 1) * (van.air ? 0.3 : 1);
+  van.spin += (want - van.spin) * (1 - Math.exp(-(van.air ? 4 : 14) * dt));
+  van.vx = along * cos - side * sin; van.vz = along * sin + side * cos;
+  van.angle += van.spin * dt;
+  van.x += van.vx * dt; van.z += van.vz * dt;
+}
+
+// Up and down. floor: { y, climb } is how high the road is there and how fast it rises under the van, or null when
+// there is none. The van leaves it when it falls away faster than the van does. Returns how hard it landed, or 0.
+function fly(van, floor, dt) {
+  van.vy -= FALL * dt; van.y += van.vy * dt;
+  if (!floor || van.y > floor.y + FLOAT) { van.air = true; van.high += dt; return 0; }
+  const hard = van.air ? floor.climb - van.vy : 0;
+  van.y = Math.max(van.y, floor.y); if (van.vy < floor.climb) van.vy = floor.climb;
+  van.air = false; van.high = 0;
+  if (hard <= SPRING) return 0;
+  const lost = 1 - Math.min(0.2, (hard - SPRING) * 0.03 * (spec(van).land ?? 1));
+  van.vx *= lost; van.vz *= lost; van.loose = 0.18;
+  return hard;
+}
+
+// Three circles along a van stand for its body.
+function circles(van) {
+  const { long, wide } = spec(van), r = wide / 2, reach = long / 2 - r, cos = Math.cos(van.angle), sin = Math.sin(van.angle);
+  return [reach, 0, -reach].map(d => ({ x: van.x + cos * d, z: van.z + sin * d, r }));
+}
+// A push at a point, which also turns the van.
+const inertia = van => { const { long, wide, heavy } = spec(van); return heavy * (long * long + wide * wide) / 12; };
+function shove(van, x, z, px, pz) {
+  const { heavy } = spec(van);
+  van.vx += px / heavy; van.vz += pz / heavy;
+  van.spin += ((x - van.x) * pz - (z - van.z) * px) / inertia(van);
+}
+const paceAt = (van, x, z) => [van.vx - van.spin * (z - van.z), van.vz + van.spin * (x - van.x)];
+const easeAt = (van, x, z, nx, nz) => { const arm = (x - van.x) * nz - (z - van.z) * nx; return 1 / spec(van).heavy + arm * arm / inertia(van); };
+
+// Two vans: parts them if they touch, and swaps their pushes. Returns how hard they met, or 0.
+function collide(a, b) {
+  if (Math.abs(a.y - b.y) > 1.8) return 0;                            // one flies over the other, or a bridge is between them
+  let worst = null;
+  for (const p of circles(a)) for (const q of circles(b)) {
+    const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1e-6, deep = p.r + q.r - d;
+    if (deep > 0 && (!worst || deep > worst.deep)) worst = { deep, nx: dx / d, nz: dz / d, x: p.x + dx / d * p.r, z: p.z + dz / d * p.r };
+  }
+  if (!worst) return 0;
+  const { nx, nz, deep, x, z } = worst, ma = spec(a).heavy, mb = spec(b).heavy, share = mb / (ma + mb);
+  a.x -= nx * deep * share; a.z -= nz * deep * share; b.x += nx * deep * (1 - share); b.z += nz * deep * (1 - share);
+  const [ax, az] = paceAt(a, x, z), [bx, bz] = paceAt(b, x, z), into = (ax - bx) * nx + (az - bz) * nz;
+  // Stryker disable next-line EqualityOperator: with no closing speed the push is nothing, and 0 is returned either way
+  if (into <= 0) return 0;
+  const push = into * 1.3 / (easeAt(a, x, z, nx, nz) + easeAt(b, x, z, nx, nz));
+  shove(a, x, z, -nx * push, -nz * push); shove(b, x, z, nx * push, nz * push);
+  return into;
+}
+// The rails along a road. They hold a van in, turn it along the road, and cost it some speed. No drawing in here.
+
+const RAIL = 1.1;                                             // how high a rail stands above the road
+// Keeps a van between the rails of the road near piece `near`. Returns { hard, x, z, side }: how hard it hit at the
+// worst place, in metres a second, or null. A van that flies higher than the rail goes over it.
+function rails(road, van, near) {
+  let worst = null;
+  for (let k = 0; k < 3; k++) {
+    const c = circles(van)[k], at = onRoad(road, c.x, c.z, near), side = Math.sign(at.across), deep = Math.abs(at.across) + c.r - at.piece.half;
+    if (at.hole || deep <= 0 || van.y - at.y > RAIL) continue;
+    // Inwards, straight across the road.
+    const nx = Math.sin(at.angle) * side, nz = -Math.cos(at.angle) * side, x = c.x + nx * (deep - c.r), z = c.z + nz * (deep - c.r);
+    van.x += nx * deep; van.z += nz * deep;
+    const [vx, vz] = paceAt(van, x, z), into = -(vx * nx + vz * nz);
+    // Stryker disable next-line EqualityOperator: with no closing speed the push is nothing either way
+    if (into <= 0) continue;
+    // Springs back a little, and rubs: a scrape along a rail costs speed, but never stops a van dead.
+    const push = into * 1.25 / easeAt(van, x, z, nx, nz), tx = -nz, tz = nx, along = vx * tx + vz * tz, rub = -Math.sign(along) * Math.min(Math.abs(along) * 0.2, push * 0.12);
+    shove(van, x, z, nx * push + tx * rub, nz * push + tz * rub);
+    // And it helps the nose round to the road's way, the more the harder it hit, so that nobody stays pinned to it.
+    van.spin += Math.max(-1.6, Math.min(1.6, turnTo(at.angle - van.angle))) * Math.min(1, into / 5);
+    if (!worst || into > worst.hard) worst = { hard: into, x, z, side };
+  }
+  return worst;
+}
+// From what the hands do to what the wheels do. Turning: left and right turn the van. Pointing: the van goes the way
+// it is pointed on the screen, whichever way it looks. No page in here.
+
+// The view looks from the south-east, so "up" on the screen is north-west. right, down: -1..1 on the screen.
+const VIEW = Math.PI / 4;
+const pointOf = (right, down) => right || down ? turnTo(Math.atan2(down, right) - VIEW) : null;
+
+// How far to turn for a wish that lies `off` the road's own way. Near the road's way the road wins half: a finger, or
+// one arrow key for a road that runs across the screen, need not be exact. A clear wish to go elsewhere counts fully.
+const NEAR = 1.05, FAR = 2.1;
+const along_ = off => { const a = Math.abs(off); return a < NEAR ? off * 0.45 : a < FAR ? Math.sign(off) * (NEAR * 0.45 + (a - NEAR) * (FAR - NEAR * 0.45) / (FAR - NEAR)) : off; };
+
+// point: the way to go, or null for hands off. road: the way the road goes a little ahead of the van.
+function pointed(van, point, road, { hand = false, gas = 1 } = {}) {
+  if (point === null) return { gas: 0, steer: 0, hand };
+  const goal = road + along_(turnTo(point - road)), off = turnTo(goal - van.angle), wide = Math.abs(off), pace = speedOf(van);
+  if (wide > 2 && ahead(van) > 7) return { gas: -1, steer: 0, hand };                   // pulled back: brake first
+  const steer = Math.max(-1, Math.min(1, off * 3 - van.spin * 0.12)), ease = wide > 0.45 && pace > spec(van).top * 0.62;
+  return { gas: ease ? 0 : gas, steer, hand };
+}
+// The hands' wish as it comes from the page -> what drive() wants. style: 'turn' or 'point'. auto: the throttle holds itself.
+function wheels(van, { gas = 0, steer = 0, hand = false, point }, road, { auto = false } = {}) {
+  if (point !== undefined) return pointed(van, point, road, { hand });
+  return { gas: auto && gas >= 0 ? 1 : gas, steer, hand };
+}
+// The ghost of a lap: where the van was, a few times a second. Kept as whole numbers, so that it saves small.
+const BEAT = 1 / 15;
+const FIELDS = 5, FINE = 100, LONGEST = 120 / BEAT;                      // x, y, z, angle, distance; centimetres; two minutes
+const newTape = () => ({ list: [], next: 0 });
+// Call every step with the lap's own clock: it notes one place for each beat that has gone by.
+function note(tape, time, { x, y, z, angle }, way) {
+  if (time < tape.next || tape.list.length >= LONGEST * FIELDS) return;
+  tape.next += BEAT; tape.list.push(...[x, y, z, angle, way].map(v => Math.round(v * FINE)));
+}
+const lapOf = (tape, time) => ({ time: Math.round(time * 1000) / 1000, list: tape.list });
+
+// Where the ghost is at a time, between two of its places; past its end it stays there.
+function ghostAt(lap, time) {
+  const n = lap.list.length / FIELDS, k = Math.min(n - 1, Math.max(0, time / BEAT)), i = Math.min(n - 2, Math.floor(k)), f = k - i, v = j => (lap.list[i * FIELDS + j] + (lap.list[(i + 1) * FIELDS + j] - lap.list[i * FIELDS + j]) * f) / FINE;
+  return { x: v(0), y: v(1), z: v(2), angle: v(3), way: v(4) };
+}
+// When the ghost had come that far.
+function ghostTime(lap, way) {
+  const { list } = lap, n = list.length / FIELDS, at = i => list[i * FIELDS + 4] / FINE;
+  let i = 0; while (i < n && at(i) < way) i++;
+  if (i === 0) return 0;
+  if (i === n) return lap.time;
+  return (i - 1 + (way - at(i - 1)) / (at(i) - at(i - 1))) * BEAT;
+}
+// A saved lap is only believed if every number holds up.
+const sound_ = lap => !!lap && Number.isFinite(lap.time) && lap.time > 5 && lap.time < 600 && Array.isArray(lap.list) && lap.list.length >= FIELDS * 2 && lap.list.length % FIELDS === 0 && lap.list.length <= LONGEST * FIELDS && lap.list.every(Number.isInteger);
+// A race: the countdown, laps, falling and coming back, and the ghost to beat. No drawing in here: tick() leaves
+// what happened in race.events, as data. The same hands at the same steps always give the same race.
+
+const COUNT = 4, GRID = 7;                                    // stick clicks before the start; metres behind the line
+const KNOCK = 3, LOST = 0.8, STUCK = 2.5, AGAIN = 9, BACKWARDS = 1.2;
+// ghost: { time, list } of the lap to beat, or null. pulse: seconds between two clicks of the countdown.
+function newRace(road, { laps = 4, ghost = null, kind = 'stopgap', pulse = 0.8 } = {}) {
+  const at = spot(road, -GRID);
+  return { road, laps, ghost, pulse, van: newVan(kind, at), at: onRoad(road, at.x, at.z, at.piece.n), way: -GRID, count: COUNT * pulse, clicks: COUNT + 1, time: 0, lap: 0, lapTime: 0, times: [],
+    best: ghost?.time ?? null, tape: newTape(), record: ghost, off: false, down: 0, still: 0, wrong: 0, warned: false, over: null, events: [] };
+}
+const running = race => race.count <= 0;
+// The way the road goes a little ahead of the van: what a player looks at.
+const roadAhead = race => spot(race.road, race.at.s + 3 + speedOf(race.van) * 0.3).angle;
+// How far behind the ghost, in seconds; less than nothing is ahead of it, and null is no ghost, or no lap yet.
+const gap = race => race.ghost && race.way > 0 ? race.lapTime - ghostTime(race.ghost, race.way - race.lap * race.road.length) : null;
+
+function tick(race, hands, dt, how = {}) {
+  const { road, van, events } = race;
+  if (!running(race)) {
+    race.count -= dt; const n = Math.max(0, Math.ceil(race.count / race.pulse - 1e-9));
+    if (n !== race.clicks) { race.clicks = n; events.push({ what: 'count', n }); }
+    return;
+  }
+  race.time += dt;
+  if (race.down) { race.down += dt; van.vy -= 13 * dt; van.y += van.vy * dt; van.x += van.vx * dt; van.z += van.vz * dt; if (race.down > LOST) rescue(race); clock(race, dt); return; }
+  const { gas, steer, hand } = wheels(van, hands, roadAhead(race), how), was = race.at;
+  drive(van, { gas, steer, hand }, dt, van.air ? undefined : groundAt(was), was.slope * Math.cos(van.angle - was.angle));
+  if (!race.off) { const hit = rails(road, van, was.piece.n); if (hit) events.push({ what: hit.hard > KNOCK ? 'knock' : 'scrape', ...hit }); }
+  const at = race.at = onRoad(road, van.x, van.z, was.piece.n);
+  // Over the rail and outside, or into a gap: nothing carries it any more.
+  if (Math.abs(at.across) > at.piece.half + 0.5 || van.y < at.y - 1) race.off = true;
+  const flew = van.high, hard = fly(van, race.off || at.hole ? null : { y: at.y, climb: at.slope * (van.vx * Math.cos(at.angle) + van.vz * Math.sin(at.angle)) }, dt);
+  if (hard) events.push({ what: 'land', hard, flew });
+  if (van.y < at.y - 3) { race.down = dt; events.push({ what: 'fell' }); }
+  const step = turnTo((at.s - was.s) / road.length * Math.PI * 2) / (Math.PI * 2) * road.length;       // over the line, the distance starts again
+  race.way += step; clock(race, dt);
+  // Standing still with a foot down means stuck; going back for a while means lost.
+  race.still = gas && speedOf(van) < 1.5 ? race.still + dt : 0; if (race.still > STUCK) rescue(race);
+  race.wrong = step < -0.01 ? race.wrong + dt : 0; if (!race.wrong) race.warned = false;
+  if (race.wrong > BACKWARDS && !race.warned) { race.warned = true; events.push({ what: 'wrong' }); }
+}
+
+// The lap's clock runs from line to line, so that a standing start costs nothing in it.
+function clock(race, dt) {
+  const { road, van } = race, end = (race.lap + 1) * road.length;
+  if (race.way < 0 || race.over) return;
+  if (race.way >= end) {
+    const time = race.lapTime, lap = lapOf(race.tape, time), best = race.best === null || time < race.best;
+    race.times.push(time); race.lap++; if (best) { race.best = time; race.record = race.ghost = lap; }
+    race.tape = newTape(); race.lapTime = 0;
+    race.events.push({ what: 'lap', n: race.lap, time, best, last: race.lap === race.laps - 1 });
+    if (race.lap === race.laps) { race.over = { time: race.time, times: race.times, fastest: Math.min(...race.times) }; race.events.push({ what: 'over' }); return; }
+  }
+  note(race.tape, race.lapTime, van, race.way - race.lap * road.length); race.lapTime += dt;
+}
+
+// Back on the road, at the last tile with room to get going: never on a slope or a gap, nor just before one.
+function gateBefore(road, n) {
+  while ('jud'.includes(nextTo(road, n).kind) || [1, 2, 3].some(k => nextTo(road, n + k).kind === 'j')) n--;
+  return nextTo(road, n);
+}
+function rescue(race) {
+  const { road, van } = race, p = gateBefore(road, race.at.piece.n), at = spot(road, p.s + 1), back = turnTo((at.piece.s + 1 - race.at.s) / road.length * Math.PI * 2) / (Math.PI * 2) * road.length;
+  Object.assign(van, { x: at.x, y: at.y, z: at.z, angle: at.angle, vx: Math.cos(at.angle) * AGAIN, vz: Math.sin(at.angle) * AGAIN, vy: 0, spin: 0, air: false, high: 0, loose: 0 });
+  race.way += back; Object.assign(race, { at: onRoad(road, at.x, at.z, p.n), off: false, down: 0, still: 0, wrong: 0 });
+  race.events.push({ what: 'back' });
+}
+// Drivers without hands: they drive with the same inputs as a player. Used to measure the tracks, to show the game on
+// its title, and to take the wheel after the finish; later they are the rivals. No drawing in here.
+
+// How fast the line can be driven at each of its points: as fast as the bend allows, and slow enough to brake for what comes.
+const BITE = 13, BRAKES = 15;
+function planOf(road, k, nerve = 1) {
+  const { line } = road, n = line.length, step = road.length / n;
+  const plan = line.map(({ bend }) => { const b = Math.abs(bend) + 1e-6; return Math.min(k.top * 1.2, nerve * Math.min(k.turn / (b + 0.42 * k.turn / k.top), Math.sqrt(BITE * k.grip / 6.5 / b))); });
+  for (let i = 2 * n - 1; i >= 0; i--) plan[i % n] = Math.min(plan[i % n], Math.sqrt(plan[(i + 1) % n] ** 2 + 2 * BRAKES * step));
+  return plan;
+}
+// late: seconds between seeing and doing. rough: 0 drives the line, 1 misses it by up to two metres and misjudges corners.
+// keys: only full left or right, as on a keyboard. point: steers by pointing, in the eight ways that arrow keys give.
+function newDriver(road, van, { late = 0, rough = 0, keys = false, point = false, seed = 1, nerve = 0.97 } = {}) {
+  return { late, rough, keys, point, plan: planOf(road, spec(van), nerve), roll: dice(seed), queue: [], clock: 0, change: 0, miss: 0, judge: 1 };
+}
+function think(driver, race, dt) {
+  const { road, van, at } = race, { plan, rough, roll } = driver, pace = speedOf(van);
+  driver.clock += dt;
+  if (driver.clock >= driver.change) { driver.change += 0.7; driver.miss = (roll() * 2 - 1) * 2 * rough; driver.judge = 1 + (roll() * 2 - 0.8) * 0.16 * rough; }
+  const far = at.s + 4 + pace * 0.36, aim = spot(road, far, lineAt(road, far).across + driver.miss), way = Math.atan2(aim.z - van.z, aim.x - van.x), off = turnTo(way - van.angle);
+  const wish = plan[Math.floor((((at.s + pace * 0.06) / road.length) % 1) * plan.length)] * driver.judge, gas = pace < wish ? 1 : pace > wish + 1.5 ? -1 : 0;
+  let hands;
+  if (driver.point) { const eighth = Math.round((way + VIEW) / (Math.PI / 4)) * Math.PI / 4; hands = { point: gas < 0 ? null : pointOf(Math.cos(eighth), Math.sin(eighth)) }; }
+  else hands = { gas, steer: driver.keys ? (Math.abs(off) > 0.09 ? Math.sign(off) : 0) : Math.max(-1, Math.min(1, off * 3)) };
+  driver.queue.push({ at: driver.clock + driver.late, hands });
+  let now = { gas: 0, steer: 0 };
+  while (driver.queue.length && driver.queue[0].at <= driver.clock + 1e-9) now = driver.last = driver.queue.shift().hands;
+  return driver.last ?? now;
+}
+// The race conducts the band: who leads, who is silent, and what the last lap does. It only asks; song.js decides at
+// the bar line. Later each van carries one part. With one van, the guitar is yours and your best lap plays the keys.
+
+const MINE = 'guitar', GHOST = 'keys';
+const CLEAR = 0.15, SETTLED = 3;                                     // seconds that count as really ahead; bars before a new lap may change the section
+const orderFor = lead => lead === MINE ? [MINE, 'drums', 'bass', GHOST] : [GHOST, MINE, 'drums', 'bass'];
+
+// Once a step, before the race's events are cleared.
+function conduct(show, race) {
+  const by = gap(race), first = wanted(show)[0], lead = by === null ? MINE : by > CLEAR ? GHOST : by < -CLEAR ? MINE : first;
+  if (lead !== first) askOrder(show, orderFor(lead));
+  for (const e of race.events) {
+    if (e.what === 'fell') wreck(show, MINE);
+    if (e.what === 'back') mend(show, MINE);
+    if (e.what === 'lap' && e.last) askLastLap(show, true);
+    if (e.what === 'lap' && show.since >= SETTLED) askSection(show);
+  }
+}
+// The last bar of a race: everybody's first stroke of it, all together, and held.
+function closing(bar) {
+  const first = {}; for (const e of bar.events) first[e.part] = Math.min(first[e.part] ?? Infinity, e.step);
+  return { ...bar, events: bar.events.filter(e => e.step === first[e.part]).map(e => ({ ...e, step: 0, long: bar.seconds, fall: false, takes: e.takes.map(t => ({ ...t, at: 0 })) })) };
+}
 
 // ---- Glow, music and slow motion -----------------------------------------------------------------
 let composer = null, slow = 0;
@@ -1239,25 +1749,62 @@ function fuse(group, keep = new Set()) {
   for (const c of gone) c.removeFromParent(); group.add(...made); return group;
 }
 const scrap = group => { scene.remove(group); group.traverse(o => { if (o.userData.fused) o.geometry.dispose(); }); };
-// ---- The sound test: four amplifiers in race order, and the buttons. What is played is in song.js, how it sounds in band.js. ----
+// ---- The band at work: tuning up, feeding it bar by bar, and what sounds now. The same for the race and the sound test. ----
 const DARK = PALETTE.mode === 'dark', clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const TINT = { guitar: 'red', bass: 'blue', drums: 'yellow', keys: 'green' }, SONG_IDS = Object.keys(SONGS), AHEAD = 0.25, DECIDE = 0.12;
-const pots = kitchen(48000), stacks = {}, beat = {}, cards = {};
-let hall = null, quietAt = 0, show_ = null, crew = null, nextAt = 0, bars = [], heard = null, loud = null, chosen = 0, seenTo = 0, tone = GUITARS.includes(saved.get('guitar', '')) ? saved.get('guitar', '') : 'crunch', lates = 0;
+const TINT = { guitar: 'red', bass: 'blue', drums: 'yellow', keys: 'green' }, AHEAD = 0.25, DECIDE = 0.12, RING = 2.6;
+const pots = kitchen(48000), beat = { guitar: 0, bass: 0, drums: 0, keys: 0 };
+let hall = null, quietAt = 0, show_ = null, crew = null, nextAt = 0, bars = [], heard = null, loud = null, seenTo = 0, tone = GUITARS.includes(saved.get('guitar', '')) ? saved.get('guitar', '') : 'crunch', lates = 0, ending = 0;
 
-function build() {
-  buildGlow(0.4, 0.7);
+function openStage(song, seed) { show_ = openShow(SONGS, song, { seed }); heard = null; ending = 0; nextAt = 0; bars = []; crew?.stop(); }
+function herald(text, seconds = 1.6) { $('herald').textContent = text; $('herald').className = 'show'; clearTimeout(herald.timer); herald.timer = setTimeout(() => { $('herald').className = ''; }, seconds * 1000); }
+
+// Fed once per picture: a bar is settled a tenth of a second before its line, and notes go out just before they sound.
+// on: whether it plays now. wait: seconds until the first bar, for a countdown. news: what to do when the bar line changes something.
+function feed(dt, on, wait = 0, news = () => {}) {
+  for (const part of PARTS) beat[part] *= Math.exp(-dt * 9);
+  if (pots.done < 1) { pots.step(Math.max(5, dt * 300)); put_('tuning', say('tuningUp', { n: Math.floor(pots.done * 100) })); return; }
+  put_('tuning', say('tuned'));
+  if (!crew) {
+    if (!on) return;
+    // The music has an audio context of its own: it may answer a little later than the clicks of the menus, and in return it doesn't stutter on a busy computer.
+    try { hall ??= new AudioContext({ latencyHint: 'playback' }); } catch { put_('tuning', say('noSound')); return; }
+    crew = createBand(hall, pots.pantry, { guitar: tone }); loud = null; log('info', 'band', { rate: hall.sampleRate, delay: hall.baseLatency });
+  }
+  const audible = (on || ending > 0) && !_muted, now = hall.currentTime;
+  if (audible !== loud) { loud = audible; crew.volume.gain.cancelScheduledValues(now); crew.volume.gain.setTargetAtTime(audible ? 1 : 0, now, 0.03); }
+  if (!on) {                                                        // a paused band costs nothing; a finished one rings out first
+    if (ending > now) { crew.pump(now + AHEAD); return; }
+    ending = 0; if (nextAt) { crew.stop(); nextAt = 0; bars = []; quietAt = now + 0.25; } if (quietAt && now > quietAt) { quietAt = 0; hall.suspend(); } return;
+  }
+  if (hall.state !== 'running') { hall.resume(); return; }
+  if (nextAt < now - 0.2) nextAt = now + Math.max(0.15, wait);       // the start, or after a long stall
+  while (!ending && nextAt < now + DECIDE) { const last = show_.done, next = nextBar(show_), bar = last ? closing(next) : next; crew.play(bar, nextAt); bars.push({ bar, t: nextAt }); nextAt += bar.seconds; if (last) ending = nextAt + RING - bar.seconds; }
+  const late = crew.pump(now + AHEAD); if (late) { lates += late; log('warn', 'late notes', late); }
+  while (bars.length > 1 && bars[1].t <= now) bars.shift();
+  if (bars[0] && bars[0].t <= now) {
+    if (heard !== bars[0].bar) { const was = heard; heard = bars[0].bar; news(was); }
+    for (const e of heard.events) { const at = bars[0].t + e.takes[0].at; if (at > seenTo && at <= now && !show_.out.has(e.part)) beat[e.part] = Math.max(beat[e.part], e.takes[0].force); }
+  }
+  seenTo = now;
+}
+const testNews = was => { paint(); if (['song', 'section', 'leader', 'up'].some(k => heard[k] !== was?.[k])) tell(standing()); };
+// ---- The sound test: four amplifiers in race order, and the buttons. What is played is in song.js, how it sounds in band.js. ----
+const SONG_IDS = Object.keys(SONGS), stacks = {}, cards = {}, testRoom = new THREE.Group();
+let chosen = 0;
+
+function buildTest() {
+  scene.add(testRoom); testRoom.visible = false;
   const ground = new THREE.Color(PALETTE.background), mix = (name, k) => new THREE.MeshStandardMaterial({ color: ground.clone().lerp(new THREE.Color(PALETTE[name]), k), roughness: 0.7 });
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(17, 0.2, 5), mix('foreground', 0.18)); floor.position.y = -0.1; floor.receiveShadow = true; scene.add(floor);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(17, 0.2, 5), mix('foreground', 0.18)); floor.position.y = -0.1; floor.receiveShadow = true; testRoom.add(floor);
   // The best place is on the left and nearest, on the highest step.
-  for (let i = 0; i < 4; i++) { const h = 0.8 - i * 0.2, step = new THREE.Mesh(new THREE.BoxGeometry(3.3, h, 3), mix('foreground', 0.3)); step.position.set(placeX(i), h / 2, 0); step.receiveShadow = true; scene.add(step); }
+  for (let i = 0; i < 4; i++) { const h = 0.8 - i * 0.2, step = new THREE.Mesh(new THREE.BoxGeometry(3.3, h, 3), mix('foreground', 0.3)); step.position.set(placeX(i), h / 2, 0); step.receiveShadow = true; testRoom.add(step); }
   const shapes = { guitar: new THREE.ConeGeometry(0.3, 0.6, 3), bass: new THREE.BoxGeometry(0.5, 0.5, 0.3), drums: new THREE.CylinderGeometry(0.35, 0.35, 0.3, 20), keys: new THREE.TorusGeometry(0.28, 0.1, 10, 24) };
   PARTS.forEach((part, i) => {
     const g = new THREE.Group(), box_ = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.2, 1.2), mix('foreground', 0.42)); box_.position.y = 1.1; g.add(box_);
     const cone = new THREE.MeshStandardMaterial({ color: PALETTE[TINT[part]], emissive: PALETTE[TINT[part]], emissiveIntensity: 0, roughness: 0.6 }), cones = [];
     for (const [x, y] of [[-0.55, 0.6], [0.55, 0.6], [-0.55, 1.6], [0.55, 1.6]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.26, 0.12, 24), cone); c.rotation.x = Math.PI / 2; c.position.set(x, y, 0.62); g.add(c); cones.push(c); }
     const sign = new THREE.Mesh(shapes[part], cone); sign.position.y = 2.65; g.add(sign);
-    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.part = part; } }); scene.add(g); stacks[part] = { g, cones, cone, sign }; beat[part] = 0; g.position.set(placeX(i), 0.8 - i * 0.2, 0);
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.part = part; } }); testRoom.add(g); stacks[part] = { g, cones, cone, sign }; g.position.set(placeX(i), 0.8 - i * 0.2, 0);
     const card = document.createElement('div'); card.className = 'card'; card.setAttribute('role', 'group'); card.innerHTML = '<h2></h2><p></p><div></div>';
     const button = (key, act) => { const b = document.createElement('button'); b.textContent = say(key); b.setAttribute('aria-label', `${say(part)}: ${say(key)}`); b.onclick = act; card.lastChild.append(b); return b; };
     cards[part] = { card, name: card.children[0], says: card.children[1], front: button('toFront', () => front(part)), up: button('ahead', () => shift(part, -1)), down: button('behind', () => shift(part, 1)), hush: button('hush', () => toggle(part)) };
@@ -1266,9 +1813,8 @@ function build() {
   $('b-song').onclick = otherSong; $('b-guitar').onclick = otherGuitar; $('b-section').onclick = nextSection; $('b-last').onclick = lastLap; fill($('b-section'), 'nextPart'); fill($('b-last'), 'lastLap'); $('band').setAttribute('aria-label', say('title'));
 }
 const placeX = i => (i - 1.5) * 3.8;
-function resized() { const narrow = innerWidth < 701; fitCamera(15.6, 7.5, { tilt: 0.42, target: [0, narrow ? -4 : 0.6, 1.4], margin: 0.96 }); fitPixels(); }
-function reset() { score = 0; show_ = openShow(SONGS, SONG_IDS[0], { seed: FIXED_SEED ? 1 : Date.now() }); heard = null; nextAt = 0; bars = []; chosen = 0; paint(); }
-function herald(text, seconds = 1.6) { $('herald').textContent = text; $('herald').className = 'show'; clearTimeout(herald.timer); herald.timer = setTimeout(() => { $('herald').className = ''; }, seconds * 1000); }
+function fitTest() { const narrow = innerWidth < 701; fitCamera(15.6, 7.5, { tilt: 0.42, target: [0, narrow ? -4 : 0.6, 1.4], margin: 0.96 }); fitPixels(); }
+function resetTest() { score = 0; openStage(SONG_IDS[0], FIXED_SEED ? 1 : Date.now()); chosen = 0; paint(); }
 
 // ---- What the buttons and keys do
 const front = part => { askFront(show_, part); paint(); }, shift = (part, by) => { askMove(show_, part, by); paint(); };
@@ -1296,7 +1842,7 @@ function paint() {
   put_('song', heard ? SONGS[heard.song].title : ''); put_('where', whereNow()); put_('next', Object.keys(show_.ask).length ? say('soon') : ''); put_('tip', say('tip'));
 }
 
-function update() {
+function updateTest() {
   if (wasPressed('info')) urge(standing());
   PARTS.forEach((part, i) => { if (wasPressed(`front${i + 1}`)) front(part); if (wasPressed(`hush${i + 1}`)) toggle(part); });
   const side = (wasPressed('right') ? 1 : 0) - (wasPressed('left') ? 1 : 0), by = (wasPressed('down') ? 1 : 0) - (wasPressed('up') ? 1 : 0);
@@ -1306,41 +1852,428 @@ function update() {
   if (wasClicked(0)) { const hit_ = pick(Object.values(stacks).map(s => s.g)); if (hit_) front(hit_.object.userData.part); }
 }
 
-// The band is fed from here, once per picture: a bar is settled a tenth of a second before its line, and notes go out just before they sound.
-function feed(dt) {
-  if (pots.done < 1) { pots.step(Math.max(5, dt * 300)); put_('tuning', say('tuningUp', { n: Math.floor(pots.done * 100) })); if (state === 'playing') put_('song', say('tuningUp', { n: Math.floor(pots.done * 100) })); return; }
-  put_('tuning', say('tuned'));
-  if (!crew) {
-    if (state !== 'playing') return;
-    // The music has an audio context of its own: it may answer a little later than the clicks of the menus, and in return it doesn't stutter on a busy computer.
-    try { hall = new AudioContext({ latencyHint: 'playback' }); } catch { put_('song', say('noSound')); return; }
-    crew = createBand(hall, pots.pantry, { guitar: tone }); loud = null; log('info', 'band', { rate: hall.sampleRate, delay: hall.baseLatency });
-  }
-  const on = state === 'playing' && !_muted, now = hall.currentTime;
-  if (on !== loud) { loud = on; crew.volume.gain.cancelScheduledValues(now); crew.volume.gain.setTargetAtTime(on ? 1 : 0, now, 0.03); }
-  if (state !== 'playing') { if (nextAt) { crew.stop(); nextAt = 0; bars = []; quietAt = now + 0.25; } if (quietAt && now > quietAt) { quietAt = 0; hall.suspend(); } return; }   // a paused band costs nothing
-  if (hall.state !== 'running') { hall.resume(); return; }
-  if (nextAt < now - 0.2) nextAt = now + 0.15;                      // the start, or after a long stall
-  while (nextAt < now + DECIDE) { const bar = nextBar(show_); crew.play(bar, nextAt); bars.push({ bar, t: nextAt }); nextAt += bar.seconds; }
-  const late = crew.pump(now + AHEAD); if (late) { lates += late; log('warn', 'late notes', late); }
-  while (bars.length > 1 && bars[1].t <= now) bars.shift();
-  if (bars[0] && bars[0].t <= now) {
-    if (heard !== bars[0].bar) { const was = heard; heard = bars[0].bar; paint(); if (['song', 'section', 'leader', 'up'].some(k => heard[k] !== was?.[k])) tell(standing()); }
-    for (const e of heard.events) { const at = bars[0].t + e.takes[0].at; if (at > seenTo && at <= now && !show_.out.has(e.part)) beat[e.part] = Math.max(beat[e.part], e.takes[0].force); }
-  }
-  seenTo = now;
-}
-function draw(dt) {
-  document.body.classList.toggle('playing', state === 'playing');
-  feed(dt);
+function drawTest(dt) {
   const order = heard?.order ?? show_.order, still = calm();
   order.forEach((part, i) => {
     const s = stacks[part], quiet = show_.out.has(part), near = (a, b, k = 9) => still ? b : THREE.MathUtils.damp(a, b, k, dt), p = s.g.position;
     p.x = near(p.x, placeX(i)); p.y = near(p.y, 0.8 - i * 0.2); p.z = near(p.z, Math.abs(p.x - placeX(i)) > 0.3 ? 1.6 : 0); s.g.rotation.x = near(s.g.rotation.x, quiet ? -0.28 : 0);
-    beat[part] *= Math.exp(-dt * 9); const b = quiet ? 0 : beat[part];
+    const b = quiet ? 0 : beat[part];
     for (const c of s.cones) c.position.z = 0.62 + (still ? 0 : b * 0.12); s.cone.emissiveIntensity = (DARK ? 0.7 : 0.35) * b; s.cone.opacity = quiet ? 0.25 : 1; s.cone.transparent = quiet;
     s.sign.scale.setScalar(near(s.sign.scale.x, i === 0 && !quiet ? 1.7 : 1)); if (!still) s.sign.rotation.y += dt * (i === 0 ? 1.6 : 0.4);
   });
+}
+// ---- The Drain: the floor of an emptied reservoir, and the road across it. Built anew for each track from its road. ----
+const blendOf = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k), css = c => `#${c.getHexString()}`, stone = (color, more = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, side: THREE.DoubleSide, ...more });
+const { background: BG, foreground: FG } = PALETTE;
+const HUES = {
+  mud: blendOf(blendOf(BG, PALETTE.orange, DARK ? 0.34 : 0.3), FG, DARK ? 0.1 : 0.12), damp: blendOf(blendOf(BG, PALETTE.orange, 0.2), DARK ? '#000000' : FG, DARK ? 0.25 : 0.42), chalk: blendOf(blendOf(BG, PALETTE.orange, 0.2), DARK ? FG : '#ffffff', DARK ? 0.42 : 0.55),
+  water: blendOf(BG, blendOf(PALETTE.blue, PALETTE.cyan, 0.5), DARK ? 0.5 : 0.6), road: DARK ? blendOf(BG, FG, 0.27) : blendOf(BG, FG, 0.62), slab: DARK ? blendOf(BG, FG, 0.42) : blendOf(BG, FG, 0.3), wall: DARK ? blendOf(BG, FG, 0.34) : blendOf(BG, FG, 0.22),
+  line: DARK ? blendOf(FG, '#ffffff', 0.45) : blendOf(BG, '#ffffff', 0.6), iron: blendOf(BG, FG, DARK ? 0.62 : 0.5), dark: DARK ? blendOf(BG, '#000000', 0.45) : blendOf(FG, '#000000', 0.45), moss: blendOf(blendOf(BG, PALETTE.green, 0.5), PALETTE.yellow, 0.2),
+};
+const painter = (w, h, draw_) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw_(cv.getContext('2d'), w, h); const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 8; return map; };
+
+// Still things are gathered by material into bags, and each bag becomes one mesh.
+function bags() {
+  const all = new Map(), of = m => { if (!all.has(m)) all.set(m, { at: [], up: [], uv: [] }); return all.get(m); }, v = new THREE.Vector3(), nm = new THREE.Matrix3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  return {
+    // Four corners in a ring: [x, y, z, u, v].
+    quad(m, a, b, c, d) { const g = of(m); e1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); e2.set(d[0] - a[0], d[1] - a[1], d[2] - a[2]); if (e1.lengthSq() < 1e-9) e1.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]); e1.cross(e2).normalize(); const over = e1.y < -0.01; if (over) e1.negate(); for (const p of over ? [a, c, b, a, d, c] : [a, b, c, a, c, d]) { g.at.push(p[0], p[1], p[2]); g.up.push(e1.x, e1.y, e1.z); g.uv.push(p[3] ?? 0, p[4] ?? 0); } },
+    put(m, geometry, matrix) { const g = of(m), { position, normal, uv } = geometry.attributes, index = geometry.index, n = (index ?? position).count; nm.getNormalMatrix(matrix); for (let i = 0; i < n; i++) { const k = index ? index.getX(i) : i; v.fromBufferAttribute(position, k).applyMatrix4(matrix); g.at.push(v.x, v.y, v.z); v.fromBufferAttribute(normal, k).applyMatrix3(nm).normalize(); g.up.push(v.x, v.y, v.z); g.uv.push(uv ? uv.getX(k) : 0, uv ? uv.getY(k) : 0); } },
+    pour(into, cast = true) { for (const [m, g] of all) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(g.at, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(g.up, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(g.uv, 2)); const o = new THREE.Mesh(q, m); o.castShadow = cast && !m.userData.flat; o.receiveShadow = true; into.add(o); } },
+  };
+}
+const _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _E = new THREE.Euler(), _S = new THREE.Vector3(), _V = new THREE.Vector3();
+const place = (x, y, z, turn = 0, sx = 1, sy = sx, sz = sx, tip = 0, roll = 0) => _M.compose(_V.set(x, y, z), _Q.setFromEuler(_E.set(roll, -turn, tip, 'YXZ')), _S.set(sx, sy, sz));
+const SHAPES = { box: new THREE.BoxGeometry(1, 1, 1), tube: new THREE.CylinderGeometry(0.5, 0.5, 1, 12), cone: new THREE.CylinderGeometry(0, 0.5, 1, 10), roof: new THREE.CylinderGeometry(0, 0.72, 1, 4).rotateY(Math.PI / 4), rock: new THREE.IcosahedronGeometry(0.5, 0), ball: new THREE.SphereGeometry(0.5, 12, 8), tyre: new THREE.TorusGeometry(0.38, 0.16, 6, 14).rotateX(Math.PI / 2) };
+
+let place_ = null, M_ = null;                                       // the place as it stands: its group, moving parts and road
+function materials() {
+  const road = painter(256, 256, (c, w, h) => { const roll = dice(4); c.fillStyle = css(HUES.road); c.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { c.globalAlpha = 0.05 + roll() * 0.07; c.fillStyle = roll() < 0.5 ? '#000000' : '#ffffff'; c.fillRect(roll() * w, roll() * h, 1 + roll() * 3, 1 + roll() * 3); }
+    c.globalAlpha = 0.22; c.fillStyle = '#000000'; c.fillRect(0, 0, w, 3); c.fillRect(0, 127, w, 2); c.globalAlpha = 0.09; for (const x of [70, 150]) c.fillRect(x, 0, 36, h); });
+  // Cracked mud: the borders between the nearest of scattered points.
+  const mud = painter(384, 384, (c, w) => { const roll = dice(9), n = 9, cell = w / n, points = Array.from({ length: n * n }, () => [roll(), roll(), roll()]), data = c.createImageData(w, w); for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { let a = 1e9, b = 1e9, tone_ = 0; const cx = Math.floor(x / cell), cy = Math.floor(y / cell); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = points[((cy + j + n) % n) * n + (cx + i + n) % n], d = Math.hypot((cx + i + p[0]) * cell - x, (cy + j + p[1]) * cell - y); if (d < a) { b = a; a = d; tone_ = p[2]; } else if (d < b) b = d; } const edge = Math.min(1, (b - a) / 3.4), v = 255 * (0.78 + 0.13 * edge + 0.09 * tone_ * edge); data.data.set([v, v, v, 255], (y * w + x) * 4); } c.putImageData(data, 0, 0); });
+  const flat = (color, more) => { const m = stone(color, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...more }); m.userData.flat = true; return m; };
+  const swirl = painter(512, 128, (c, w, h) => { const roll = dice(5); c.fillStyle = css(HUES.water); c.fillRect(0, 0, w, h); c.strokeStyle = css(blendOf(HUES.water, '#ffffff', 0.6)); for (let i = 0; i < 46; i++) { const x = roll() * w, y = roll() * h, long = 40 + roll() * 120; c.globalAlpha = 0.12 + roll() * 0.4; c.lineWidth = 1 + roll() * 2.5; for (const o of [0, -w]) { c.beginPath(); c.moveTo(x + o, y); c.quadraticCurveTo(x + o + long / 2, y + 4, x + o + long, y + 14); c.stroke(); } } });
+  M_ = { deck: stone('#ffffff', { map: road }), side: stone(HUES.slab), pier: stone(blendOf(HUES.slab, HUES.dark, 0.25)), line: flat(HUES.line), kerb: flat(PALETTE.red), arrow: flat(PALETTE.yellow), rail: stone(HUES.iron, { roughness: 0.4, metalness: 0.35 }), band: stone(PALETTE.accent, { roughness: 0.5 }), soft: flat(HUES.damp, { map: mud }), slick: flat(HUES.dark, { roughness: 0.1, metalness: 0.5 }),
+    mud: tideLines(stone('#ffffff', { map: mud, vertexColors: true, side: THREE.FrontSide })), wall: stone(HUES.wall), dark: stone(HUES.dark), wood: stone(blendOf(blendOf(BG, PALETTE.orange, 0.42), HUES.dark, 0.3)), rock: stone(blendOf(HUES.mud, FG, 0.25), { flatShading: true }), red: stone(PALETTE.red), blue: stone(PALETTE.blue), pale: stone(HUES.line), yellow: stone(PALETTE.yellow), moss: stone(HUES.moss), roof: stone(blendOf(PALETTE.red, HUES.dark, 0.45)),
+    water: new THREE.MeshStandardMaterial({ color: HUES.water, roughness: 0.18, metalness: 0.25, transparent: true, opacity: 0.86 }), swirl: new THREE.MeshStandardMaterial({ map: swirl, roughness: 0.25, side: THREE.DoubleSide }), glow: new THREE.MeshBasicMaterial({ map: painter(128, 128, (c, w) => { const f = c.createRadialGradient(64, 64, 4, 64, 64, 64); f.addColorStop(0, '#6b5838'); f.addColorStop(0.5, '#2c2417'); f.addColorStop(1, '#000000'); c.fillStyle = f; c.fillRect(0, 0, w, w); }), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), lamp: new THREE.MeshBasicMaterial({ color: DARK ? '#ffe7b8' : blendOf(PALETTE.yellow, '#ffffff', 0.4) }), hole: new THREE.MeshBasicMaterial({ color: blendOf(HUES.dark, '#000000', 0.5), side: THREE.DoubleSide }) };
+}
+// Bands by height: a pale line where each water level stood, and dark, damp mud down by what is left of it.
+function tideLines(m) {
+  const at = c => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHigh;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHigh = position.y;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHigh;').replace('#include <color_fragment>', `#include <color_fragment>
+      float level = (vHigh + 0.75) / ${LEDGE.toFixed(2)}, part = fract(level), up = smoothstep(0.18, 0.3, level);
+      diffuseColor.rgb = mix(diffuseColor.rgb, ${at(HUES.chalk)}, up * 0.62 * (smoothstep(0.22, 0.27, part) - smoothstep(0.5, 0.55, part)));
+      diffuseColor.rgb = mix(diffuseColor.rgb, ${at(HUES.damp)}, up * 0.5 * smoothstep(0.62, 0.68, part));
+      diffuseColor.rgb = mix(diffuseColor.rgb, ${at(HUES.chalk)}, 0.5 * (smoothstep(-0.93, -0.9, vHigh) - smoothstep(-0.88, -0.85, vHigh)));
+      diffuseColor.rgb = mix(diffuseColor.rgb, ${at(HUES.damp)}, 0.85 * (1.0 - smoothstep(-1.0, -0.93, vHigh)));`);
+  };
+  return m;
+}
+const DIM = 0.32;                                                   // a bridge while the van is below it
+
+function buildPlace(track, road) {
+  if (place_) { scene.remove(place_.g); place_.g.traverse(o => { if (o.isMesh && !o.userData.shared) o.geometry.dispose(); }); }
+  const g = new THREE.Group(), still = bags(), roll = dice(road.pieces.length * 7 + 3), box = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 }, samples = [];
+  for (let s = 0; s < road.length; s += 3) { const p = spot(road, s); samples.push(p); box.x0 = Math.min(box.x0, p.x); box.x1 = Math.max(box.x1, p.x); box.z0 = Math.min(box.z0, p.z); box.z1 = Math.max(box.z1, p.z); }
+  const off = (x, z) => samples.reduce((m, p) => Math.min(m, Math.hypot(p.x - x, p.z - z)), 1e9);
+  // The widest open places inside the track: the first is for the landmark, the others for water and wrecks.
+  const open = []; for (let k = 0; k < 4; k++) { let best = null; for (let x = box.x0; x <= box.x1; x += 3) for (let z = box.z0; z <= box.z1; z += 3) { const d = open.reduce((m, o) => Math.min(m, Math.hypot(o.x - x, o.z - z) - o.r * 0.9), off(x, z) - HALF - 1.5); if (!best || d > best.r) best = { x, z, r: d }; } open.push(best); }
+  place_ = { g, road, box, still, off, open, over: null, towers: [], spin: [], roll, bridges: new Set() };
+  // A piece with road below it goes into bags of its own, which can turn to glass.
+  const cells = new Map(); for (const p of road.pieces) for (const c of cellsOf(p)) cells.set(c, [...cells.get(c) ?? [], p]);
+  place_.under = new Set(); for (const list of cells.values()) if (list.length > 1) { const top = list.reduce((a, b) => b.level > a.level ? b : a); place_.bridges.add(top.n); for (const p of list) if (p !== top) place_.under.add(p.n); }
+  const glass = new Map(), over = bags(), thin = m => { if (!glass.has(m)) { const c = m.clone(); c.userData = m.userData; glass.set(m, c); } return glass.get(m); };
+  for (const p of road.pieces) { const up = place_.bridges.has(p.n); layPiece(road, p, up ? { quad: (m, ...a) => over.quad(thin(m), ...a), put: (m, ...a) => over.put(thin(m), ...a) } : still, up); }
+  place_.glass = [...glass.values()];
+  layStart(road, still); layMarks(road, still); (track.id === 'plughole' ? drain : village)(); layLand(); layProps(); layDam();
+  still.pour(g); over.pour(g); scene.add(g);
+}
+// A strip along the road between two lines, each [across, up].
+function band(road, bag, m, s0, s1, a, b, step = 1.2, wave = null) {
+  const n = Math.max(1, Math.ceil((s1 - s0) / step)), point = (s, [across, up], i) => { const p = spot(road, s, across + (wave ? wave(i, across) : 0)); return [p.x, p.y + up, p.z, (across + HALF) / (2 * HALF), s / TILE]; };
+  let l = point(s0, a, 0), r = point(s0, b, 0); for (let i = 1; i <= n; i++) { const s = s0 + (s1 - s0) * i / n, l2 = point(s, a, i), r2 = point(s, b, i); bag.quad(m, l, r, r2, l2); l = l2; r = r2; }
+}
+function layPiece(road, p, bag, high) {
+  if (p.kind === 'j') return; const s0 = p.s, s1 = p.s + p.long - 1e-4, w = p.half + 0.6, thick = high || p.level || p.up ? 0.9 : 1.2;
+  band(road, bag, M_.deck, s0, s1, [-w, 0], [w, 0]); for (const side of [-1, 1]) { const e = side * w, h = side * p.half; band(road, bag, M_.side, s0, s1, [e, 0], [e, -thick]);
+    // The rail: two boards on posts, the upper one in the colour of the place.
+    band(road, bag, M_.rail, s0, s1, [h + side * 0.2, 0.42], [h + side * 0.2, 0.72]); band(road, bag, M_.band, s0, s1, [h + side * 0.2, 0.8], [h + side * 0.2, 1.08]); band(road, bag, M_.band, s0, s1, [h + side * 0.12, 1.08], [h + side * 0.34, 1.08]);
+    for (let s = s0 + 1.5; s < s1; s += 3) { const q = spot(road, s, h + side * 0.32); bag.put(M_.rail, SHAPES.box, place(q.x, q.y + 0.5, q.z, q.angle, 0.16, 1.1, 0.16)); }
+    if (p.turn) { let k = 0; for (let s = s0; s < s1 - 0.1; s += p.long / Math.round(p.long / 1.4)) band(road, bag, k++ % 2 ? M_.line : M_.kerb, s, Math.min(s1, s + p.long / Math.round(p.long / 1.4)), [h - side * 0.75, 0.02], [h, 0.02], 0.5); } else band(road, bag, M_.line, s0, s1, [h - side * 0.5, 0.02], [h - side * 0.3, 0.02]); }
+  if (!p.turn && !p.up) band(road, bag, M_.line, s0 + 4, s0 + 8, [-0.12, 0.02], [0.12, 0.02]);
+  if (p.up > 0) for (let k = 0; k < 4; k++) band(road, bag, M_.line, s0 + 1 + k * 3, s0 + 1.7 + k * 3, [-p.half + 1, 0.02], [p.half - 1, 0.02]);
+  if (p.up < 0) for (const x of [-2.6, 2.6]) band(road, bag, M_.arrow, s0 + 2, s1 - 2, [x - 0.2, 0.02], [x + 0.2, 0.02]);
+  if (p.kind === 'b') for (const at of [2, 9]) band(road, bag, M_.arrow, s0 + at, s0 + at + 0.8, [-p.half + 0.8, 0.02], [p.half - 0.8, 0.02]);
+  for (const t of p.things) band(road, bag, M_[t.what], s0 + 0.6, s1 - 0.6, [p.half * (t.side * 0.55 - 0.45), 0.03], [p.half * (t.side * 0.55 + 0.45), 0.03], 0.8, (i, a) => Math.sin(i * 1.7 + a) * 0.3 * Math.min(1, i / 2) );
+  // Piers carry whatever stands high, but never in the way of the road below.
+  if (p.level || p.up) for (const side of [-1, 1]) { const q = spot(road, p.s + p.long / 2, side * (p.half - 0.6)); if (q.y < 1.2 || road.pieces.some(o => Math.abs(o.n - p.n) > 1 && o.level < p.level && cellsOf(o).some(c => cellsOf(p).includes(c)))) continue; bag.put(M_.pier, SHAPES.box, place(q.x, (q.y - 0.9) / 2 - 0.6, q.z, q.angle, 1.5, q.y + 0.5, 1.1)); }
+}
+// The start: a chequered line, places on the grid, and a gantry with the lights.
+function layStart(road, bag) {
+  for (let r = 0; r < 2; r++) for (let k = 0; k < 10; k++) if ((r + k) % 2) band(road, bag, M_.line, r, r + 1, [k - 5, 0.025], [k - 4, 0.025]); else band(road, bag, M_.dark, r, r + 1, [k - 5, 0.022], [k - 4, 0.022]);
+  for (let k = 0; k < 2; k++) for (const x of [-2.4, 2.4]) { const s = road.length - 5 - k * 7; band(road, bag, M_.line, s, s + 0.25, [x - 1.5, 0.02], [x + 1.5, 0.02]); for (const e of [-1.5, 1.35]) band(road, bag, M_.line, s - 1.5, s, [x + e, 0.02], [x + e + 0.15, 0.02]); }
+  for (const x of [-6.3, 6.3]) { const p = spot(road, 1, x); bag.put(M_.rail, SHAPES.box, place(p.x, p.y + 3.2, p.z, p.angle, 0.5, 7.4, 0.5)); }
+  const p = spot(road, 1, 0); bag.put(M_.dark, SHAPES.box, place(p.x, p.y + 6.6, p.z, p.angle, 0.7, 1.5, 13.4)); for (let k = 0; k < 12; k++) { const q = spot(road, 1.4, k - 5.5); bag.put(k % 2 ? M_.line : M_.band, SHAPES.box, place(q.x, p.y + 6.6, q.z, p.angle, 0.1, 1.1, 0.85)); }
+}
+// Before each bend, chevrons point the way: three for a tight one, one for a wide one.
+function layMarks(road, bag) {
+  for (const p of road.pieces) if (p.turn) {
+    const tight = p.radius < TILE, tips = tight ? [-1.4, 0.6, 2.6] : [0.9]; for (const back of tight ? [9] : [7]) for (const tip of tips) for (const way of [-1, 1]) {
+      const c = (a, across) => { const q = spot(road, p.s - back + a, across * p.turn); return [q.x, q.y + 0.025, q.z]; }; bag.quad(M_.arrow, c(0, tip), c(0, tip - 0.95), c(way * 1.7, tip - 2.4), c(way * 1.7, tip - 1.45)); }
+    // And a board behind the outer rail, with arrows for those who look at it.
+    if (tight) for (const k of [0.25, 0.75]) { const q = spot(road, p.s + p.long * k, -p.turn * (p.half + 1.6)), turn = q.angle; bag.put(M_.yellow, SHAPES.box, place(q.x, q.y + 1.5, q.z, turn, 3, 1.1, 0.16)); for (const o of [-0.8, 0, 0.8]) bag.put(M_.dark, SHAPES.box, place(q.x + Math.cos(turn) * o, q.y + 1.5, q.z + Math.sin(turn) * o, turn, 0.3, 0.75, 0.22)); for (const o of [-1.2, 1.2]) bag.put(M_.rail, SHAPES.box, place(q.x + Math.cos(turn) * o, q.y + 0.2, q.z + Math.sin(turn) * o, turn, 0.14, 2.2, 0.14)); }
+  }
+}
+
+// ---- Landmarks
+const POOL = -1.05;
+function pool(x, z, r) { place_.pools ??= []; place_.pools.push({ x, z, r }); }
+// Plughole: the bellmouth that once kept the reservoir from overflowing, and still swallows what trickles in.
+function drain() {
+  const { g, open, box } = place_, { x, z } = place_.eye = { x: (box.x0 + box.x1) / 2, z: (box.z0 + box.z1) / 2 }, R = 11.5; open[0] = { x, z, r: 20 };
+  place_.hole = { x, z, r: R - 0.6 };
+  const add = (geometry, material, y = 0) => { const o = new THREE.Mesh(geometry, material); o.position.set(x, y, z); o.receiveShadow = true; g.add(o); return o; };
+  const lathe = (list, m) => add(new THREE.LatheGeometry(list.map(([r, y]) => new THREE.Vector2(r, y)), 56), m);
+  lathe([[R + 1.2, -2.4], [R + 1.1, -0.2], [R + 0.6, 0.15], [R - 0.2, 0.1], [R - 0.9, -0.5]], M_.side).castShadow = true; lathe([[R - 0.9, -0.5], [R - 3, -3], [R - 4.6, -7], [R - 5.2, -14]], stone(blendOf(HUES.slab, '#000000', 0.45))); add(new THREE.CircleGeometry(R - 4.6, 40).rotateX(-Math.PI / 2), M_.hole, -8);
+  const fall = lathe([[R + 0.2, 0.22], [R - 0.9, -0.36], [R - 2.95, -2.9], [R - 4.5, -7]], M_.swirl.clone()); fall.material.map = M_.swirl.map.clone(); fall.material.map.repeat.set(5, 1); fall.material.transparent = true; fall.material.opacity = 0.62;
+  const ring = new THREE.RingGeometry(R + 0.9, R + 8.5, 72, 3).rotateX(-Math.PI / 2), at_ = ring.attributes.position, uv = ring.attributes.uv; for (let i = 0; i < at_.count; i++) uv.setXY(i, Math.atan2(at_.getZ(i), at_.getX(i)) / (Math.PI * 2) * 4, (Math.hypot(at_.getX(i), at_.getZ(i)) - R) / 9);
+  // The seam, where the angle jumps, is hidden by splitting the ring in two halves that each count on.
+  for (let i = 0; i < ring.index.count; i += 3) { const c = [0, 1, 2].map(k => ring.index.getX(i + k)), u = c.map(k => uv.getX(k)); if (Math.max(...u) - Math.min(...u) > 2) c.forEach((k, j) => { if (u[j] < 0) uv.setX(k, u[j] + 4); }); }
+  const water = add(ring, M_.swirl.clone(), POOL + 0.25); water.material.map = M_.swirl.map.clone(); place_.spin.push(dt => { water.material.map.offset.x += dt * 0.09; fall.material.map.offset.x += dt * 0.12; fall.material.map.offset.y += dt * 0.55; });
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; place_.still.put(M_.side, SHAPES.box, place(x + Math.cos(a) * (R + 0.4), 0.5, z + Math.sin(a) * (R + 0.4), a, 2.2, 1.5, 0.45)); }
+  // A gangway runs out to it from the south.
+  place_.still.put(M_.wood, SHAPES.box, place(x, 0.7, z + R + 5, 0, 1.6, 0.16, 9)); for (const e of [-0.75, 0.75]) { place_.still.put(M_.rail, SHAPES.box, place(x + e, 1.6, z + R + 5, 0, 0.08, 0.08, 9)); for (let k = 0; k < 4; k++) place_.still.put(M_.rail, SHAPES.box, place(x + e, 0.3, z + R + 1.4 + k * 2.6, 0, 0.12, 2.7, 0.12)); }
+}
+// Low Water: the village that was drowned when the dam was built, dry again.
+function village() {
+  const { open, still, roll } = place_, [a, b] = open, { x, z } = place_.eye = a, k = Math.min(1, a.r / 11);
+  still.put(M_.wall, SHAPES.box, place(x, 4, z, 0.1, 5 * k, 10, 5 * k)); still.put(M_.roof, SHAPES.roof, place(x, 11.6, z, 0.1, 6 * k, 5.4, 6 * k)); still.put(M_.dark, SHAPES.box, place(x, 6.6, z, 0.1, 5.1 * k, 2, 1.2)); still.put(M_.dark, SHAPES.box, place(x, 6.6, z, 0.1, 1.2, 2, 5.1 * k)); still.put(M_.pale, SHAPES.box, place(x, 2.1, z, 0.1, 5.12 * k, 0.5, 5.12 * k)); still.put(M_.moss, SHAPES.box, place(x, 0.4, z, 0.1, 5.16 * k, 1.6, 5.16 * k)); still.put(M_.rail, SHAPES.box, place(x, 15, z, 0.1, 0.16, 2, 0.16)); still.put(M_.rail, SHAPES.box, place(x, 15.2, z, 0.1, 1, 0.16, 0.16));
+  for (let n = 0, tries = 0; n < 4 && tries < 60; tries++) { const t = roll() * 6.28, d = 6 + roll() * 9, hx = x + Math.cos(t) * d, hz = z + Math.sin(t) * d; if (place_.off(hx, hz) < 10 || place_.houses?.some(h => Math.hypot(h[0] - hx, h[1] - hz) < 7.5)) continue; (place_.houses ??= []).push([hx, hz]); n++; house(hx, hz, roll() * 0.6, 4 + roll() * 1.5, 3.4 + roll()); }
+  pool(b.x, b.z, b.r + 3); boat(b.x + 1, b.z + 1, 0.7, M_.blue, 0.24);
+}
+function house(x, z, turn, l, w) { const { still, roll } = place_, cos = Math.cos(turn), sin = Math.sin(turn), wall = (f, s, a, b, h) => still.put(M_.wall, SHAPES.box, place(x + cos * f - sin * s, h / 2 - 0.7, z + sin * f + cos * s, turn, a, h, b)); wall(-l / 2, 0, 0.4, w, 2.6 + roll()); wall(l / 2, 0, 0.4, w, 3.6 + roll()); wall(0, -w / 2, l, 0.4, 2.4 + roll()); wall(-l * 0.3, w / 2, l * 0.4, 0.4, 1.7 + roll()); wall(l * 0.34, w / 2, l * 0.32, 0.4, 2.2); still.put(M_.dark, SHAPES.box, place(x, -0.5, z, turn, l, 0.2, w)); still.put(M_.wood, SHAPES.box, place(x, 2.1, z, turn, l, 0.18, 0.2, 0.12)); }
+const HULL = (() => { const s = new THREE.Shape(); s.moveTo(-2.6, -0.9); s.lineTo(1, -1); s.quadraticCurveTo(2.4, -0.7, 3.1, 0); s.quadraticCurveTo(2.4, 0.7, 1, 1); s.lineTo(-2.6, 0.9); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, 0.5, 0); })();
+function boat(x, z, turn, m, lean) { const { still } = place_, y = -0.35; still.put(m, HULL, place(x, y, z, turn, 1, 1, 1, 0.05, lean)); still.put(M_.pale, HULL, place(x, y + 0.42, z, turn, 1.05, 0.22, 1.05, 0.05, lean)); still.put(M_.pale, SHAPES.box, place(x - Math.cos(turn) * 0.6, y + 1.05, z - Math.sin(turn) * 0.6, turn, 1.7, 1.2, 1.2, 0.05, lean)); still.put(M_.dark, SHAPES.box, place(x - Math.cos(turn) * 0.6, y + 1.25, z - Math.sin(turn) * 0.6, turn, 1.75, 0.45, 1.25, 0.05, lean)); still.put(M_.wood, SHAPES.box, place(x + Math.cos(turn) * 0.7, y + 2, z + Math.sin(turn) * 0.7, turn, 0.12, 3.4, 0.12, 0.05, lean)); }
+
+// ---- The land: flat by the road, hollow where water still stands, and climbing in steps to the west, with a pale line at each old water level.
+const wobble = (x, z) => Math.sin(x * 0.13 + 1) * Math.cos(z * 0.17) + Math.sin(x * 0.05 - z * 0.08) + 0.4 * Math.sin(x * 0.4 + z * 0.33);
+const PAST = 74, LEDGE = 1.7;
+function landAt(x, z) {
+  const { box, pools = [], hole, off } = place_, d = off(x, z); let y = -0.75 + wobble(x, z) * 0.16 * Math.min(1, Math.max(0, d - 6) / 6);
+  for (const p of pools) { const k = Math.max(0, 1 - Math.hypot(x - p.x, z - p.z) / (p.r + wobble(x * 2, z * 2))); y -= Math.min(1, k * 2.2) * 1.5 * Math.min(1, Math.max(0, d - 6.5) / 3); }
+  if (hole) { const r = Math.hypot(x - hole.x, z - hole.z); if (r < hole.r + 0.8) y = -13; else if (r < hole.r + 9) y = Math.min(y, -1.8 + Math.max(0, r - hole.r - 6) * 0.35); }
+  const up = Math.max(0, box.x0 - 15 + wobble(z, x) * 2 - x), k = up / 6, whole = Math.floor(k), part = Math.min(1, (k - whole) * 2.2); return y + Math.min(9, whole + part * part * (3 - 2 * part)) * LEDGE;
+}
+function layLand() {
+  const { g, box, pools = [], open } = place_; if (place_.hole) { pool(open[1].x, open[1].z, open[1].r + 2.5); } pool(box.x1 + 24, box.z1 + 6, 17); pool(box.x0 + 16, box.z1 + 25, 14);
+  const w = box.x1 - box.x0 + PAST * 2, h = box.z1 - box.z0 + PAST * 2, nx = Math.round(w / 1.8), nz = Math.round(h / 1.8), q = new THREE.PlaneGeometry(w, h, nx, nz).rotateX(-Math.PI / 2).translate((box.x0 + box.x1) / 2, 0, (box.z0 + box.z1) / 2), p = q.attributes.position, color = new Float32Array(p.count * 3), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = landAt(x, z); p.setY(i, y); q.attributes.uv.setXY(i, x / 13, z / 13);
+    const level = (y + 0.75) / LEDGE; c.copy(HUES.mud); if (level > 6) c.lerp(HUES.moss, Math.min(0.8, (level - 6) * 0.5)); c.offsetHSL(0, 0, (wobble(x * 0.7, z * 0.7)) * 0.012); color.set([c.r, c.g, c.b], i * 3); }
+  q.setAttribute('color', new THREE.BufferAttribute(color, 3)); q.computeVertexNormals(); const land = new THREE.Mesh(q, M_.mud); land.receiveShadow = true; g.add(land);
+  for (const o of place_.pools ?? pools) { const m = new THREE.Mesh(new THREE.CircleGeometry(o.r + 1.5, 36).rotateX(-Math.PI / 2), M_.water); m.position.set(o.x, POOL, o.z); m.receiveShadow = true; g.add(m); }
+}
+// What the water left behind, never within reach of the road.
+function layProps() {
+  const { still, box, roll, off, pools = [] } = place_, free = (x, z, room) => off(x, z) > HALF + room && !(place_.hole && Math.hypot(x - place_.hole.x, z - place_.hole.z) < 21) && !place_.houses?.some(h => Math.hypot(h[0] - x, h[1] - z) < 4) && Math.hypot(x - place_.eye.x, z - place_.eye.z) > 5, any = room => { for (let k = 0; k < 40; k++) { const x = box.x0 - 26 + roll() * (box.x1 - box.x0 + 56), z = box.z0 - 14 + roll() * (box.z1 - box.z0 + 46); if (free(x, z, room)) return [x, z]; } return null; };
+  for (let k = 0; k < 90; k++) { const at = any(2.4); if (!at) continue; const s = 0.5 + roll() ** 3 * 3; if (off(...at) < HALF + 1.6 + s) continue; still.put(M_.rock, SHAPES.rock, place(at[0], landAt(...at) + s * 0.15, at[1], roll() * 6, s * 1.4, s * 0.8, s, roll())); }
+  for (let k = 0; k < 9; k++) { const at = any(3); if (at) for (let n = 0; n < 1 + roll() * 3; n++) still.put(M_.dark, SHAPES.tyre, place(at[0] + roll(), landAt(...at) + 0.15 + n * 0.3, at[1] + roll(), 0, 1.1)); }
+  for (let k = 0; k < 8; k++) { const at = any(3.4); if (!at) continue; const y = landAt(...at), t = roll() * 6; still.put(M_.wood, SHAPES.cone, place(at[0], y + 2, at[1], t, 0.7, 4.6, 0.7, 0.12)); for (let n = 0; n < 4; n++) { const a = t + n * 1.7; still.put(M_.wood, SHAPES.cone, place(at[0] + Math.cos(a) * 0.8, y + 1.8 + n * 0.5, at[1] + Math.sin(a) * 0.8, a, 0.2, 2.1, 0.2, -0.95)); } }
+  for (const [m, lean] of [[M_.red, 0.35], [M_.pale, -0.3], [M_.blue, 0.2]]) { const at = any(5); if (at) boat(at[0], at[1], roll() * 6, m, lean); }
+  for (let k = 0; k < 7; k++) { const at = any(3); if (!at) continue; const y = landAt(...at), m = k % 2 ? M_.red : M_.yellow; still.put(m, SHAPES.ball, place(at[0], y + 0.5, at[1], 0, 1.5)); still.put(m, SHAPES.cone, place(at[0] + 0.5, y + 1, at[1], 0, 0.9, 1.6, 0.9, -0.7)); }
+  // Depth staffs, striped, as high as the water was.
+  for (let k = 0; k < 5; k++) { const at = any(2.5); if (!at) continue; const y = landAt(...at); for (let n = 0; n < 7; n++) still.put(n % 2 ? M_.pale : M_.red, SHAPES.box, place(at[0], y + 0.4 + n * 0.8, at[1], 0, 0.3, 0.8, 0.3)); }
+  // Reeds round the water.
+  for (const p of pools) for (let k = 0; k < 46; k++) { const a = roll() * 6.28, d = p.r * (0.62 + roll() * 0.34), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (off(x, z) > HALF + 1.6) still.put(M_.moss, SHAPES.cone, place(x, landAt(x, z) + 0.6, z, a, 0.16, 1.4 + roll(), 0.16, roll() * 0.4 - 0.2)); }
+  // A jetty high and dry on the western bank.
+  const jx = box.x0 - 30, jz = box.z0 + (box.z1 - box.z0) * 0.55; still.put(M_.wood, SHAPES.box, place(jx + 8, 6.2, jz, 0, 22, 0.3, 2.6)); for (let k = 0; k < 6; k++) for (const e of [-1.1, 1.1]) still.put(M_.wood, SHAPES.box, place(jx + k * 3.8, 3, jz + e, 0, 0.3, 7.4, 0.3)); boat(jx + 17, jz + 5, 1.2, M_.yellow, 0.4);
+  layTowers();
+}
+// Four towers of loudspeakers, one for each part of the band. They shake as it plays.
+function layTowers() {
+  const { g, road, off } = place_; let k = 0; for (const p of road.pieces) { if (k === 4) break; if (p.n < k * road.pieces.length / 4 + 1 || p.up || p.level) continue; for (const side of [-1, 1]) { const at = spot(road, p.s + p.long / 2, side * (p.half + 3.9)); if (off(at.x, at.z) < 8.6 || (place_.hole && Math.hypot(at.x - place_.hole.x, at.z - place_.hole.z) < 21)) continue;
+    const part = PARTS[k++], t = new THREE.Group(), cone = new THREE.MeshStandardMaterial({ color: PALETTE[TINT[part]], emissive: PALETTE[TINT[part]], emissiveIntensity: 0, roughness: 0.6 }); for (let n = 0; n < 3; n++) { const big = n < 2, h = big ? 2.5 : 1.3, y = big ? 0.8 + n * 2.6 : 5.35, b = new THREE.Mesh(SHAPES.box, M_.dark); b.scale.set(3.1, h, 3.1); b.position.y = y; b.castShadow = true; t.add(b); const rim = new THREE.Mesh(SHAPES.box, M_.rail); rim.scale.set(3.2, 0.12, 3.2); rim.position.y = y + h / 2; t.add(rim);
+      for (const [x, z, turn] of [[1.56, 0, -Math.PI / 2], [0, 1.56, 0]]) for (const s of big ? [0] : [-0.8, 0.8]) { const d = big ? 2.1 : 0.95, put = (m, size, out) => { const c = new THREE.Mesh(SHAPES.tube, m); c.rotation.set(Math.PI / 2, 0, turn); c.scale.set(size, 0.1, size); c.position.set(x ? x + out : s, y, z ? z + out : s); t.add(c); return c; }; put(M_.rail, d * 1.12, 0); put(cone, d, 0.03); put(M_.dark, d * 0.8, 0.05).userData.out = 0.05; put(cone, d * 0.3, 0.09).userData.out = 0.09; } }
+    t.traverse(o => { o.userData.shared = true; }); t.position.set(at.x, -0.2, at.z); g.add(t); place_.towers.push({ t, cone, part }); break; } }
+}
+// The dam closes the north. Its face still shows how high the water stood.
+function layDam() {
+  const { g, box, still } = place_, long = box.x1 - box.x0 + PAST * 2, high = 19, z = box.z0 - 21, x = (box.x0 + box.x1) / 2;
+  const face = painter(2048, 256, (c, w, h) => { const roll = dice(12); c.fillStyle = css(HUES.wall); c.fillRect(0, 0, w, h); for (let k = 0; k < 9; k++) { c.fillStyle = css(k % 2 ? HUES.chalk : blendOf(HUES.wall, HUES.damp, 0.35 + k * 0.05)); c.globalAlpha = 0.55; c.fillRect(0, h * (0.26 + k * 0.085), w, h * (0.03 + roll() * 0.04)); } c.globalAlpha = 0.5; c.fillStyle = css(HUES.dark); for (let i = 0; i < w; i += 128) c.fillRect(i, 0, 2, h); for (let i = 0; i < 90; i++) { c.globalAlpha = 0.05 + roll() * 0.12; c.fillRect(roll() * w, h * (0.1 + roll() * 0.4), 2 + roll() * 9, h * (0.2 + roll() * 0.6)); }
+    c.globalAlpha = 0.85; c.fillStyle = css(HUES.line); c.font = '700 34px monospace'; for (let i = 0; i < 4; i++) for (let n = 0; n < 5; n++) { c.fillText(String(40 - n * 10), 190 + i * 512, h * (0.2 + n * 0.185)); c.fillRect(150 + i * 512, h * (0.16 + n * 0.185), 30, 4); } });
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(long, high), stone('#ffffff', { map: face })); wall.position.set(x, high / 2 - 1.2, z - 1.2); wall.rotation.x = -0.12; wall.receiveShadow = true; g.add(wall);
+  still.put(M_.side, SHAPES.box, place(x, high - 0.9, z - 5, 0, long, 1.2, 6)); for (const e of [-2.2, -7.6]) still.put(M_.rail, SHAPES.box, place(x, high + 0.6, z + e, 0, long, 0.14, 0.14));
+  for (let k = 0; k * 14 < long; k++) { const lx = box.x0 - PAST + 7 + k * 14; still.put(M_.rail, SHAPES.box, place(lx, high + 1.6, z - 2.4, 0, 0.2, 4.4, 0.2)); still.put(M_.lamp, SHAPES.box, place(lx, high + 3.8, z - 1.9, 0, 0.5, 0.25, 1.3)); }
+  for (const dx of [-26, 18]) { still.put(M_.dark, SHAPES.tube, new THREE.Matrix4().compose(new THREE.Vector3(x + dx, 2.6, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), new THREE.Vector3(3.6, 2.4, 3.6))); still.put(M_.water, SHAPES.box, place(x + dx, -0.2, z + 1.35, 0, 1.4, 3.6, 0.16)); still.put(M_.side, SHAPES.box, place(x + dx, 1, z - 0.4, 0, 5.4, 6.4, 1.6)); }
+  // Lamps by the road.
+  const { road, off } = place_; for (const p of road.pieces) if (p.n % 4 === 2 && !p.level && !p.up) { const q = spot(road, p.s + 2, -(p.half + 1.8)); if (off(q.x, q.z) < 6.5) continue; still.put(M_.rail, SHAPES.box, place(q.x, 3.2, q.z, q.angle, 0.22, 8, 0.22)); const tip = spot(road, p.s + 2, -(p.half - 0.2)); still.put(M_.rail, SHAPES.box, place((q.x + tip.x) / 2, 7.2, (q.z + tip.z) / 2, q.angle, 0.14, 0.14, 2.1)); still.put(M_.lamp, SHAPES.box, place(tip.x, 7.08, tip.z, q.angle, 0.7, 0.16, 0.9)); if (DARK) { const o = new THREE.Mesh(new THREE.CircleGeometry(7.5, 40).rotateX(-Math.PI / 2), M_.glow); const under = spot(road, p.s + 2, -1.5); o.position.set(under.x, 0.05, under.z); o.renderOrder = 1; place_.g.add(o); } }
+}
+// What moves by itself: water, loudspeakers, and a bridge that turns to glass while the van is below it.
+function livePlace(dt, below) {
+  if (!calm()) for (const f of place_.spin) f(dt);
+  for (const { t, cone, part } of place_.towers) { const b = beat[part]; cone.emissiveIntensity = (DARK ? 0.9 : 0.35) * b; if (!calm()) for (const c of t.children) if (c.userData.out) c.position[c.rotation.z ? 'x' : 'z'] = 1.56 + c.userData.out + b * 0.16; }
+  const to = below ? DIM : 1; for (const m of place_.glass) { const o = THREE.MathUtils.damp(m.opacity, to, 9, dt), clear = o < 0.985; m.opacity = clear ? o : 1; if (m.transparent !== clear) { m.transparent = clear; m.needsUpdate = true; } }
+}
+// ---- The vans: a camper that carries a rock band's gear, its ghost, and what it stirs up. ----
+const WHEEL = new THREE.CylinderGeometry(0.4, 0.4, 0.3, 18).rotateX(Math.PI / 2), HUB = new THREE.CylinderGeometry(0.2, 0.2, 0.32, 8).rotateX(Math.PI / 2);
+let GEAR = null;
+// A side view, given a width, with rounded edges.
+function pressed(points, wide, bevel = 0.12) { const s = new THREE.Shape(); points.forEach(([x, y], k) => s[k ? 'lineTo' : 'moveTo'](x, y)); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: wide - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3 }).translate(0, 0, -(wide - bevel * 2) / 2); }
+function readyVans() {
+  const shiny = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0.15, ...more });
+  GEAR = { cream: shiny(blendOf('#fff4e2', PALETTE.yellow, 0.08)), glass: shiny(blendOf(PALETTE.blue, '#0a0c14', 0.72), { roughness: 0.1, metalness: 0.5 }), dark: shiny('#1b1c22', { roughness: 0.8 }), steel: shiny('#aab0ba', { roughness: 0.3, metalness: 0.6 }), lamp: new THREE.MeshBasicMaterial({ color: '#fff3cf' }), tail: new THREE.MeshBasicMaterial({ color: blendOf(PALETTE.red, '#ff2020', 0.5) }), wood: shiny(blendOf(PALETTE.orange, '#5a2f16', 0.4)), neck: shiny('#4a2f20', { roughness: 0.6 }) };
+}
+function vanView(color) {
+  const g = new THREE.Group(), body = new THREE.Group(), shell = new THREE.Group(), paint = new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.15 }), cone = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.1, roughness: 0.5 }), W = 2;
+  const put = (geometry, m, x, y, z, l = 1, h = 1, w = 1, turn = 0, tip = 0) => { const o = new THREE.Mesh(geometry, m); o.position.set(x, y, z); o.scale.set(l, h, w); o.rotation.set(0, -turn, tip, 'YXZ'); o.castShadow = true; shell.add(o); return o; }, box = SHAPES.box;
+  // Paint below, cream above, and a raised roof.
+  put(pressed([[-2.08, 0.42], [-2.1, 1.08], [2.02, 1.08], [2.12, 0.86], [2.1, 0.42]], W), paint, 0, 0, 0); put(pressed([[-2.06, 1.12], [-1.98, 1.96], [0.98, 1.98], [1.66, 1.12]], W - 0.1), GEAR.cream, 0, 0, 0);
+  put(box, GEAR.glass, 1.4, 1.58, 0, 0.1, 0.82, W - 0.42, 0, 0.66); for (const s of [-1, 1]) { put(box, GEAR.glass, 0.62, 1.55, s * 0.94, 0.86, 0.46, 0.08); put(box, GEAR.glass, -0.5, 1.55, s * 0.94, 1, 0.46, 0.08); put(box, GEAR.dark, 0.1, 0.92, s * 1.0, 0.04, 0.9, 0.05); put(box, GEAR.lamp, 2.18, 0.78, s * 0.68, 0.12, 0.26, 0.34); put(box, GEAR.tail, -2.2, 0.86, s * 0.76, 0.1, 0.34, 0.2); put(box, GEAR.dark, 1.35, 1.35, s * 1.12, 0.12, 0.26, 0.2); }
+  put(box, GEAR.glass, -2.1, 1.56, 0, 0.1, 0.5, 1.3); put(box, GEAR.steel, 2.3, 0.5, 0, 0.18, 0.24, W * 0.98); put(box, GEAR.steel, -2.24, 0.46, 0, 0.18, 0.2, W * 0.95); for (const s of [-0.5, 0.5]) put(box, GEAR.steel, 2.34, 0.78, s, 0.1, 0.7, 0.1); put(box, GEAR.steel, 2.36, 1.1, 0, 0.1, 0.1, 1.3); put(box, GEAR.dark, 0, 0.42, 0, 4, 0.2, W * 0.8);
+  // The roof: a rack, two loudspeakers looking ahead, and a guitar on its back.
+  for (const s of [-0.8, 0.8]) put(box, GEAR.steel, -0.5, 2.14, s, 2.8, 0.06, 0.06); for (const s of [-0.5, 0.5]) put(box, GEAR.dark, 0.35, 2.62, s, 0.8, 0.94, 0.94);
+  put(SHAPES.ball, paint, -1.02, 2.3, 0.18, 0.95, 0.24, 0.9); put(SHAPES.ball, paint, -0.62, 2.3, 0.08, 0.74, 0.24, 0.68); put(box, GEAR.neck, -1.8, 2.36, 0.36, 1.5, 0.08, 0.14, -0.2); put(box, GEAR.cream, -2.66, 2.38, 0.54, 0.42, 0.1, 0.26, -0.2); put(box, GEAR.steel, -0.86, 2.44, 0.14, 0.7, 0.03, 0.12, -0.2);
+  fuse(shell); body.add(shell); g.cones = [-0.5, 0.5].map(s => { const c = new THREE.Mesh(SHAPES.tube, cone); c.rotation.z = Math.PI / 2; c.scale.set(0.74, 0.1, 0.74); c.position.set(0.78, 2.62, s); body.add(c); return c; });
+  g.wheels = [[1.32, -1], [1.32, 1], [-1.32, -1], [-1.32, 1]].map(([x, s]) => { const hub = new THREE.Group(), roll = new THREE.Group(), tyre = new THREE.Mesh(WHEEL, GEAR.dark); tyre.castShadow = true; const spoke = new THREE.Mesh(box, GEAR.steel); spoke.scale.set(0.5, 0.09, 0.34); roll.add(tyre, new THREE.Mesh(HUB, GEAR.steel), spoke); hub.add(roll); hub.position.set(x, 0.4, s * 0.92); g.add(hub); return { hub, roll }; });
+  // Behind anything, the van still shows as a plain shape.
+  const seen = new THREE.MeshBasicMaterial({ color: blendOf(color, BG, 0.25), depthFunc: THREE.GreaterDepth, depthWrite: false }); for (const m of shell.children.slice()) { m.renderOrder = 2; const o = new THREE.Mesh(m.geometry, seen); o.renderOrder = 1; shell.add(o); }
+  g.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = 2; }); g.add(body); return Object.assign(g, { body, cone, tip: 0, lean: 0, press: 0, pushed: 0 });
+}
+function ghostView() { const g = vanView(FG), clear = new THREE.MeshBasicMaterial({ color: blendOf(FG, PALETTE.cyan, 0.4), transparent: true, opacity: DARK ? 0.2 : 0.28, depthWrite: false }); g.traverse(o => { if (o.isMesh) { if (o.renderOrder === 1) o.visible = false; o.material = clear; o.castShadow = o.receiveShadow = false; } }); return g; }
+
+// ---- Dust, sparks and marks
+const MARKS = 640, BITS = 260, HIDE = new THREE.Matrix4().makeScale(0, 0, 0), TONE = new THREE.Color(); let marks, markAt = 0, bits_, dust = [];
+function buildDust() {
+  const many = (geometry, m, n) => { const o = new THREE.InstancedMesh(geometry, m, n); o.frustumCulled = false; for (let i = 0; i < n; i++) { o.setMatrixAt(i, HIDE); o.setColorAt(i, TONE.set('#ffffff')); } scene.add(o); return o; };
+  marks = many(new THREE.PlaneGeometry(1, 0.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: css(HUES.dark), transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), MARKS); marks.renderOrder = 1;
+  bits_ = many(SHAPES.rock, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.75 }), BITS); bits_.renderOrder = 3; buildDust.many = many;
+}
+function clearDust() { dust = []; for (let i = 0; i < MARKS; i++) marks.setMatrixAt(i, HIDE); marks.instanceMatrix.needsUpdate = true; }
+function mark(x, y, z, way, long, climb) { marks.setMatrixAt(markAt, place(x, y + 0.03, z, way, long, 1, 1, climb)); markAt = (markAt + 1) % MARKS; marks.instanceMatrix.needsUpdate = true; }
+function puff(x, y, z, n, color, { speed = 2, life = 0.7, size = 0.5, grow = 1.2, rise = 1, fall = 0, vx = 0, vz = 0 } = {}) { for (let k = 0; k < n && dust.length < BITS; k++) { const a = Math.random() * 6.28, v = speed * (0.3 + Math.random() * 0.7); dust.push({ x, y, z, vx: vx + Math.cos(a) * v, vy: rise * (0.4 + Math.random()), vz: vz + Math.sin(a) * v, t: 0, life: life * (0.6 + Math.random() * 0.8), size: size * (0.6 + Math.random() * 0.8), grow, fall, color, spin: Math.random() * 6 }); } }
+function blowDust(dt) {
+  for (const d of dust) { d.t += dt; d.vy -= d.fall * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; if (!d.fall) { const k = Math.exp(-2.5 * dt); d.vx *= k; d.vz *= k; } }
+  dust = dust.filter(d => d.t < d.life); dust.forEach((d, i) => { const k = d.t / d.life, s = d.size * (1 + d.grow * k) * (k > 0.6 ? (1 - k) / 0.4 : 1); bits_.setMatrixAt(i, place(d.x, d.y, d.z, d.spin, s)); bits_.setColorAt(i, d.color); }); bits_.count = dust.length; bits_.instanceMatrix.needsUpdate = true; bits_.instanceColor.needsUpdate = true;
+}
+// ---- The race on screen: input, camera, van, sounds and dials. The rules are in race.js and the parts it uses. ----
+const TICKS = 1 / 120, HOLD = 2.8, SPEEDS = [60, 70, 80, 90, 100], STYLES = ['turn', 'point'], TRACK_IDS = TRACKS.map(t => t.id);
+const picked = (key, among, first) => { const v = saved.get(key, first); return among.includes(v) ? v : first; };
+let mode = 'race', track = picked('track', TRACK_IDS, TRACK_IDS[0]), style = picked('style', STYLES, 'turn'), tempo = picked('tempo', SPEEDS, 100), autoGas = saved.get('autoGas', false) === true, showGhost = saved.get('showGhost', true) !== false;
+let race, demo, wheel = 'keys', left = 0, done = 0, van_, ghost_, ring, spotMark, rideNoise = null, eye = null, mapCard = null, mapFit = null, scrape = 0, hinted = '', slidFor = 0, gapAt = -1, tickBy = 0;
+const ROADS = new Map(), trackOf = id => TRACKS.find(t => t.id === id), roadOf = id => { if (!ROADS.has(id)) ROADS.set(id, buildRoad(trackOf(id))); return ROADS.get(id); };
+const lapKey = () => `lap-${track}-${markOf(trackOf(track))}-${tempo}`, bestKey = () => `best-${track}-${tempo}`, formatLap = s => formatScore(s * 1000), kept = () => { const lap = saved.get(lapKey(), null); return sound_(lap) ? lap : null; };
+const bestLine = lap => lap ? say('bestLap', { time: formatLap(lap.time) }) : say('noBest');
+
+function build() {
+  buildGlow(0.42, 0.78); materials(); readyVans(); buildTest(); buildDust();
+  van_ = vanView(new THREE.Color(PALETTE.accent)); ghost_ = ghostView(); scene.add(van_, ghost_);
+  const flat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
+  // The ring round the van, with a nose that says which way it looks; and where it will come down.
+  ring = new THREE.Group(); const nose = new THREE.Shape(); nose.moveTo(4.3, 0); nose.lineTo(3.2, 0.75); nose.lineTo(3.2, -0.75); nose.closePath(); ring.add(new THREE.Mesh(new THREE.RingGeometry(2.75, 2.98, 48).rotateX(-Math.PI / 2), flat(PALETTE.accent, 0.85)), new THREE.Mesh(new THREE.ShapeGeometry(nose).rotateX(-Math.PI / 2), flat(PALETTE.accent, 0.95)));
+  spotMark = new THREE.Group(); spotMark.add(new THREE.Mesh(new THREE.CircleGeometry(1.5, 28).rotateX(-Math.PI / 2), flat('#000000', 0.38)), new THREE.Mesh(new THREE.RingGeometry(1.9, 2.15, 36).rotateX(-Math.PI / 2), flat(PALETTE.yellow, 0.9))); if (DARK) { const beam = new THREE.Mesh(new THREE.PlaneGeometry(15, 9).rotateX(-Math.PI / 2).translate(9.6, 0.05, 0), new THREE.MeshBasicMaterial({ map: painter(256, 128, (c, w, h) => { c.fillStyle = '#000000'; c.fillRect(0, 0, w, h); c.filter = 'blur(9px)'; for (const y of [50, 78]) { const f = c.createLinearGradient(0, 0, w, 0); f.addColorStop(0, '#8d8468'); f.addColorStop(0.5, '#3b372b'); f.addColorStop(0.95, '#000000'); c.fillStyle = f; c.beginPath(); c.moveTo(8, y - 7); c.lineTo(w, y - 40); c.lineTo(w, y + 40); c.lineTo(8, y + 7); c.fill(); } }), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); ring.beam = beam; ring.add(beam); }
+  scene.add(ring, spotMark); for (const o of [...ring.children, ...spotMark.children]) o.renderOrder = 1;
+  const row = (id, list, now, act) => list.map(([value, text]) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { act(value); paintTitle(); urge(`${text}. ${$(id === 'tracks' ? 'about' : 'way').textContent}`); }; b.dataset.value = value; $(id).append(b); return b; });
+  row('tracks', TRACK_IDS.map(t => [t, say(`t_${t}`)]), track, chooseTrack); row('styles', [['turn', say('turnStyle')], ['point', say('pointStyle')]], style, chooseStyle); $('tracks').setAttribute('aria-label', say('optTrack')); $('styles').setAttribute('aria-label', say('optSteer'));
+  $('begin').onclick = event => { wheel = event.detail ? 'mouse' : 'keys'; go(); }; $('again').onclick = event => { wheel = event.detail ? 'mouse' : wheel; go(); }; $('to-sound').onclick = () => { setMode('sound'); startRound(); }; $('restart').onclick = () => startRound(); $('other').onclick = () => { otherTrack(); go(); }; $('to-title').onclick = $('to-title-too').onclick = toTitle;
+  setMode('race'); paintTitle();
+}
+const go = () => { setMode('race'); startRound(); };
+function chooseTrack(id) { if (track === id) return; track = id; saved.set('track', id); setMode('race'); reset(); } function chooseStyle(s) { style = s; saved.set('style', s); } const otherTrack = () => chooseTrack(TRACK_IDS[(TRACK_IDS.indexOf(track) + 1) % TRACK_IDS.length]);
+function paintTitle() { for (const [id, now] of [['tracks', track], ['styles', style]]) for (const b of $(id).querySelectorAll('button')) { b.classList.toggle('on', b.dataset.value === now); b.setAttribute('aria-pressed', b.dataset.value === now); } put_('about', `${say(`a_${track}`)} ${bestLine(kept())}`); put_('way', say(`s_${style}`)); }
+function toTitle() { setMode('race'); reset(); show('title'); paintTitle(); }
+
+// The race and the sound test share one window: each has its own things, lens and light.
+function setMode(next) {
+  mode = next; const racing = mode === 'race'; document.body.classList.toggle('race', racing); document.body.classList.toggle('sound', !racing); testRoom.visible = !racing;
+  if (racing && place_?.id !== track) { buildPlace(trackOf(track), roadOf(track)); place_.id = track; drawMap(); clearDust(); }
+  for (const o of [place_.g, van_, ghost_, ring, spotMark, marks, bits_]) o.visible = racing;
+  camera.fov = racing ? 25 : 50; camera.near = racing ? 5 : 0.1; camera.far = racing ? 420 : 200; camera.updateProjectionMatrix(); scene.fog.near = racing ? 130 : 30; scene.fog.far = racing ? 260 : 70;
+  const wide = racing ? 48 : 20; Object.assign(sun.shadow.camera, { left: -wide, right: wide, top: wide, bottom: -wide, near: 1, far: racing ? 190 : 50 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = racing ? 0.12 : 0; if (sun.shadow.mapSize.x !== 2048) { sun.shadow.mapSize.set(2048, 2048); sun.shadow.map?.dispose(); sun.shadow.map = null; } if (!racing) { sun.position.set(6, 15, 8); sun.target.position.set(0, 0, 0); } if (!sun.target.parent) scene.add(sun.target);
+  eye = null; resized();
+}
+function resized() { fitPixels(); if (mode === 'sound') fitTest(); }
+
+function reset() {
+  if (mode === 'sound') { resetTest(); return; }
+  const t = trackOf(track), lap = kept(); race = newRace(roadOf(track), { laps: LAPS, ghost: lap, pulse: 120 / SONGS[t.song].bpm * tempo / 100 }); demo = newDriver(race.road, race.van, { seed: 3 }); best = lap ? Math.round(lap.time * 1000) : null; score = 0;
+  openStage(t.song, FIXED_SEED ? 1 : Date.now()); left = 0; done = 0; hinted = ''; slidFor = 0; gapAt = -1; put_('gap', ''); put_('leads', ''); clearDust(); for (const v of [van_]) Object.assign(v, { tip: 0, lean: 0, press: 0, pushed: 0 });
+}
+
+// ---- Hands on the wheel. Whoever acted last holds it: keys, mouse or gamepad.
+const held = () => ({ across: (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0), down: (isHeld('down') ? 1 : 0) - (isHeld('up') ? 1 : 0) });
+function stick() { try { for (const p of navigator.getGamepads()) if (p?.connected) { const [x, y] = p.axes, d = Math.hypot(x, y); return d > 0.22 ? { x, y, d } : null; } } catch {} return null; }
+function hands() {
+  const { across, down } = held(), hand = isHeld('hand'), s = stick(), gas = (isHeld('gas') ? 1 : 0) - (isHeld('brake') ? 1 : 0), { van } = race;
+  if (s) wheel = 'pad'; else if (across || down) wheel = wheel === 'pad' && gas ? 'pad' : 'keys'; else if (wasClicked(0) || wasClicked(2)) wheel = 'mouse';
+  if (wheel === 'mouse') {
+    const at = pickPlane(van.y + 0.5), dx = at ? at.x - van.x : 0, dz = at ? at.z - van.z : 0; hands.at = at;
+    if (Math.hypot(dx, dz) < 4.5) return { gas: speedOf(van) > 2 ? -1 : 0, steer: 0, hand: hands.right };
+    return { point: Math.atan2(dz, dx), hand: hands.right };
+  }
+  if (style === 'point') {
+    if (gas < 0) return { gas: -1, steer: 0, hand };
+    const point = s ? pointOf(s.x, s.y) : pointOf(across, down); return point === null ? { gas: gas || (autoGas ? 1 : 0), steer: 0, hand } : { point, hand };
+  }
+  if (s) return { gas, steer: clamp(Math.sign(s.x) * Math.max(0, Math.abs(s.x) - 0.18) / 0.72, -1, 1), hand };
+  return { gas: clamp(gas - down, -1, 1), steer: across, hand };
+}
+renderer.domElement.addEventListener('pointerdown', event => { if (event.button === 2) hands.right = true; }); addEventListener('pointerup', event => { if (event.button === 2) hands.right = false; }); hands.right = false;
+
+function update(dt) {
+  if (mode === 'sound') { updateTest(); return; }
+  if (wasPressed('info')) urge(whereItStands()); if (wasPressed('rescue') && running(race) && !race.down && !race.over) rescue(race);
+  const wish = race.over ? think(demo, race, dt) : hands(); left += dt * tempo / 100;
+  while (left >= TICKS) { left -= TICKS; tick(race, wish, TICKS, { auto: autoGas }); conduct(show_, race); for (const e of race.events.splice(0)) happen(e); }
+  if (race.over && (done += dt) > HOLD) finishRace();
+}
+const whereItStands = () => say('raceStands', { track: say(`t_${track}`), n: Math.min(race.laps, race.lap + 1), of: race.laps, time: formatLap(race.lapTime), best: bestLine(race.record), speed: Math.round(speedOf(race.van) * 3.6) });
+const SPARK = blendOf(PALETTE.yellow, '#ffffff', 0.4), DUST = blendOf(HUES.mud, '#ffffff', 0.25), SMOKE = blendOf(FG, BG, 0.35);
+
+function happen(e) {
+  const { van } = race;
+  if (e.what === 'count') { countdown(e.n); if (e.n) { noise(0.03, 0.5, 6000); sound(1900, 0.04, 'triangle', 1500, 0.3); if (e.n === COUNT) tell(say('ready')); } else { urge(say('go')); herald(say('go'), 0.9); sound(880, 0.35, 'square', 880, 0.08); } }
+  if (e.what === 'land' && e.flew > 0.15) { const k = clamp(e.hard / 12, 0.2, 1); van_.press = -k; noise(0.18 + k * 0.12, 0.35 + k * 0.4, 260); sound(95, 0.2, 'sine', 42, 0.4 * k); if (!calm()) shake = Math.max(shake, 0.32 * k); puff(van.x, van.y + 0.2, van.z, 8 + 14 * k, DUST, { speed: 5 * k + 1.5, size: 0.55, rise: 1, vx: van.vx * 0.3, vz: van.vz * 0.3 }); }
+  if (e.what === 'knock') { const k = clamp(e.hard / 14, 0.15, 1); noise(0.1 + k * 0.1, 0.25 + k * 0.4, 900); sound(170, 0.12, 'square', 70, 0.1 * k); if (!calm()) shake = Math.max(shake, 0.4 * k); puff(e.x, van.y + 0.9, e.z, 5 + 16 * k, SPARK, { speed: 7 * k + 2, size: 0.16, grow: 0, life: 0.35, rise: 4, fall: 14, vx: van.vx * 0.4, vz: van.vz * 0.4 }); }
+  if (e.what === 'scrape') { scrape = 0.08; if (Math.random() < 0.2) puff(e.x, van.y + 0.9, e.z, 1, SPARK, { speed: 2, size: 0.13, grow: 0, life: 0.3, rise: 3, fall: 14, vx: van.vx * 0.5, vz: van.vz * 0.5 }); }
+  if (e.what === 'fell') { herald(say('fell')); urge(say('fell')); sound(420, 0.6, 'triangle', 90, 0.2); }
+  if (e.what === 'back') { eye = null; van_.press = -0.4; sound(300, 0.15, 'triangle', 600, 0.15); }
+  if (e.what === 'wrong') { herald(say('wrong'), 2); urge(say('wrong')); }
+  if (e.what === 'lap') {
+    const time = formatLap(e.time), text = e.best ? say('newBestLap', { time }) : say('lapDone', { time }); if (e.best) { saved.set(lapKey(), race.record); score = Math.round(race.record.time * 1000); }
+    herald(e.last ? say('lastNow') : text, 2.4); tell(text); if (e.last) urge(say('lastNow')); sound(e.best ? 660 : 520, 0.14, 'triangle', e.best ? 1320 : 780, 0.2); log('info', 'lap', { track, tempo, style, wheel, time: e.time });
+  }
+  if (e.what === 'over') { show_.done = true; herald(say('finished'), HOLD); }
+}
+function countdown(n) { $('count').className = n ? 'show' : 'show go'; [...$('count').children].forEach((d, i) => d.classList.toggle('lit', i < COUNT + 1 - n)); if (!n) setTimeout(() => { $('count').className = ''; }, 700); }
+function finishRace() {
+  score = Math.round(race.over.fastest * 1000); const { time, fastest } = race.over;
+  endRound(true, { title: say('finished'), detail: say('result', { time: formatLap(time), lap: formatLap(fastest) }) }); $('over-best').textContent ||= bestLine(race.record); hush();
+}
+
+// ---- What the van sounds like: an engine under the music, tyres that complain, and iron on iron.
+function ride() {
+  if (!_audio || _audio.state !== 'running') return; const { van } = race, on = state === 'playing' && mode === 'race' && !_muted, pace = Math.abs(ahead(van)), t = _audio.currentTime;
+  if (!rideNoise) { const amp = v => { const g = _audio.createGain(); g.gain.value = v; return g; }, low = _audio.createBiquadFilter(), engine = amp(0), squeal = amp(0), iron = amp(0), high = _audio.createBiquadFilter(), harsh = _audio.createBiquadFilter(); low.type = 'lowpass'; high.type = harsh.type = 'bandpass'; high.frequency.value = 950; high.Q.value = 7; harsh.frequency.value = 2600; harsh.Q.value = 1.4;
+    const buffer = _audio.createBuffer(1, _audio.sampleRate, _audio.sampleRate), data = buffer.getChannelData(0); for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1; const hiss_ = _audio.createBufferSource(); hiss_.buffer = buffer; hiss_.loop = true; hiss_.start(); hiss_.connect(high).connect(squeal).connect(speakers()); hiss_.connect(harsh).connect(iron).connect(speakers());
+    rideNoise = { engine, squeal, iron, low, high, tones: [1, 0.5].map(k => { const o = _audio.createOscillator(); o.type = 'sawtooth'; o.connect(low); o.start(); return [o, k]; }) }; low.connect(engine).connect(speakers()); }
+  const gear = Math.min(3, Math.floor(pace / 7.5)), f = 44 + gear * 8 + (pace - gear * 7.5) * 6.4 + (van.air ? 34 : 0), drift = van.air ? 0 : clamp((Math.abs(slide(van)) - 2.2) / 5, 0, 1), waiting = !running(race);
+  for (const [o, k] of rideNoise.tones) o.frequency.setTargetAtTime((waiting ? 52 + Math.sin(t * 5) * 6 : f) * k, t, 0.04); rideNoise.low.frequency.setTargetAtTime(320 + pace * 14, t, 0.06); rideNoise.engine.gain.setTargetAtTime(on ? 0.055 : 0, t, 0.05); rideNoise.squeal.gain.setTargetAtTime(on ? drift * 0.34 : 0, t, 0.05); rideNoise.high.frequency.setTargetAtTime(760 + pace * 14, t, 0.08); rideNoise.iron.gain.setTargetAtTime(on && scrape > 0 ? 0.16 : 0, t, 0.02);
+}
+function hush() { if (rideNoise) for (const k of ['engine', 'squeal', 'iron']) rideNoise[k].gain.setTargetAtTime(0, _audio.currentTime, 0.05); }
+
+// ---- Pictures
+const VIEW_FROM = (down => new THREE.Vector3(Math.cos(down) * Math.SQRT1_2, Math.sin(down), Math.cos(down) * Math.SQRT1_2))(40 * Math.PI / 180);
+function draw(dt) {
+  const going = state === 'playing', racing = mode === 'race'; document.body.classList.toggle('playing', going);
+  feed(dt, going, racing ? race.count / (tempo / 100) : 0, racing ? raceNews : testNews);
+  if (!racing) { drawTest(dt); return; }
+  // On the title a driver of its own goes round, so that the place is seen as it is in a race.
+  if (state === 'title') { if (race.count > 0) race.count = 0; tickBy += calm() ? 0 : dt; while (tickBy >= TICKS) { tickBy -= TICKS; tick(race, think(demo, race, TICKS), TICKS); for (const e of race.events.splice(0)) if (e.what === 'land' && e.flew > 0.15) van_.press = -0.5; if (race.over) reset(); } }
+  const live = going || state === 'title'; drawVan(live ? dt : 0, live ? (going && running(race) && !race.down ? left : 0) : 0, live); drawGhost(going); blowDust(live ? dt : 0); livePlace(live ? dt : 0, place_.under.has(race.at.piece.n)); look(dt); scrape = Math.max(0, scrape - dt); ride(); dials(going);
+}
+function drawVan(dt, more, live) {
+  const { van, at } = race, v = van_, damp = (a, b, k) => THREE.MathUtils.damp(a, b, k, dt), pace = ahead(van), side = slide(van), x = van.x + van.vx * more, z = van.z + van.vz * more, y = van.y + (van.air ? van.vy * more : 0);
+  const face = Math.cos(van.angle - at.angle), tip = van.air ? clamp(van.vy * 0.035, -0.3, 0.3) : Math.atan(at.slope) * face, push = dt ? (pace - (v.was ?? pace)) / dt : 0; v.was = pace;
+  v.tip = damp(v.tip, tip, van.air ? 5 : 16); v.lean = damp(v.lean, clamp(side * 0.03 - van.spin * pace * 0.0042, -0.2, 0.2), 9); v.pushed = damp(v.pushed, clamp(push * 0.004, -0.09, 0.07), 7); v.press = damp(v.press, 0, 6.5);
+  v.position.set(x, y, z); v.rotation.set(0, -(van.angle + van.spin * more), v.tip, 'YXZ'); v.body.position.y = v.press * 0.3 + (van.air ? 0.1 : 0) + (live && !calm() ? Math.sin(race.time * 31) * 0.012 * Math.min(1, Math.abs(pace) / 8) : 0); v.body.rotation.set(-v.lean, 0, v.pushed, 'YXZ');
+  v.turned = damp(v.turned ?? 0, clamp(van.spin / 2.4, -1, 1) * 0.5 - (Math.abs(side) > 1.5 ? clamp(side * 0.05, -0.35, 0.35) * -1 : 0), 14); v.wheels.forEach(({ hub, roll }, i) => { if (i < 2) hub.rotation.y = -v.turned; hub.position.y = 0.4 - (van.air ? 0.13 : 0); roll.rotation.z -= pace * dt / 0.4; });
+  v.cone.emissiveIntensity = 0.15 + (state === 'playing' ? beat.guitar : 0) * 0.8; if (!calm()) for (const c of v.cones) c.position.x = 0.78 + beat.guitar * 0.05;
+  ring.position.set(x, van.air ? at.y : y, z); ring.rotation.set(0, -van.angle, Math.atan(at.slope) * face, 'YXZ'); ring.visible = state !== 'title' && !race.down;
+  // In the air: a dark spot below it, and a ring where it will come down.
+  spotMark.visible = van.air && van.high > 0.08 && !race.down && !race.off; if (spotMark.visible) { const [blob, goal] = spotMark.children; blob.position.set(x, at.y + 0.05, z); blob.rotation.z = Math.atan(at.slope) * face; let px = van.x, py = van.y, pz = van.z, vy = van.vy, o = at; for (let k = 0; k < 40 && (k < 2 || py > o.y); k++) { vy -= FALL * 0.05; py += vy * 0.05; px += van.vx * 0.05; pz += van.vz * 0.05; o = onRoad(race.road, px, pz, o.piece.n); } goal.position.set(px, o.y + 0.06, pz); }
+  if (!live || van.air || race.down) return;
+  // Marks and smoke where the tyres slide, dust on soft ground.
+  const cos = Math.cos(van.angle), sin = Math.sin(van.angle), sliding = Math.abs(side) > 2.6, soft = groundAt(at).drag > 0 && Math.abs(pace) > 4; slidFor = sliding ? slidFor + dt : 0;
+  if (sliding || soft) for (const s of [-0.9, 0.9]) { const bx = van.x - cos * 1.3 - sin * s, bz = van.z - sin * 1.3 + cos * s, way = Math.atan2(van.vz, van.vx); if (sliding) mark(bx, at.y, bz, way, speedOf(van) * dt + 0.35, Math.atan(at.slope) * Math.cos(way - at.angle)); if (Math.random() < (soft ? 0.5 : 0.35)) puff(bx, at.y + 0.2, bz, 1, soft ? DUST : SMOKE, { speed: 0.8, size: 0.42, life: 0.6, vx: van.vx * 0.15, vz: van.vz * 0.15 }); }
+}
+function drawGhost(going) {
+  const lap = race.ghost, on = going && showGhost && lap && race.way > 0 && !race.over && race.lapTime < lap.time; ghost_.visible = !!on; if (!on) return;
+  const p = ghostAt(lap, race.lapTime + left); ghost_.position.set(p.x, p.y, p.z); ghost_.rotation.set(0, -p.angle, Math.atan(onRoad(race.road, p.x, p.z, spot(race.road, p.way).piece.n).slope), 'YXZ'); ghost_.wheels.forEach(w => { w.roll.rotation.z -= 0.4; });
+}
+// The camera never turns. It looks a little ahead of the van, and stays level while the van is in the air.
+function look(dt) {
+  const { van, at } = race, title = state === 'title', fresh = !eye; eye ??= { x: 0, z: 0, y: at.y, far: 0 }; const ease = (a, b, k) => fresh || calm() ? b : THREE.MathUtils.damp(a, b, k, dt), lead = title || !running(race) ? 0.35 : 0.62;
+  eye.x = ease(eye.x, van.vx * lead, 2.6); eye.z = ease(eye.z, van.vz * lead, 2.6); eye.y = ease(eye.y, at.y, 3); if (calm()) { eye.x = van.vx * 0.3; eye.z = van.vz * 0.3; }
+  const v = Math.tan(camera.fov * Math.PI / 360), h = v * camera.aspect, want = Math.max(58 / (2 * h), 33 / (2 * v)) * (title ? 1.25 : 1); eye.far = ease(eye.far || want, want, 3);
+  const shift = title && innerWidth > 700 ? -13 : 0, x = van.x + van.vx * left + eye.x + shift * Math.SQRT1_2, z = van.z + van.vz * left + eye.z - shift * Math.SQRT1_2, y = eye.y + 0.5; camera.position.set(x, y, z).addScaledVector(VIEW_FROM, eye.far); camera.lookAt(x, y, z);
+  sun.target.position.set(x - 2, y, z - 2); sun.position.set(x - 58, y + 74, z + 16);
+}
+
+// ---- Dials
+function drawMap() {
+  const c = document.createElement('canvas'); c.width = 340; c.height = 240; const { road } = place_, turn = (x, z) => [(x - z) * Math.SQRT1_2, (x + z) * Math.SQRT1_2 * 0.72], all = Array.from({ length: 160 }, (_, i) => { const p = spot(road, i / 160 * road.length); return [...turn(p.x, p.z), p.y]; }), xs = all.map(p => p[0]), ys = all.map(p => p[1] - p[2] * 0.8), k = Math.min(300 / (Math.max(...xs) - Math.min(...xs)), 200 / (Math.max(...ys) - Math.min(...ys)));
+  const ox = 170 - k * (Math.max(...xs) + Math.min(...xs)) / 2, oy = 120 - k * (Math.max(...ys) + Math.min(...ys)) / 2; mapFit = (x, z, y = 0) => { const [a, b] = turn(x, z); return [ox + a * k, oy + (b - y * 0.8) * k]; };
+  const g = c.getContext('2d'), line = (list, w, color) => { g.strokeStyle = color; g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'butt'; g.beginPath(); list.forEach((p, i) => { g[i ? 'lineTo' : 'moveTo'](ox + p[0] * k, oy + (p[1] - p[2] * 0.8) * k); }); g.stroke(); }, ring_ = [...all, all[0], all[1]], raised = all.filter(p => p[2] > 1.5);
+  line(ring_, 17, PALETTE.background); line(ring_, 11, css(blendOf(FG, BG, 0.25))); if (raised.length) { line(raised, 19, PALETTE.background); line(raised, 11, css(blendOf(FG, DARK ? '#ffffff' : '#000000', 0.3))); } const a = mapFit(spot(road, 0, -7).x, spot(road, 0, -7).z), b = mapFit(spot(road, 0, 7).x, spot(road, 0, 7).z); g.strokeStyle = PALETTE.accent; g.lineWidth = 6; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); mapCard = c;
+}
+const raceNews = was => { const { leader } = heard; put_('leads', leader ? `♪ ${say('playing', { song: SONGS[heard.song].title, part: say(leader) })}` : ''); };
+function dials(going) {
+  if (!going) return; const { van } = race; put_('lap', say('lapOf', { n: Math.min(race.laps, race.lap + 1), of: race.laps })); put_('clock', formatLap(race.over ? race.over.times.at(-1) : race.lapTime)); put_('record', bestLine(race.record)); const kmh = String(Math.round(speedOf(van) * 3.6)); if (kmh !== dials.kmh) { dials.kmh = kmh; $('kmh').innerHTML = `${kmh} <small>km/h</small>`; }
+  // How far from the ghost: said anew at each tile, so that it can be read.
+  if (race.at.piece.n !== gapAt) { gapAt = race.at.piece.n; const by = race.over ? null : gap(race); put_('gap', by === null || Math.abs(by) > 60 ? '' : `${by > 0 ? '+' : '−'}${Math.abs(by).toLocaleString(LANG, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`); $('gap').className = by > 0 ? 'off' : 'up'; }
+  const hint = !running(race) ? (wheel === 'mouse' ? 'kMouse' : `s_${style}`) : pots.done < 1 ? 'tuningNow' : race.times.length < 1 && race.time > 3 && style === 'turn' && wheel === 'keys' ? 'hintBrake' : ''; const sum = hint === 'tuningNow' ? `${hint}${Math.floor(pots.done * 100)}` : hint; if (sum !== hinted) { hinted = sum; if (hint) fill($('hint'), hint, { n: Math.floor(pots.done * 100) }); else $('hint').textContent = ''; }
+  const c = $('map').getContext('2d'), dot = (p, r, color) => { const [x, y] = mapFit(p.x, p.z, p.y); c.fillStyle = PALETTE.background; c.beginPath(); c.arc(x, y, r + 4, 0, 7); c.fill(); c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }; c.clearRect(0, 0, 340, 240); c.drawImage(mapCard, 0, 0); if (ghost_.visible) dot(ghostAt(race.ghost, race.lapTime), 6, css(blendOf(FG, PALETTE.cyan, 0.4))); dot(van, 10, PALETTE.accent);
+}
+
+// ---- Screens around the race
+function screenInput(key) {
+  const has = action => ACTIONS[action].includes(key);
+  if (state === 'title') {
+    const by = has('left') ? -1 : has('right') ? 1 : 0, to = has('up') || has('down');
+    if (by) { otherTrack(); paintTitle(); urge(`${say(`t_${track}`)}. ${$('about').textContent}`); return true; } if (to) { chooseStyle(STYLES[1 - STYLES.indexOf(style)]); paintTitle(); urge(`${say(`${style}Style`)}. ${$('way').textContent}`); return true; }
+    if (key === 't') { $('to-sound').click(); return true; } if (has('action')) { wheel = 'keys'; go(); return true; } return false;
+  }
+  if (key === 't') { toTitle(); return true; } if (key === 'n') { otherTrack(); go(); return true; } if (has('action')) { go(); return true; } return false;
+}
+function pausedInput(key) { if (key === 't') toTitle(); if (key === 'n') startRound(); }
+function gameOptions(setting) {
+  const keep = (key, value) => saved.set(key, value), again = () => { if (_optionsFrom !== 'title') return; reset(); paintTitle(); };
+  setting(say('optSteer'), [say('turnStyle'), say('pointStyle')], STYLES.indexOf(style), n => { chooseStyle(STYLES[n]); paintTitle(); });
+  setting(say('optGas'), [say('byHand'), say('auto')], autoGas ? 1 : 0, n => { autoGas = n === 1; keep('autoGas', autoGas); });
+  setting(say('optSpeed'), SPEEDS.map(n => say('percent', { n })), SPEEDS.indexOf(tempo), n => { if (tempo === SPEEDS[n]) return; tempo = SPEEDS[n]; keep('tempo', tempo); if (mode === 'race' && _optionsFrom !== 'title') { reset(); _optionsFrom = 'title'; } again(); });
+  setting(say('optGhost'), [say('on'), say('off')], showGhost ? 0 : 1, n => { showGhost = n === 0; keep('showGhost', showGhost); });
 }
 // =============================================================================
 // THE FRAME, PART TWO: screens, rounds and the loop. The same in every one of these games.
