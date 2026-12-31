@@ -162,30 +162,30 @@ export function createBand(ctx, pantry, { out = ctx.destination, bare = false } 
   };
 
   // Bend, slide, vibrato and the small sharpness of a hard stroke, all on the pitch in cents.
-  function movePitch(param, base, n, t, long, wobble) {
-    const sharp = n.kind === 'ring' ? 7 * (n.hard ? 1.5 : 1) : 0;
-    if (n.slide) {
+  function movePitch(param, base, event, t, long, wobble) {
+    const sharp = event.kind === 'ring' ? 7 * (event.hard ? 1.5 : 1) : 0;
+    if (event.slide) {
       param.setValueAtTime(base - 200, t);
       param.linearRampToValueAtTime(base - 200, t + 0.02);
       param.linearRampToValueAtTime(base, t + 0.09);
-    } else if (n.bend) {
+    } else if (event.bend) {
       const by = Math.min(0.17, long * 0.5);
       param.setValueAtTime(base, t);
       param.setValueAtTime(base, t + 0.03);
-      param.linearRampToValueAtTime(base + n.bend * 60, t + 0.03 + by * 0.5);
-      param.linearRampToValueAtTime(base + n.bend * 100, t + 0.03 + by);
+      param.linearRampToValueAtTime(base + event.bend * 60, t + 0.03 + by * 0.5);
+      param.linearRampToValueAtTime(base + event.bend * 100, t + 0.03 + by);
     } else {
       param.setValueAtTime(base + sharp, t);
       param.setTargetAtTime(base, t, 0.06);
     }
-    if (n.fall && long > 0.2) {
-      param.setValueAtTime(base + n.bend * 100, t + long - 0.14);
-      param.linearRampToValueAtTime(base + n.bend * 100 - 500, t + long);
+    if (event.fall && long > 0.2) {
+      param.setValueAtTime(base + event.bend * 100, t + long - 0.14);
+      param.linearRampToValueAtTime(base + event.bend * 100 - 500, t + long);
     }
     if (wobble) wobble.connect(param);
   }
-  function vibrato(n, t, long, depth, speed) {
-    if (!n.vibrato || long < 0.35) return null;
+  function vibrato(event, t, long, depth, speed) {
+    if (!event.vibrato || long < 0.35) return null;
     const o = node('Oscillator', { frequency: speed });
     const g = amp(0);
     g.gain.setValueAtTime(0, t + 0.2);
@@ -196,9 +196,9 @@ export function createBand(ctx, pantry, { out = ctx.destination, bare = false } 
     return g;
   }
   // One stroke on the strings. They sound a few milliseconds apart, as a pick crosses them, and are damped at the end.
-  function strum(input, n, t, force, take, solo) {
-    const long = n.long;
-    const wob = vibrato(n, t, long, solo ? 28 : 9, solo ? 5.6 : 5);
+  function strum(input, event, t, force, take, solo) {
+    const long = event.long;
+    const wob = vibrato(event, t, long, solo ? 28 : 9, solo ? 5.6 : 5);
     const off = solo ? 0 : take ? 5 : -5;
     const hand = amp(0);
     hand.gain.setValueAtTime(1, t);
@@ -206,13 +206,13 @@ export function createBand(ctx, pantry, { out = ctx.destination, bare = false } 
     hand.gain.setTargetAtTime(0, t + long - 0.012, 0.007);
     hand.connect(input);
     hands.push([hand, t + long]);
-    notesOf(n).forEach((note, i) => {
-      const at = t + i * (n.kind === 'mute' ? 0.002 : 0.0045);
+    notesOf(event).forEach((note, i) => {
+      const at = t + i * (event.kind === 'mute' ? 0.002 : 0.0045);
       const src = ctx.createBufferSource();
-      const sound = soundFor(n, note, take);
+      const sound = soundFor(event, note, take);
       const base = off + sound.off * 100;
-      src.buffer = pantry.get(sound.name) ?? pantry.get(soundFor(n, note).name);
-      movePitch(src.detune, base, n, at, long, wob);
+      src.buffer = pantry.get(sound.name) ?? pantry.get(soundFor(event, note).name);
+      movePitch(src.detune, base, event, at, long, wob);
       chain(src, amp(force * (solo ? 0.8 : i ? 0.42 : 0.5)), hand);
       src.start(at);
       src.stop(t + long + 0.06);
@@ -225,21 +225,21 @@ export function createBand(ctx, pantry, { out = ctx.destination, bare = false } 
   chain(bassIn, eq('lowpass', 260), shaper(1.6, 0, 'none'), bassSum);
   chain(bassIn, eq('highpass', 420), amp(1.2), shaper(6, 0.3, '2x'), box('bass'), amp(0.4), bassSum);
   bassSum.connect(part.bass.input);
-  function pluckBass(n, t, force) {
-    const wob = vibrato(n, t, n.long, 18, 5);
+  function pluckBass(event, t, force) {
+    const wob = vibrato(event, t, event.long, 18, 5);
     const hand = amp(1);
-    hand.gain.setValueAtTime(1, Math.max(t, t + n.long - 0.02));
-    hand.gain.setTargetAtTime(0, t + n.long - 0.02, 0.01);
+    hand.gain.setValueAtTime(1, Math.max(t, t + event.long - 0.02));
+    hand.gain.setTargetAtTime(0, t + event.long - 0.02, 0.01);
     hand.connect(bassIn);
-    hands.push([hand, t + n.long]);
-    for (const note of n.notes) {
-      const sound = soundFor(n, note);
+    hands.push([hand, t + event.long]);
+    for (const note of event.notes) {
+      const sound = soundFor(event, note);
       const src = ctx.createBufferSource();
       src.buffer = pantry.get(sound.name);
-      movePitch(src.detune, sound.off * 100, n, t, n.long, wob);
+      movePitch(src.detune, sound.off * 100, event, t, event.long, wob);
       chain(src, amp(force * 0.8), hand);
       src.start(t);
-      src.stop(t + n.long + 0.08);
+      src.stop(t + event.long + 0.08);
     }
   }
 
@@ -276,25 +276,25 @@ export function createBand(ctx, pantry, { out = ctx.destination, bare = false } 
     }
   }
   keysOut.connect(part.keys.input);
-  function press(n, t, force, solo) {
-    const wide = Math.sqrt(3 / (n.notes.length + 1));
+  function press(event, t, force, solo) {
+    const wide = Math.sqrt(3 / (event.notes.length + 1));
     const hand = amp(0);
     hand.gain.setValueAtTime(0, t);
     hand.gain.linearRampToValueAtTime(force * (solo ? 0.58 : 0.42) * wide, t + 0.005);
-    hand.gain.setValueAtTime(force * (solo ? 0.58 : 0.42) * wide, Math.max(t + 0.006, t + n.long - 0.02));
-    hand.gain.setTargetAtTime(0, Math.max(t + 0.006, t + n.long - 0.02), 0.009);
+    hand.gain.setValueAtTime(force * (solo ? 0.58 : 0.42) * wide, Math.max(t + 0.006, t + event.long - 0.02));
+    hand.gain.setTargetAtTime(0, Math.max(t + 0.006, t + event.long - 0.02), 0.009);
     hand.connect(keysIn);
-    hands.push([hand, t + n.long]);
-    const wob = vibrato(n, t, n.long, 8, 6.3);
-    for (const note of n.notes) {
+    hands.push([hand, t + event.long]);
+    const wob = vibrato(event, t, event.long, 8, 6.3);
+    for (const note of event.notes) {
       const o = ctx.createOscillator();
       o.setPeriodicWave(solo ? tune : comp);
       o.frequency.value = pitch(note) / 2;
-      if (n.bend || n.slide || n.fall) movePitch(o.detune, 0, { ...n, kind: '' }, t, n.long, null);
+      if (event.bend || event.slide || event.fall) movePitch(o.detune, 0, { ...event, kind: '' }, t, event.long, null);
       wob?.connect(o.detune);
       o.connect(hand);
       o.start(t);
-      o.stop(t + n.long + 0.08);
+      o.stop(t + event.long + 0.08);
     }
   }
 

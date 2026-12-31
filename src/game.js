@@ -191,12 +191,12 @@ function resized() {
 }
 
 function reset() {
-  const t = trackOf(round.track);
+  const track = trackOf(round.track);
   const lap = round.mode === 'trial' ? keptFor(round.track) : null;
-  const pulse = ((120 / SONGS[t.song].bpm) * tempo) / 100;
+  const pulse = ((120 / SONGS[track.song].bpm) * tempo) / 100;
   const seed = FIXED_SEED ? 1 : Math.floor(Math.random() * 1e6);
   if (place_?.id !== round.track) {
-    buildPlace(t, roadOf(round.track));
+    buildPlace(track, roadOf(round.track));
     place_.id = round.track;
     drawMap();
   }
@@ -211,25 +211,25 @@ function reset() {
   drivers = race.racers.map((r, i) => newDriver(race.road, r.van, { ...SKILL.normal, seed: seed + i, ...round.field[i].how }));
   const looks_ = JSON.stringify(race.racers.map(r => [r.van.kind, r.part]));
   if (vans.looks !== looks_) {
-    for (const v of vans) {
-      scene.remove(v);
-      v.traverse(o => {
+    for (const model of vans) {
+      scene.remove(model);
+      model.traverse(o => {
         if (o.isMesh && !Object.values(SHAPES).includes(o.geometry) && o.geometry !== WHEEL && o.geometry !== HUB) o.geometry.dispose();
       });
     }
     vans = race.racers.map(r => {
-      const v = vanView(new THREE.Color(PALETTE[TINT[r.part]]), r.van.kind, r.part);
-      v.add((v.tag = tagView(r.part)));
-      scene.add(v);
-      return v;
+      const model = vanView(new THREE.Color(PALETTE[TINT[r.part]]), r.van.kind, r.part);
+      model.add((model.tag = tagView(r.part)));
+      scene.add(model);
+      return model;
     });
     vans.looks = looks_;
   }
-  for (const v of vans) Object.assign(v, { tip: 0, lean: 0, press: 0, pushed: 0, slid: 0, scrape: 0 });
+  for (const model of vans) Object.assign(model, { tip: 0, lean: 0, press: 0, pushed: 0, slid: 0, scrape: 0 });
   seats = race.racers.filter(r => r.human).map((r, n) => ({ n, i: r.i, me: r, wheel: n ? 'keys' : wheel0, eye: null, right: false }));
   best = lap ? Math.round(lap.time * 1000) : null;
   score = 0;
-  openStage(t.song, seed);
+  openStage(track.song, seed);
   left = 0;
   done = 0;
   hinted = '';
@@ -272,11 +272,11 @@ function steerBy(seat, { across, down, s, gas, hand }) {
 function hands(seat) {
   const { across, down } = held();
   const hand = isHeld('hand');
-  const s = stick();
+  const pad = stick();
   const gas = (isHeld('gas') ? 1 : 0) - (isHeld('brake') ? 1 : 0);
   const { van } = seat.me;
   const fires = { front: isHeld('front') || (seat.wheel === 'mouse' && seat.shot > 0), rear: isHeld('rear'), boost: isHeld('boost') };
-  if (s) seat.wheel = 'pad';
+  if (pad) seat.wheel = 'pad';
   else if (across || down) seat.wheel = seat.wheel === 'pad' && gas ? 'pad' : 'keys';
   else if (wasClicked(0) || wasClicked(2)) seat.wheel = 'mouse';
   if (seat.wheel === 'mouse') {
@@ -290,7 +290,7 @@ function hands(seat) {
     if (Math.hypot(dx, dz) < 4.5) return { gas: speedOf(van) > 2 ? -1 : 0, steer: 0, hand: hands.right, ...fires };
     return { point: Math.atan2(dz, dx), gas, hand: hands.right, ...fires };
   }
-  return { ...steerBy(seat, { across, down, s, gas, hand }), ...fires };
+  return { ...steerBy(seat, { across, down, s: pad, gas, hand }), ...fires };
 }
 
 renderer.domElement.addEventListener('pointerdown', event => {
@@ -341,21 +341,24 @@ const byNow = () => {
 
 const placeText = (n, of) => say('placeOf', { n, of });
 const whereItStands = () => {
-  const r = me();
+  const racer = me();
   return sentences(
     [
-      race.racers.length > 1 ? placeText(placeOf(race, r) + 1, race.racers.length) : '',
+      race.racers.length > 1 ? placeText(placeOf(race, racer) + 1, race.racers.length) : '',
       say('raceStands', {
         track: say(`t_${round.track}`),
-        n: Math.min(race.laps, r.lap + 1),
+        n: Math.min(race.laps, racer.lap + 1),
         of: race.laps,
-        time: formatLap(r.lapTime),
-        best: bestLine(r.record),
-        speed: Math.round(speedOf(r.van) * 3.6),
+        time: formatLap(racer.lapTime),
+        best: bestLine(racer.record),
+        speed: Math.round(speedOf(racer.van) * 3.6),
       }),
       race.arms
         ? sentences(
-            [say('healthIs', { n: Math.ceil(r.health) }), ...SLOTS.map(s => `${say(`w_${r.arms[s].kind}`)}: ${r.arms[s].left}`)],
+            [
+              say('healthIs', { n: Math.ceil(racer.health) }),
+              ...SLOTS.map(s => `${say(`w_${racer.arms[s].kind}`)}: ${racer.arms[s].left}`),
+            ],
             LANG,
           )
         : byNow(),
@@ -370,52 +373,52 @@ const SMOKE = blendOf(FG, BG, 0.35);
 
 // How loud something is: all of it at the wheel, less and less far from it.
 const nearby = (x, z) => seats.reduce((m, { me: { van } }) => Math.max(m, clamp(1.15 - Math.hypot(van.x - x, van.z - z) / 45, 0, 1)), 0);
-function happen(e) {
+function happen(event) {
   if (state === 'title') {
-    if (e.what === 'land' && e.flew > 0.15) vans[e.who].press = -0.5;
-    if (e.what === 'fire') showShot(e);
+    if (event.what === 'land' && event.flew > 0.15) vans[event.who].press = -0.5;
+    if (event.what === 'fire') showShot(event);
     return;
   }
-  const r = race.racers[e.who];
-  const van = r?.van;
-  const v = vans[e.who];
-  const seat = isMe(e.who);
+  const racer = race.racers[event.who];
+  const van = racer?.van;
+  const model = vans[event.who];
+  const seat = isMe(event.who);
   const one = seats.length === 1;
-  const k0 = e.x !== undefined ? nearby(e.x, e.z) : van ? nearby(van.x, van.z) : 1;
+  const closeness = event.x !== undefined ? nearby(event.x, event.z) : van ? nearby(van.x, van.z) : 1;
   const rattle = k => {
     if (seat && !calm() && one) shake = Math.max(shake, k);
   };
-  if (e.what === 'count') {
-    countdown(e.n);
-    if (e.n) {
+  if (event.what === 'count') {
+    countdown(event.n);
+    if (event.n) {
       noise(0.03, 0.5, 6000);
       sound(1900, 0.04, 'triangle', 1500, 0.3);
-      if (e.n === COUNT) tell(say('ready'));
+      if (event.n === COUNT) tell(say('ready'));
     } else {
       urge(say('go'));
       herald(say('go'), 0.9);
       sound(880, 0.35, 'square', 880, 0.08);
     }
   }
-  if (e.what === 'land' && e.flew > 0.15) {
-    const k = clamp(e.hard / 12, 0.2, 1);
-    v.press = -k;
-    if (k0 > 0.1) {
-      noise(0.18 + k * 0.12, (0.35 + k * 0.4) * k0, 260);
-      sound(95, 0.2, 'sine', 42, 0.4 * k * k0);
+  if (event.what === 'land' && event.flew > 0.15) {
+    const k = clamp(event.hard / 12, 0.2, 1);
+    model.press = -k;
+    if (closeness > 0.1) {
+      noise(0.18 + k * 0.12, (0.35 + k * 0.4) * closeness, 260);
+      sound(95, 0.2, 'sine', 42, 0.4 * k * closeness);
     }
     rattle(0.32 * k);
     puff(van.x, van.y + 0.2, van.z, 8 + 14 * k, DUST, { speed: 5 * k + 1.5, size: 0.55, rise: 1, vx: van.vx * 0.3, vz: van.vz * 0.3 });
   }
-  if (e.what === 'knock' || e.what === 'bump') {
-    const k = clamp(e.hard / 14, 0.15, 1);
-    if (k0 > 0.1) {
-      noise(0.1 + k * 0.1, (0.25 + k * 0.4) * k0, e.what === 'bump' ? 600 : 900);
-      sound(170, 0.12, 'square', 70, 0.1 * k * k0);
+  if (event.what === 'knock' || event.what === 'bump') {
+    const k = clamp(event.hard / 14, 0.15, 1);
+    if (closeness > 0.1) {
+      noise(0.1 + k * 0.1, (0.25 + k * 0.4) * closeness, event.what === 'bump' ? 600 : 900);
+      sound(170, 0.12, 'square', 70, 0.1 * k * closeness);
     }
     rattle(0.4 * k);
-    if (e.what === 'bump' && isMe(e.with) && one && !calm()) shake = Math.max(shake, 0.3 * k);
-    puff(e.x, van.y + 0.9, e.z, 5 + 16 * k, SPARK, {
+    if (event.what === 'bump' && isMe(event.with) && one && !calm()) shake = Math.max(shake, 0.3 * k);
+    puff(event.x, van.y + 0.9, event.z, 5 + 16 * k, SPARK, {
       speed: 7 * k + 2,
       size: 0.16,
       grow: 0,
@@ -426,10 +429,10 @@ function happen(e) {
       vz: van.vz * 0.4,
     });
   }
-  if (e.what === 'scrape') {
-    v.scrape = 0.08;
+  if (event.what === 'scrape') {
+    model.scrape = 0.08;
     if (Math.random() < 0.2)
-      puff(e.x, van.y + 0.9, e.z, 1, SPARK, {
+      puff(event.x, van.y + 0.9, event.z, 1, SPARK, {
         speed: 2,
         size: 0.13,
         grow: 0,
@@ -440,22 +443,29 @@ function happen(e) {
         vz: van.vz * 0.5,
       });
   }
-  if (e.what === 'fire') {
-    showShot(e);
-    fireSound(e.kind, k0);
+  if (event.what === 'fire') {
+    showShot(event);
+    fireSound(event.kind, closeness);
   }
-  if (e.what === 'hit' || e.what === 'miss') {
-    puff(e.x, e.y + 1, e.z, e.what === 'hit' ? 16 : 6, SPARK, { speed: 7, size: 0.22, grow: 0.4, life: 0.45, rise: 4, fall: 8 });
-    if (e.what === 'hit') {
-      noise(0.2, 0.5 * k0, 1300);
-      sound(240, 0.22, 'sawtooth', 60, 0.16 * k0);
+  if (event.what === 'hit' || event.what === 'miss') {
+    puff(event.x, event.y + 1, event.z, event.what === 'hit' ? 16 : 6, SPARK, {
+      speed: 7,
+      size: 0.22,
+      grow: 0.4,
+      life: 0.45,
+      rise: 4,
+      fall: 8,
+    });
+    if (event.what === 'hit') {
+      noise(0.2, 0.5 * closeness, 1300);
+      sound(240, 0.22, 'sawtooth', 60, 0.16 * closeness);
     }
   }
-  if (e.what === 'slip' && k0 > 0.2) sound(700, 0.35, 'sine', 260, 0.12 * k0);
-  if (e.what === 'hurt' && seat && e.by !== null) rattle(0.15 + e.harm / 90);
-  if (e.what === 'wreck') {
-    noise(0.6, 0.8 * k0, 420);
-    sound(160, 0.7, 'sawtooth', 38, 0.22 * k0);
+  if (event.what === 'slip' && closeness > 0.2) sound(700, 0.35, 'sine', 260, 0.12 * closeness);
+  if (event.what === 'hurt' && seat && event.by !== null) rattle(0.15 + event.harm / 90);
+  if (event.what === 'wreck') {
+    noise(0.6, 0.8 * closeness, 420);
+    sound(160, 0.7, 'sawtooth', 38, 0.22 * closeness);
     rattle(0.6);
     puff(van.x, van.y + 1, van.z, 40, SMOKE, { speed: 6, size: 0.9, life: 1.5, rise: 3 });
     puff(van.x, van.y + 1, van.z, 26, SPARK, { speed: 10, size: 0.2, grow: 0, life: 0.8, rise: 7, fall: 12 });
@@ -463,59 +473,59 @@ function happen(e) {
       const text = say('wrecked');
       if (one) herald(text, 2.2);
       urge(text);
-    } else if (isMe(e.by)) {
-      const text = say('youWrecked', { name: nameOf(r) });
+    } else if (isMe(event.by)) {
+      const text = say('youWrecked', { name: nameOf(racer) });
       if (one) herald(text, 1.8);
       tell(text);
     }
   }
-  if (e.what === 'fell' && seat) {
+  if (event.what === 'fell' && seat) {
     if (one) herald(say('fell'));
     urge(say('fell'));
     sound(420, 0.6, 'triangle', 90, 0.2);
   }
-  if (e.what === 'back') {
+  if (event.what === 'back') {
     if (seat) {
       seat.eye = null;
       sound(300, 0.15, 'triangle', 600, 0.15);
     }
-    v.press = -0.4;
+    model.press = -0.4;
   }
-  if (e.what === 'wrong' && seat) {
+  if (event.what === 'wrong' && seat) {
     if (one) herald(say('wrong'), 2);
     urge(say('wrong'));
   }
-  if (e.what === 'lap' && seat) lapped(e, r, one);
-  if (e.what === 'done' && seat && race.racers.length > 1) {
-    const text = placeText(placeOf(race, r) + 1, race.racers.length);
+  if (event.what === 'lap' && seat) lapped(event, racer, one);
+  if (event.what === 'done' && seat && race.racers.length > 1) {
+    const text = placeText(placeOf(race, racer) + 1, race.racers.length);
     if (one) herald(text, HOLD);
     urge(text);
   }
-  if (e.what === 'over') {
+  if (event.what === 'over') {
     show_.done = true;
     if (race.racers.length === 1) herald(say('finished'), HOLD);
   }
 }
 
-function lapped(e, r, one) {
-  const time = formatLap(e.time);
+function lapped(event, racer, one) {
+  const time = formatLap(event.time);
   const trial = round.mode === 'trial';
   const text = sentences(
     [
-      race.racers.length > 1 ? placeText(placeOf(race, r) + 1, race.racers.length) : '',
-      e.best && trial ? say('newBestLap', { time }) : say('lapDone', { time }),
+      race.racers.length > 1 ? placeText(placeOf(race, racer) + 1, race.racers.length) : '',
+      event.best && trial ? say('newBestLap', { time }) : say('lapDone', { time }),
     ],
     LANG,
   );
-  if (e.best && trial) {
-    saved.set(lapKey(), r.record);
-    score = Math.round(r.record.time * 1000);
+  if (event.best && trial) {
+    saved.set(lapKey(), racer.record);
+    score = Math.round(racer.record.time * 1000);
   }
-  if (one && e.n < race.laps) herald(e.last ? say('lastNow') : text, 2.4);
+  if (one && event.n < race.laps) herald(event.last ? say('lastNow') : text, 2.4);
   tell(text);
-  if (e.last) urge(say('lastNow'));
-  sound(e.best ? 660 : 520, 0.14, 'triangle', e.best ? 1320 : 780, 0.2);
-  log('info', 'lap', { track: round.track, mode: round.mode, tempo, style, wheel: seats[0].wheel, time: e.time });
+  if (event.last) urge(say('lastNow'));
+  sound(event.best ? 660 : 520, 0.14, 'triangle', event.best ? 1320 : 780, 0.2);
+  log('info', 'lap', { track: round.track, mode: round.mode, tempo, style, wheel: seats[0].wheel, time: event.time });
 }
 
 function countdown(n) {
@@ -528,9 +538,9 @@ function countdown(n) {
 }
 
 // What a race of the tour pays, and what it opens.
-function prize(place, r) {
+function prize(place, racer) {
   if (round.mode !== 'season') return '';
-  const { pay, opened } = settleRace(tour, round.stop, round.n, place, { found: r.money, kills: r.kills });
+  const { pay, opened } = settleRace(tour, round.stop, round.n, place, { found: racer.money, kills: racer.kills });
   keepTour();
   return sentences(
     [
@@ -543,13 +553,13 @@ function prize(place, r) {
 
 function finishRace() {
   const { time, fastest, order } = race.over;
-  const r = me();
+  const racer = me();
   hush();
   $('over-list').replaceChildren();
   if (round.mode === 'trial') {
     score = Math.round(fastest * 1000);
     endRound(true, { title: say('finished'), detail: say('result', { time: formatLap(time), lap: formatLap(fastest) }) });
-    $('over-best').textContent ||= bestLine(r.record);
+    $('over-best').textContent ||= bestLine(racer.record);
     return;
   }
   for (const i of order) {
@@ -562,8 +572,11 @@ function finishRace() {
   score = 0;
   best = 0;
   endRound(true, {
-    title: seats.length > 1 ? say('wins', { name: nameOf(race.racers[order[0]]) }) : placeText(order.indexOf(r.i) + 1, order.length),
-    detail: sentences([say('yourRace', { hits: r.hits, wrecks: r.kills, lost: r.wrecks }), prize(order.indexOf(r.i), r)], LANG),
+    title: seats.length > 1 ? say('wins', { name: nameOf(race.racers[order[0]]) }) : placeText(order.indexOf(racer.i) + 1, order.length),
+    detail: sentences(
+      [say('yourRace', { hits: racer.hits, wrecks: racer.kills, lost: racer.wrecks }), prize(order.indexOf(racer.i), racer)],
+      LANG,
+    ),
   });
   fill($('again'), round.mode === 'season' ? 'toTour' : 'again');
 }

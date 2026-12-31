@@ -265,8 +265,8 @@ export function gateBefore(road, n) {
 
 export function rescue(race, racer) {
   const { road, van } = racer;
-  const p = gateBefore(road, racer.at.piece.n);
-  const at = spot(road, p.s + 1);
+  const gate = gateBefore(road, racer.at.piece.n);
+  const at = spot(road, gate.s + 1);
   const back = (turnTo(((at.piece.s + 1 - racer.at.s) / road.length) * Math.PI * 2) / (Math.PI * 2)) * road.length;
   Object.assign(van, {
     x: at.x,
@@ -284,7 +284,7 @@ export function rescue(race, racer) {
   if (racer.wrecked) racer.health = racer.full;
   racer.way += back;
   Object.assign(racer, {
-    at: onRoad(road, at.x, at.z, p.n),
+    at: onRoad(road, at.x, at.z, gate.n),
     off: false,
     down: 0,
     wrecked: false,

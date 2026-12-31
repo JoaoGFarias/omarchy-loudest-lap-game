@@ -42,7 +42,7 @@ export function buildRoad({ id, road: text, things = [] }) {
   let z = 0;
   let dir = 0;
   let level = 0;
-  let s = 0;
+  let travelled = 0;
   for (const kind of letters(text)) {
     const angle = dir * HARD;
     const turn = 'rR'.includes(kind) ? 1 : 'lL'.includes(kind) ? -1 : 0;
@@ -52,7 +52,7 @@ export function buildRoad({ id, road: text, things = [] }) {
     const long = turn ? radius * HARD : TILE;
     const up = kind === 'u' ? 1 : kind === 'd' ? -1 : 0;
     const side = turn * radius;
-    const p = { n: pieces.length, kind, x, z, angle, turn, radius, long, s, level, up, half: WIDTH[kind] ?? HALF, things: [] };
+    const p = { n: pieces.length, kind, x, z, angle, turn, radius, long, s: travelled, level, up, half: WIDTH[kind] ?? HALF, things: [] };
     if (turn) {
       p.cx = x - sin * side;
       p.cz = z + cos * side;
@@ -65,7 +65,7 @@ export function buildRoad({ id, road: text, things = [] }) {
     pieces.push(p);
     dir = (dir + turn + 4) % 4;
     level += up;
-    s += long;
+    travelled += long;
   }
   for (const t of things) {
     if (!GROUND[t.what] && !THINGS.includes(t.what)) throw Error(`${id}: no such thing: ${t.what}`);
@@ -75,7 +75,7 @@ export function buildRoad({ id, road: text, things = [] }) {
       if (t.what === 'open') pieces[at].open = true;
     }
   }
-  const road = { id, text, pieces, length: s, end: { x, z, dir, level } };
+  const road = { id, text, pieces, length: travelled, end: { x, z, dir, level } };
   road.line = racingLine(road);
   return road;
 }
@@ -131,29 +131,29 @@ export function height(road, p, a) {
 export function onRoad(road, x, z, near) {
   let best = null;
   for (let k = -2; k <= 2; k++) {
-    const p = nextTo(road, near + k);
-    let a;
+    const piece = nextTo(road, near + k);
+    let along;
     let across;
-    if (p.turn) {
+    if (piece.turn) {
       // Stryker disable ArithmeticOperator: a turn is 1 or -1, so times and divided by are the same
-      const dx = x - p.cx;
-      const dz = z - p.cz;
-      const angle = Math.atan2(dx * p.turn, -dz * p.turn);
+      const dx = x - piece.cx;
+      const dz = z - piece.cz;
+      const angle = Math.atan2(dx * piece.turn, -dz * piece.turn);
       // Stryker restore ArithmeticOperator
       // Stryker disable ArithmeticOperator: as above
-      a = (turnTo((angle - p.angle) * p.turn - HARD / 2) + HARD / 2) * p.radius;
-      across = p.turn * (p.radius - Math.hypot(dx, dz));
+      along = (turnTo((angle - piece.angle) * piece.turn - HARD / 2) + HARD / 2) * piece.radius;
+      across = piece.turn * (piece.radius - Math.hypot(dx, dz));
     } else {
       // Stryker restore ArithmeticOperator
-      const cos = Math.cos(p.angle);
-      const sin = Math.sin(p.angle);
-      const dx = x - p.x;
-      const dz = z - p.z;
-      a = dx * cos + dz * sin;
+      const cos = Math.cos(piece.angle);
+      const sin = Math.sin(piece.angle);
+      const dx = x - piece.x;
+      const dz = z - piece.z;
+      along = dx * cos + dz * sin;
       across = dz * cos - dx * sin;
     }
-    const past = Math.max(0, -a, a - p.long) + Math.max(0, Math.abs(across) - p.half);
-    if (!best || past < best.past - 1e-9) best = { piece: p, a, across, past };
+    const past = Math.max(0, -along, along - piece.long) + Math.max(0, Math.abs(across) - piece.half);
+    if (!best || past < best.past - 1e-9) best = { piece: piece, a: along, across, past };
   }
   const { piece, across, past } = best;
   const a = Math.min(piece.long, Math.max(0, best.a));

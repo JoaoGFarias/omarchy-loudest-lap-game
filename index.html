@@ -4749,30 +4749,30 @@ function createBand(ctx, pantry, { out = ctx.destination, bare = false } = {}) {
   };
 
   // Bend, slide, vibrato and the small sharpness of a hard stroke, all on the pitch in cents.
-  function movePitch(param, base, n, t, long, wobble) {
-    const sharp = n.kind === 'ring' ? 7 * (n.hard ? 1.5 : 1) : 0;
-    if (n.slide) {
+  function movePitch(param, base, event, t, long, wobble) {
+    const sharp = event.kind === 'ring' ? 7 * (event.hard ? 1.5 : 1) : 0;
+    if (event.slide) {
       param.setValueAtTime(base - 200, t);
       param.linearRampToValueAtTime(base - 200, t + 0.02);
       param.linearRampToValueAtTime(base, t + 0.09);
-    } else if (n.bend) {
+    } else if (event.bend) {
       const by = Math.min(0.17, long * 0.5);
       param.setValueAtTime(base, t);
       param.setValueAtTime(base, t + 0.03);
-      param.linearRampToValueAtTime(base + n.bend * 60, t + 0.03 + by * 0.5);
-      param.linearRampToValueAtTime(base + n.bend * 100, t + 0.03 + by);
+      param.linearRampToValueAtTime(base + event.bend * 60, t + 0.03 + by * 0.5);
+      param.linearRampToValueAtTime(base + event.bend * 100, t + 0.03 + by);
     } else {
       param.setValueAtTime(base + sharp, t);
       param.setTargetAtTime(base, t, 0.06);
     }
-    if (n.fall && long > 0.2) {
-      param.setValueAtTime(base + n.bend * 100, t + long - 0.14);
-      param.linearRampToValueAtTime(base + n.bend * 100 - 500, t + long);
+    if (event.fall && long > 0.2) {
+      param.setValueAtTime(base + event.bend * 100, t + long - 0.14);
+      param.linearRampToValueAtTime(base + event.bend * 100 - 500, t + long);
     }
     if (wobble) wobble.connect(param);
   }
-  function vibrato(n, t, long, depth, speed) {
-    if (!n.vibrato || long < 0.35) return null;
+  function vibrato(event, t, long, depth, speed) {
+    if (!event.vibrato || long < 0.35) return null;
     const o = node('Oscillator', { frequency: speed });
     const g = amp(0);
     g.gain.setValueAtTime(0, t + 0.2);
@@ -4783,9 +4783,9 @@ function createBand(ctx, pantry, { out = ctx.destination, bare = false } = {}) {
     return g;
   }
   // One stroke on the strings. They sound a few milliseconds apart, as a pick crosses them, and are damped at the end.
-  function strum(input, n, t, force, take, solo) {
-    const long = n.long;
-    const wob = vibrato(n, t, long, solo ? 28 : 9, solo ? 5.6 : 5);
+  function strum(input, event, t, force, take, solo) {
+    const long = event.long;
+    const wob = vibrato(event, t, long, solo ? 28 : 9, solo ? 5.6 : 5);
     const off = solo ? 0 : take ? 5 : -5;
     const hand = amp(0);
     hand.gain.setValueAtTime(1, t);
@@ -4793,13 +4793,13 @@ function createBand(ctx, pantry, { out = ctx.destination, bare = false } = {}) {
     hand.gain.setTargetAtTime(0, t + long - 0.012, 0.007);
     hand.connect(input);
     hands.push([hand, t + long]);
-    notesOf(n).forEach((note, i) => {
-      const at = t + i * (n.kind === 'mute' ? 0.002 : 0.0045);
+    notesOf(event).forEach((note, i) => {
+      const at = t + i * (event.kind === 'mute' ? 0.002 : 0.0045);
       const src = ctx.createBufferSource();
-      const sound = soundFor(n, note, take);
+      const sound = soundFor(event, note, take);
       const base = off + sound.off * 100;
-      src.buffer = pantry.get(sound.name) ?? pantry.get(soundFor(n, note).name);
-      movePitch(src.detune, base, n, at, long, wob);
+      src.buffer = pantry.get(sound.name) ?? pantry.get(soundFor(event, note).name);
+      movePitch(src.detune, base, event, at, long, wob);
       chain(src, amp(force * (solo ? 0.8 : i ? 0.42 : 0.5)), hand);
       src.start(at);
       src.stop(t + long + 0.06);
@@ -4812,21 +4812,21 @@ function createBand(ctx, pantry, { out = ctx.destination, bare = false } = {}) {
   chain(bassIn, eq('lowpass', 260), shaper(1.6, 0, 'none'), bassSum);
   chain(bassIn, eq('highpass', 420), amp(1.2), shaper(6, 0.3, '2x'), box('bass'), amp(0.4), bassSum);
   bassSum.connect(part.bass.input);
-  function pluckBass(n, t, force) {
-    const wob = vibrato(n, t, n.long, 18, 5);
+  function pluckBass(event, t, force) {
+    const wob = vibrato(event, t, event.long, 18, 5);
     const hand = amp(1);
-    hand.gain.setValueAtTime(1, Math.max(t, t + n.long - 0.02));
-    hand.gain.setTargetAtTime(0, t + n.long - 0.02, 0.01);
+    hand.gain.setValueAtTime(1, Math.max(t, t + event.long - 0.02));
+    hand.gain.setTargetAtTime(0, t + event.long - 0.02, 0.01);
     hand.connect(bassIn);
-    hands.push([hand, t + n.long]);
-    for (const note of n.notes) {
-      const sound = soundFor(n, note);
+    hands.push([hand, t + event.long]);
+    for (const note of event.notes) {
+      const sound = soundFor(event, note);
       const src = ctx.createBufferSource();
       src.buffer = pantry.get(sound.name);
-      movePitch(src.detune, sound.off * 100, n, t, n.long, wob);
+      movePitch(src.detune, sound.off * 100, event, t, event.long, wob);
       chain(src, amp(force * 0.8), hand);
       src.start(t);
-      src.stop(t + n.long + 0.08);
+      src.stop(t + event.long + 0.08);
     }
   }
 
@@ -4863,25 +4863,25 @@ function createBand(ctx, pantry, { out = ctx.destination, bare = false } = {}) {
     }
   }
   keysOut.connect(part.keys.input);
-  function press(n, t, force, solo) {
-    const wide = Math.sqrt(3 / (n.notes.length + 1));
+  function press(event, t, force, solo) {
+    const wide = Math.sqrt(3 / (event.notes.length + 1));
     const hand = amp(0);
     hand.gain.setValueAtTime(0, t);
     hand.gain.linearRampToValueAtTime(force * (solo ? 0.58 : 0.42) * wide, t + 0.005);
-    hand.gain.setValueAtTime(force * (solo ? 0.58 : 0.42) * wide, Math.max(t + 0.006, t + n.long - 0.02));
-    hand.gain.setTargetAtTime(0, Math.max(t + 0.006, t + n.long - 0.02), 0.009);
+    hand.gain.setValueAtTime(force * (solo ? 0.58 : 0.42) * wide, Math.max(t + 0.006, t + event.long - 0.02));
+    hand.gain.setTargetAtTime(0, Math.max(t + 0.006, t + event.long - 0.02), 0.009);
     hand.connect(keysIn);
-    hands.push([hand, t + n.long]);
-    const wob = vibrato(n, t, n.long, 8, 6.3);
-    for (const note of n.notes) {
+    hands.push([hand, t + event.long]);
+    const wob = vibrato(event, t, event.long, 8, 6.3);
+    for (const note of event.notes) {
       const o = ctx.createOscillator();
       o.setPeriodicWave(solo ? tune : comp);
       o.frequency.value = pitch(note) / 2;
-      if (n.bend || n.slide || n.fall) movePitch(o.detune, 0, { ...n, kind: '' }, t, n.long, null);
+      if (event.bend || event.slide || event.fall) movePitch(o.detune, 0, { ...event, kind: '' }, t, event.long, null);
       wob?.connect(o.detune);
       o.connect(hand);
       o.start(t);
-      o.stop(t + n.long + 0.08);
+      o.stop(t + event.long + 0.08);
     }
   }
 
@@ -5005,7 +5005,7 @@ function buildRoad({ id, road: text, things = [] }) {
   let z = 0;
   let dir = 0;
   let level = 0;
-  let s = 0;
+  let travelled = 0;
   for (const kind of letters(text)) {
     const angle = dir * HARD;
     const turn = 'rR'.includes(kind) ? 1 : 'lL'.includes(kind) ? -1 : 0;
@@ -5015,7 +5015,7 @@ function buildRoad({ id, road: text, things = [] }) {
     const long = turn ? radius * HARD : TILE;
     const up = kind === 'u' ? 1 : kind === 'd' ? -1 : 0;
     const side = turn * radius;
-    const p = { n: pieces.length, kind, x, z, angle, turn, radius, long, s, level, up, half: WIDTH[kind] ?? HALF, things: [] };
+    const p = { n: pieces.length, kind, x, z, angle, turn, radius, long, s: travelled, level, up, half: WIDTH[kind] ?? HALF, things: [] };
     if (turn) {
       p.cx = x - sin * side;
       p.cz = z + cos * side;
@@ -5028,7 +5028,7 @@ function buildRoad({ id, road: text, things = [] }) {
     pieces.push(p);
     dir = (dir + turn + 4) % 4;
     level += up;
-    s += long;
+    travelled += long;
   }
   for (const t of things) {
     if (!GROUND[t.what] && !THINGS.includes(t.what)) throw Error(`${id}: no such thing: ${t.what}`);
@@ -5038,7 +5038,7 @@ function buildRoad({ id, road: text, things = [] }) {
       if (t.what === 'open') pieces[at].open = true;
     }
   }
-  const road = { id, text, pieces, length: s, end: { x, z, dir, level } };
+  const road = { id, text, pieces, length: travelled, end: { x, z, dir, level } };
   road.line = racingLine(road);
   return road;
 }
@@ -5094,29 +5094,29 @@ function height(road, p, a) {
 function onRoad(road, x, z, near) {
   let best = null;
   for (let k = -2; k <= 2; k++) {
-    const p = nextTo(road, near + k);
-    let a;
+    const piece = nextTo(road, near + k);
+    let along;
     let across;
-    if (p.turn) {
+    if (piece.turn) {
       // Stryker disable ArithmeticOperator: a turn is 1 or -1, so times and divided by are the same
-      const dx = x - p.cx;
-      const dz = z - p.cz;
-      const angle = Math.atan2(dx * p.turn, -dz * p.turn);
+      const dx = x - piece.cx;
+      const dz = z - piece.cz;
+      const angle = Math.atan2(dx * piece.turn, -dz * piece.turn);
       // Stryker restore ArithmeticOperator
       // Stryker disable ArithmeticOperator: as above
-      a = (turnTo((angle - p.angle) * p.turn - HARD / 2) + HARD / 2) * p.radius;
-      across = p.turn * (p.radius - Math.hypot(dx, dz));
+      along = (turnTo((angle - piece.angle) * piece.turn - HARD / 2) + HARD / 2) * piece.radius;
+      across = piece.turn * (piece.radius - Math.hypot(dx, dz));
     } else {
       // Stryker restore ArithmeticOperator
-      const cos = Math.cos(p.angle);
-      const sin = Math.sin(p.angle);
-      const dx = x - p.x;
-      const dz = z - p.z;
-      a = dx * cos + dz * sin;
+      const cos = Math.cos(piece.angle);
+      const sin = Math.sin(piece.angle);
+      const dx = x - piece.x;
+      const dz = z - piece.z;
+      along = dx * cos + dz * sin;
       across = dz * cos - dx * sin;
     }
-    const past = Math.max(0, -a, a - p.long) + Math.max(0, Math.abs(across) - p.half);
-    if (!best || past < best.past - 1e-9) best = { piece: p, a, across, past };
+    const past = Math.max(0, -along, along - piece.long) + Math.max(0, Math.abs(across) - piece.half);
+    if (!best || past < best.past - 1e-9) best = { piece: piece, a: along, across, past };
   }
   const { piece, across, past } = best;
   const a = Math.min(piece.long, Math.max(0, best.a));
@@ -5865,7 +5865,7 @@ function groundOf(race, at) {
 function meetThings(race, racer, was, dt, tell) {
   const { van, at } = racer;
   const { piece, across } = at;
-  const a = at.s - piece.s;
+  const into = at.s - piece.s;
   const low = van.y - at.y < 1;
   const along = [Math.cos(at.angle), Math.sin(at.angle)];
   const push = (f, s) => {
@@ -5879,38 +5879,38 @@ function meetThings(race, racer, was, dt, tell) {
         t.open = true;
         tell('broke', { n: was.piece.n, side: t.side });
       }
-  for (const t of list(race, piece)) {
-    const on = covers(piece, t.side, across);
-    if (t.what === 'belt' && on && !van.air) push(t.push * dt, 0);
-    if (t.what === 'gust' && phase(race, t) < 0.5) push(0, t.push * (van.air ? 1 : 0.25) * dt);
-    if (t.what === 'woofer' && phase(race, t) < phase(race, t, race.time - dt)) {
-      push(0, -t.side * t.push);
+  for (const thing of list(race, piece)) {
+    const on = covers(piece, thing.side, across);
+    if (thing.what === 'belt' && on && !van.air) push(thing.push * dt, 0);
+    if (thing.what === 'gust' && phase(race, thing) < 0.5) push(0, thing.push * (van.air ? 1 : 0.25) * dt);
+    if (thing.what === 'woofer' && phase(race, thing) < phase(race, thing, race.time - dt)) {
+      push(0, -thing.side * thing.push);
       tell('boom', { n: piece.n });
     }
-    if (t.what === 'cash' && on && low && race.time >= t.gone && Math.abs(a - piece.long / 2) < 2.4) {
-      t.gone = race.time + AWAY;
+    if (thing.what === 'cash' && on && low && race.time >= thing.gone && Math.abs(into - piece.long / 2) < 2.4) {
+      thing.gone = race.time + AWAY;
       racer.money += CASH;
       tell('cash');
     }
-    const arm = t.what === 'rake' ? sweep(race, t, piece.half) : null;
+    const arm = thing.what === 'rake' ? sweep(race, thing, piece.half) : null;
     if (
       !low ||
       racer.struck > 0 ||
-      Math.abs(a - piece.long / 2) > 1.5 ||
-      !(arm !== null ? Math.abs(across - arm) < 1.7 : barred(race, t) && on)
+      Math.abs(into - piece.long / 2) > 1.5 ||
+      !(arm !== null ? Math.abs(across - arm) < 1.7 : barred(race, thing) && on)
     )
       continue;
     racer.struck = STRUCK;
     van.vx *= 0.55;
     van.vz *= 0.55;
     harm += 8;
-    const side = arm !== null ? -Math.sign(Math.sin(phase(race, t) * Math.PI * 2)) : -t.side;
-    if (t.what === 'pane') {
-      t.open = true;
-      tell('glass', { n: piece.n, side: t.side });
+    const side = arm !== null ? -Math.sign(Math.sin(phase(race, thing) * Math.PI * 2)) : -thing.side;
+    if (thing.what === 'pane') {
+      thing.open = true;
+      tell('glass', { n: piece.n, side: thing.side });
     } else {
       push(0, side * 5);
-      tell('struck', { n: piece.n, with: t.what });
+      tell('struck', { n: piece.n, with: thing.what });
     }
   }
   return harm;
@@ -6004,7 +6004,7 @@ const near = (van, x, y, z, far) => Math.hypot(van.x - x, van.z - z) < far && Ma
 // Fires what is in a slot. Returns whether something came out.
 function fire(race, racer, slot) {
   const arm = racer.arms[slot];
-  const a = ARMS[arm.kind];
+  const weapon = ARMS[arm.kind];
   const { van, at, i } = racer;
   if (!arm.left || arm.wait > 0 || racer.down || (arm.kind === 'hop' && van.air)) return false;
   arm.left--;
@@ -6012,7 +6012,7 @@ function fire(race, racer, slot) {
   race.events.push({ what: 'fire', who: i, kind: arm.kind, x: van.x, y: van.y, z: van.z, angle: van.angle });
   const cos = Math.cos(van.angle);
   const sin = Math.sin(van.angle);
-  if (a.pace)
+  if (weapon.pace)
     race.shots.push({
       kind: arm.kind,
       by: i,
@@ -6030,88 +6030,89 @@ function fire(race, racer, slot) {
         const dz = other.van.z - van.z;
         const far = Math.hypot(dx, dz) || 1;
         const off = Math.abs(turnTo(Math.atan2(dz, dx) - van.angle));
-        if (far > a.reach || off > a.wide || Math.abs(other.van.y - van.y) > 2 || !hurt(race, other, a.harm, i)) continue;
-        other.van.vx += (dx / far) * a.push;
-        other.van.vz += (dz / far) * a.push;
+        if (far > weapon.reach || off > weapon.wide || Math.abs(other.van.y - van.y) > 2 || !hurt(race, other, weapon.harm, i)) continue;
+        other.van.vx += (dx / far) * weapon.push;
+        other.van.vz += (dz / far) * weapon.push;
       }
-  } else if (a.slot === 'rear')
+  } else if (weapon.slot === 'rear')
     race.traps.push({ kind: arm.kind, by: i, x: van.x - cos * 3, y: at.y, z: van.z - sin * 3, n: at.piece.n, age: 0 });
   else if (arm.kind === 'hop') {
-    van.vy = a.up;
+    van.vy = weapon.up;
     van.y += 0.06;
     van.air = true;
-  } else racer.boost = a.time;
+  } else racer.boost = weapon.time;
   return true;
 }
 
 // Shots fly on along the ground, traps lie and wait. Whatever is spent disappears.
 function shotsOn(race, dt) {
   const { road, racers } = race;
-  race.shots = race.shots.filter(s => {
-    const a = ARMS[s.kind];
-    s.age += dt;
-    if (s.age > a.life) return false;
-    if (a.turn) {
+  race.shots = race.shots.filter(shot => {
+    const weapon = ARMS[shot.kind];
+    shot.age += dt;
+    if (shot.age > weapon.life) return false;
+    if (weapon.turn) {
       // it goes for the nearest van ahead of it, along the road until it is close
-      const at = onRoad(road, s.x, s.z, s.n);
+      const at = onRoad(road, shot.x, shot.z, shot.n);
       let goal = null;
       let best = 40;
       for (const { van, i, down } of racers) {
-        const far = Math.hypot(van.x - s.x, van.z - s.z);
+        const far = Math.hypot(van.x - shot.x, van.z - shot.z);
         if (
-          i !== s.by &&
+          i !== shot.by &&
           !down &&
           far < best &&
-          Math.abs(van.y - s.y) < 3 &&
-          Math.abs(turnTo(Math.atan2(van.z - s.z, van.x - s.x) - s.angle)) < 1.3
+          Math.abs(van.y - shot.y) < 3 &&
+          Math.abs(turnTo(Math.atan2(van.z - shot.z, van.x - shot.x) - shot.angle)) < 1.3
         ) {
           best = far;
           goal = van;
         }
       }
       if (best > 13) goal = spot(road, at.s + 9, at.across * 0.7);
-      const off = turnTo(Math.atan2(goal.z - s.z, goal.x - s.x) - s.angle);
-      s.angle += Math.max(-a.turn * dt, Math.min(a.turn * dt, off));
+      const off = turnTo(Math.atan2(goal.z - shot.z, goal.x - shot.x) - shot.angle);
+      shot.angle += Math.max(-weapon.turn * dt, Math.min(weapon.turn * dt, off));
     }
-    s.x += Math.cos(s.angle) * a.pace * dt;
-    s.z += Math.sin(s.angle) * a.pace * dt;
-    const at = onRoad(road, s.x, s.z, s.n);
-    s.n = at.piece.n;
-    s.y = at.y;
+    shot.x += Math.cos(shot.angle) * weapon.pace * dt;
+    shot.z += Math.sin(shot.angle) * weapon.pace * dt;
+    const at = onRoad(road, shot.x, shot.z, shot.n);
+    shot.n = at.piece.n;
+    shot.y = at.y;
     shotMeets(race, at);
     if (at.past > 0.4) {
-      race.events.push({ what: 'miss', x: s.x, y: s.y, z: s.z, kind: s.kind });
+      race.events.push({ what: 'miss', x: shot.x, y: shot.y, z: shot.z, kind: shot.kind });
       return false;
     }
-    const hit = racers.find(r => r.i !== s.by && !r.down && near(r.van, s.x, s.y, s.z, a.size));
+    const hit = racers.find(r => r.i !== shot.by && !r.down && near(r.van, shot.x, shot.y, shot.z, weapon.size));
     if (!hit) return true;
-    race.events.push({ what: 'hit', who: hit.i, by: s.by, kind: s.kind, x: s.x, y: s.y, z: s.z });
-    if (hurt(race, hit, a.harm, s.by)) {
-      hit.van.vx += Math.cos(s.angle) * 2.5;
-      hit.van.vz += Math.sin(s.angle) * 2.5;
-      hit.van.spin += s.kind === 'howl' ? 1.2 : 0.5;
+    race.events.push({ what: 'hit', who: hit.i, by: shot.by, kind: shot.kind, x: shot.x, y: shot.y, z: shot.z });
+    if (hurt(race, hit, weapon.harm, shot.by)) {
+      hit.van.vx += Math.cos(shot.angle) * 2.5;
+      hit.van.vz += Math.sin(shot.angle) * 2.5;
+      hit.van.spin += shot.kind === 'howl' ? 1.2 : 0.5;
     }
     return false;
   });
-  race.traps = race.traps.filter(t => {
-    const a = ARMS[t.kind];
-    t.age += dt;
-    if (t.age > a.life) return false;
-    for (const r of racers) {
-      if (r.down || r.van.air || (r.i === t.by && t.age < 1.5) || !near(r.van, t.x, t.y, t.z, a.size)) continue;
-      if (t.kind === 'spill') {
-        if (!r.van.sure) {
-          if (!(r.slip > 0)) race.events.push({ what: 'slip', who: r.i, by: t.by });
-          r.slip = a.slip;
-          r.from = t.by;
+  race.traps = race.traps.filter(trap => {
+    const weapon = ARMS[trap.kind];
+    trap.age += dt;
+    if (trap.age > weapon.life) return false;
+    for (const racer of racers) {
+      if (racer.down || racer.van.air || (racer.i === trap.by && trap.age < 1.5) || !near(racer.van, trap.x, trap.y, trap.z, weapon.size))
+        continue;
+      if (trap.kind === 'spill') {
+        if (!racer.van.sure) {
+          if (!(racer.slip > 0)) race.events.push({ what: 'slip', who: racer.i, by: trap.by });
+          racer.slip = weapon.slip;
+          racer.from = trap.by;
         }
         continue;
       }
-      race.events.push({ what: 'hit', who: r.i, by: t.by, kind: t.kind, x: t.x, y: t.y, z: t.z });
-      if (hurt(race, r, a.harm, t.by)) {
-        r.van.vy = a.up;
-        r.van.y += 0.06;
-        r.van.air = true;
+      race.events.push({ what: 'hit', who: racer.i, by: trap.by, kind: trap.kind, x: trap.x, y: trap.y, z: trap.z });
+      if (hurt(race, racer, weapon.harm, trap.by)) {
+        racer.van.vy = weapon.up;
+        racer.van.y += 0.06;
+        racer.van.air = true;
       }
       return false;
     }
@@ -6408,8 +6409,8 @@ function gateBefore(road, n) {
 
 function rescue(race, racer) {
   const { road, van } = racer;
-  const p = gateBefore(road, racer.at.piece.n);
-  const at = spot(road, p.s + 1);
+  const gate = gateBefore(road, racer.at.piece.n);
+  const at = spot(road, gate.s + 1);
   const back = (turnTo(((at.piece.s + 1 - racer.at.s) / road.length) * Math.PI * 2) / (Math.PI * 2)) * road.length;
   Object.assign(van, {
     x: at.x,
@@ -6427,7 +6428,7 @@ function rescue(race, racer) {
   if (racer.wrecked) racer.health = racer.full;
   racer.way += back;
   Object.assign(racer, {
-    at: onRoad(road, at.x, at.z, p.n),
+    at: onRoad(road, at.x, at.z, gate.n),
     off: false,
     down: 0,
     wrecked: false,
@@ -7216,43 +7217,43 @@ const painter = (w, h, draw_) => {
 // Still things are gathered by material into bags, and each bag becomes one mesh.
 function bags() {
   const all = new Map();
-  const of = m => {
+  const bagOf = m => {
     if (!all.has(m)) all.set(m, { at: [], up: [], uv: [] });
     return all.get(m);
   };
-  const v = new THREE.Vector3();
-  const nm = new THREE.Matrix3();
-  const e1 = new THREE.Vector3();
-  const e2 = new THREE.Vector3();
+  const point = new THREE.Vector3();
+  const normalMatrix = new THREE.Matrix3();
+  const edge1 = new THREE.Vector3();
+  const edge2 = new THREE.Vector3();
   return {
     // Four corners in a ring: [x, y, z, u, v].
     quad(m, a, b, c, d) {
-      const g = of(m);
-      e1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-      e2.set(d[0] - a[0], d[1] - a[1], d[2] - a[2]);
-      if (e1.lengthSq() < 1e-9) e1.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
-      e1.cross(e2).normalize();
-      const over = e1.y < -0.01;
-      if (over) e1.negate();
+      const bag = bagOf(m);
+      edge1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      edge2.set(d[0] - a[0], d[1] - a[1], d[2] - a[2]);
+      if (edge1.lengthSq() < 1e-9) edge1.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
+      edge1.cross(edge2).normalize();
+      const over = edge1.y < -0.01;
+      if (over) edge1.negate();
       for (const p of over ? [a, c, b, a, d, c] : [a, b, c, a, c, d]) {
-        g.at.push(p[0], p[1], p[2]);
-        g.up.push(e1.x, e1.y, e1.z);
-        g.uv.push(p[3] ?? 0, p[4] ?? 0);
+        bag.at.push(p[0], p[1], p[2]);
+        bag.up.push(edge1.x, edge1.y, edge1.z);
+        bag.uv.push(p[3] ?? 0, p[4] ?? 0);
       }
     },
     put(m, geometry, matrix) {
-      const g = of(m);
+      const bag = bagOf(m);
       const { position, normal, uv } = geometry.attributes;
       const index = geometry.index;
       const n = (index ?? position).count;
-      nm.getNormalMatrix(matrix);
+      normalMatrix.getNormalMatrix(matrix);
       for (let i = 0; i < n; i++) {
         const k = index ? index.getX(i) : i;
-        v.fromBufferAttribute(position, k).applyMatrix4(matrix);
-        g.at.push(v.x, v.y, v.z);
-        v.fromBufferAttribute(normal, k).applyMatrix3(nm).normalize();
-        g.up.push(v.x, v.y, v.z);
-        g.uv.push(uv ? uv.getX(k) : 0, uv ? uv.getY(k) : 0);
+        point.fromBufferAttribute(position, k).applyMatrix4(matrix);
+        bag.at.push(point.x, point.y, point.z);
+        point.fromBufferAttribute(normal, k).applyMatrix3(normalMatrix).normalize();
+        bag.up.push(point.x, point.y, point.z);
+        bag.uv.push(uv ? uv.getX(k) : 0, uv ? uv.getY(k) : 0);
       }
     },
     pour(into, cast = true) {
@@ -7288,35 +7289,35 @@ const SHAPES = {
 };
 
 let place_ = null;
-let M_ = null; // the place as it stands: its group, moving parts and road
+let surfaces = null; // the place as it stands: its group, moving parts and road
 function materials(stop = 'drain') {
-  const road = painter(256, 256, (c, w, h) => {
+  const road = painter(256, 256, (ink, w, h) => {
     const roll = dice(4);
-    c.fillStyle = css(HUES.road);
-    c.fillRect(0, 0, w, h);
+    ink.fillStyle = css(HUES.road);
+    ink.fillRect(0, 0, w, h);
     for (let i = 0; i < 2600; i++) {
-      c.globalAlpha = 0.05 + roll() * 0.07;
-      c.fillStyle = roll() < 0.5 ? '#000000' : '#ffffff';
-      c.fillRect(roll() * w, roll() * h, 1 + roll() * 3, 1 + roll() * 3);
+      ink.globalAlpha = 0.05 + roll() * 0.07;
+      ink.fillStyle = roll() < 0.5 ? '#000000' : '#ffffff';
+      ink.fillRect(roll() * w, roll() * h, 1 + roll() * 3, 1 + roll() * 3);
     }
-    c.globalAlpha = 0.22;
-    c.fillStyle = '#000000';
-    c.fillRect(0, 0, w, 3);
-    c.fillRect(0, 127, w, 2);
-    c.globalAlpha = 0.09;
-    for (const x of [70, 150]) c.fillRect(x, 0, 36, h);
+    ink.globalAlpha = 0.22;
+    ink.fillStyle = '#000000';
+    ink.fillRect(0, 0, w, 3);
+    ink.fillRect(0, 127, w, 2);
+    ink.globalAlpha = 0.09;
+    for (const x of [70, 150]) ink.fillRect(x, 0, 36, h);
   });
   // Cracked mud: the borders between the nearest of scattered points.
-  const mud = painter(384, 384, (c, w) => {
+  const mud = painter(384, 384, (ink, w) => {
     const roll = dice(9);
     const n = 9;
     const cell = w / n;
     const points = Array.from({ length: n * n }, () => [roll(), roll(), roll()]);
-    const data = c.createImageData(w, w);
+    const data = ink.createImageData(w, w);
     for (let y = 0; y < w; y++)
       for (let x = 0; x < w; x++) {
-        let a = 1e9;
-        let b = 1e9;
+        let nearest = 1e9;
+        let second = 1e9;
         let tone_ = 0;
         const cx = Math.floor(x / cell);
         const cy = Math.floor(y / cell);
@@ -7324,17 +7325,17 @@ function materials(stop = 'drain') {
           for (let i = -1; i <= 1; i++) {
             const p = points[((cy + j + n) % n) * n + ((cx + i + n) % n)];
             const d = Math.hypot((cx + i + p[0]) * cell - x, (cy + j + p[1]) * cell - y);
-            if (d < a) {
-              b = a;
-              a = d;
+            if (d < nearest) {
+              second = nearest;
+              nearest = d;
               tone_ = p[2];
-            } else if (d < b) b = d;
+            } else if (d < second) second = d;
           }
-        const edge = Math.min(1, (b - a) / 3.4);
+        const edge = Math.min(1, (second - nearest) / 3.4);
         const v = 255 * (0.78 + 0.13 * edge + 0.09 * tone_ * edge);
         data.data.set([v, v, v, 255], (y * w + x) * 4);
       }
-    c.putImageData(data, 0, 0);
+    ink.putImageData(data, 0, 0);
   });
   const flat = (color, more) => {
     const m = stone(color, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...more });
@@ -7342,57 +7343,57 @@ function materials(stop = 'drain') {
     return m;
   };
   // Ground without cracks, and belts with arrows the way they run (up in the picture is ahead).
-  const sand = painter(256, 256, (c, w, h) => {
+  const sand = painter(256, 256, (ink, w, h) => {
     const roll = dice(21);
-    c.fillStyle = '#ffffff';
-    c.fillRect(0, 0, w, h);
+    ink.fillStyle = '#ffffff';
+    ink.fillRect(0, 0, w, h);
     for (let i = 0; i < 2600; i++) {
-      c.globalAlpha = 0.04 + roll() * 0.09;
-      c.fillStyle = '#000000';
-      c.fillRect(roll() * w, roll() * h, 1 + roll() * 4, 1 + roll() * 3);
+      ink.globalAlpha = 0.04 + roll() * 0.09;
+      ink.fillStyle = '#000000';
+      ink.fillRect(roll() * w, roll() * h, 1 + roll() * 4, 1 + roll() * 3);
     }
   });
   const arrows = (color, back) =>
-    painter(256, 128, (c, w, h) => {
+    painter(256, 128, (ink, w, h) => {
       if (back) {
-        c.translate(0, h);
-        c.scale(1, -1);
+        ink.translate(0, h);
+        ink.scale(1, -1);
       }
-      c.fillStyle = css(HUES.dark);
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = color;
+      ink.fillStyle = css(HUES.dark);
+      ink.fillRect(0, 0, w, h);
+      ink.fillStyle = color;
       for (let x = 0; x < w; x += 64)
         for (let y = 0; y < h; y += 64) {
-          c.beginPath();
-          c.moveTo(x + 8, y + 44);
-          c.lineTo(x + 32, y + 14);
-          c.lineTo(x + 56, y + 44);
-          c.lineTo(x + 56, y + 56);
-          c.lineTo(x + 32, y + 28);
-          c.lineTo(x + 8, y + 56);
-          c.fill();
+          ink.beginPath();
+          ink.moveTo(x + 8, y + 44);
+          ink.lineTo(x + 32, y + 14);
+          ink.lineTo(x + 56, y + 44);
+          ink.lineTo(x + 56, y + 56);
+          ink.lineTo(x + 32, y + 28);
+          ink.lineTo(x + 8, y + 56);
+          ink.fill();
         }
     });
-  const swirl = painter(512, 128, (c, w, h) => {
+  const swirl = painter(512, 128, (ink, w, h) => {
     const roll = dice(5);
-    c.fillStyle = css(HUES.water);
-    c.fillRect(0, 0, w, h);
-    c.strokeStyle = css(blendOf(HUES.water, '#ffffff', 0.6));
+    ink.fillStyle = css(HUES.water);
+    ink.fillRect(0, 0, w, h);
+    ink.strokeStyle = css(blendOf(HUES.water, '#ffffff', 0.6));
     for (let i = 0; i < 46; i++) {
       const x = roll() * w;
       const y = roll() * h;
       const long = 40 + roll() * 120;
-      c.globalAlpha = 0.12 + roll() * 0.4;
-      c.lineWidth = 1 + roll() * 2.5;
+      ink.globalAlpha = 0.12 + roll() * 0.4;
+      ink.lineWidth = 1 + roll() * 2.5;
       for (const o of [0, -w]) {
-        c.beginPath();
-        c.moveTo(x + o, y);
-        c.quadraticCurveTo(x + o + long / 2, y + 4, x + o + long, y + 14);
-        c.stroke();
+        ink.beginPath();
+        ink.moveTo(x + o, y);
+        ink.quadraticCurveTo(x + o + long / 2, y + 4, x + o + long, y + 14);
+        ink.stroke();
       }
     }
   });
-  M_ = {
+  surfaces = {
     deck: stone('#ffffff', { map: road }),
     side: stone(HUES.slab),
     pier: stone(blendOf(HUES.slab, HUES.dark, 0.25)),
@@ -7420,13 +7421,13 @@ function materials(stop = 'drain') {
     water: new THREE.MeshStandardMaterial({ color: HUES.water, roughness: 0.18, metalness: 0.25, transparent: true, opacity: 0.86 }),
     swirl: new THREE.MeshStandardMaterial({ map: swirl, roughness: 0.25, side: THREE.DoubleSide }),
     glow: new THREE.MeshBasicMaterial({
-      map: painter(128, 128, (c, w) => {
-        const f = c.createRadialGradient(64, 64, 4, 64, 64, 64);
+      map: painter(128, 128, (ink, w) => {
+        const f = ink.createRadialGradient(64, 64, 4, 64, 64, 64);
         f.addColorStop(0, '#6b5838');
         f.addColorStop(0.5, '#2c2417');
         f.addColorStop(1, '#000000');
-        c.fillStyle = f;
-        c.fillRect(0, 0, w, w);
+        ink.fillStyle = f;
+        ink.fillRect(0, 0, w, w);
       }),
       blending: THREE.AdditiveBlending,
       transparent: true,
@@ -7438,7 +7439,7 @@ function materials(stop = 'drain') {
     lamp: new THREE.MeshBasicMaterial({ color: DARK ? '#ffe7b8' : blendOf(PALETTE.yellow, '#ffffff', 0.4) }),
     hole: new THREE.MeshBasicMaterial({ color: blendOf(HUES.dark, '#000000', 0.5), side: THREE.DoubleSide }),
   };
-  Object.assign(M_, {
+  Object.assign(surfaces, {
     gone: flat(HUES.dark.clone().lerp(new THREE.Color('#000000'), 0.6)),
     crust: flat(blendOf(HUES.line, HUES.mud, 0.35), { map: mud }),
     beltOn: flat('#ffffff', { map: arrows(PALETTE.green) }),
@@ -7483,7 +7484,7 @@ function materials(stop = 'drain') {
       depthWrite: false,
     }),
   });
-  M_.shade.userData.flat = true;
+  surfaces.shade.userData.flat = true;
 }
 
 // Bands by height: a pale line where each water level stood, and dark, damp mud down by what is left of it.
@@ -7517,7 +7518,7 @@ function buildPlace(track, road) {
   }
   const stop = stopOf(track.id).id;
   dressFor(stop);
-  const g = new THREE.Group();
+  const group = new THREE.Group();
   const still = bags();
   const roll = dice(road.pieces.length * 7 + 3);
   const box = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 };
@@ -7542,25 +7543,25 @@ function buildPlace(track, road) {
       }
     open.push(best);
   }
-  place_ = { stop, g, road, box, still, off, open, over: null, towers: [], spin: [], roll, bridges: new Set() };
+  place_ = { stop, g: group, road, box, still, off, open, over: null, towers: [], spin: [], roll, bridges: new Set() };
   // A piece that hides another part of the road from the camera, from above or from in front, goes into bags of its own,
   // which can turn to glass. The camera looks from the south-east and rises 1.19 metres for each step of one east and one south.
   place_.under = new Set();
-  for (const q of road.pieces)
+  for (const piece of road.pieces)
     for (const [a, across] of [
       [0.1, 0],
       [0.5, -2.5],
       [0.5, 2.5],
       [0.9, 0],
     ]) {
-      const eye_ = spot(road, q.s + q.long * a, across);
+      const eye_ = spot(road, piece.s + piece.long * a, across);
       for (let t = 0; t < 8; t++)
-        for (const p of road.pieces)
-          if ((p.level || p.up) && Math.abs(p.n - q.n) > 2) {
-            const at = onRoad(road, eye_.x + t, eye_.z + t, p.n);
-            if (at.piece === p && at.past < 0.5 && at.y + 1 > eye_.y + 0.4 + t * 1.19) {
-              place_.bridges.add(p.n);
-              place_.under.add(q.n);
+        for (const front of road.pieces)
+          if ((front.level || front.up) && Math.abs(front.n - piece.n) > 2) {
+            const at = onRoad(road, eye_.x + t, eye_.z + t, front.n);
+            if (at.piece === front && at.past < 0.5 && at.y + 1 > eye_.y + 0.4 + t * 1.19) {
+              place_.bridges.add(front.n);
+              place_.under.add(piece.n);
             }
           }
     }
@@ -7574,9 +7575,9 @@ function buildPlace(track, road) {
     }
     return glass.get(m);
   };
-  for (const p of road.pieces) {
-    const up = place_.bridges.has(p.n);
-    layPiece(road, p, up ? { quad: (m, ...a) => over.quad(thin(m), ...a), put: (m, ...a) => over.put(thin(m), ...a) } : still, up);
+  for (const piece of road.pieces) {
+    const up = place_.bridges.has(piece.n);
+    layPiece(road, piece, up ? { quad: (m, ...a) => over.quad(thin(m), ...a), put: (m, ...a) => over.put(thin(m), ...a) } : still, up);
   }
   place_.glass = [...glass.values()];
   layStart(road, still);
@@ -7594,9 +7595,9 @@ function buildPlace(track, road) {
     layLand();
   }
   layLamps();
-  still.pour(g);
-  over.pour(g);
-  scene.add(g);
+  still.pour(group);
+  over.pour(group);
+  scene.add(group);
 }
 
 // A strip along the road between two lines, each [across, up].
@@ -7618,54 +7619,58 @@ function band(road, bag, m, s0, s1, a, b, step = 1.2, wave = null) {
   }
 }
 
-function layPiece(road, p, bag, high) {
-  if (p.kind === 'j') return;
-  const s0 = p.s;
-  const s1 = p.s + p.long - 1e-4;
-  const w = p.half + 0.6;
-  const thick = high || p.level || p.up ? 0.9 : 1.2;
-  band(road, bag, M_.deck, s0, s1, [-w, 0], [w, 0]);
+function layPiece(road, piece, bag, high) {
+  if (piece.kind === 'j') return;
+  const s0 = piece.s;
+  const s1 = piece.s + piece.long - 1e-4;
+  const w = piece.half + 0.6;
+  const thick = high || piece.level || piece.up ? 0.9 : 1.2;
+  band(road, bag, surfaces.deck, s0, s1, [-w, 0], [w, 0]);
   for (const side of [-1, 1]) {
     const e = side * w;
-    const h = side * p.half;
-    band(road, bag, M_.side, s0, s1, [e, 0], [e, -thick]);
-    if (p.open) continue; // nothing holds a van here
+    const h = side * piece.half;
+    band(road, bag, surfaces.side, s0, s1, [e, 0], [e, -thick]);
+    if (piece.open) continue; // nothing holds a van here
     // The rail: two boards on posts, the upper one in the colour of the place.
-    band(road, bag, M_.rail, s0, s1, [h + side * 0.2, 0.42], [h + side * 0.2, 0.72]);
-    band(road, bag, M_.band, s0, s1, [h + side * 0.2, 0.8], [h + side * 0.2, 1.08]);
-    band(road, bag, M_.band, s0, s1, [h + side * 0.12, 1.08], [h + side * 0.34, 1.08]);
+    band(road, bag, surfaces.rail, s0, s1, [h + side * 0.2, 0.42], [h + side * 0.2, 0.72]);
+    band(road, bag, surfaces.band, s0, s1, [h + side * 0.2, 0.8], [h + side * 0.2, 1.08]);
+    band(road, bag, surfaces.band, s0, s1, [h + side * 0.12, 1.08], [h + side * 0.34, 1.08]);
     for (let s = s0 + 1.5; s < s1; s += 3) {
       const q = spot(road, s, h + side * 0.32);
-      bag.put(M_.rail, SHAPES.box, place(q.x, q.y + 0.5, q.z, q.angle, 0.16, 1.1, 0.16));
+      bag.put(surfaces.rail, SHAPES.box, place(q.x, q.y + 0.5, q.z, q.angle, 0.16, 1.1, 0.16));
     }
-    if (p.turn) {
+    if (piece.turn) {
       let k = 0;
-      for (let s = s0; s < s1 - 0.1; s += p.long / Math.round(p.long / 1.4))
+      for (let s = s0; s < s1 - 0.1; s += piece.long / Math.round(piece.long / 1.4))
         band(
           road,
           bag,
-          k++ % 2 ? M_.line : M_.kerb,
+          k++ % 2 ? surfaces.line : surfaces.kerb,
           s,
-          Math.min(s1, s + p.long / Math.round(p.long / 1.4)),
+          Math.min(s1, s + piece.long / Math.round(piece.long / 1.4)),
           [h - side * 0.75, 0.02],
           [h, 0.02],
           0.5,
         );
-    } else band(road, bag, M_.line, s0, s1, [h - side * 0.5, 0.02], [h - side * 0.3, 0.02]);
+    } else band(road, bag, surfaces.line, s0, s1, [h - side * 0.5, 0.02], [h - side * 0.3, 0.02]);
   }
-  if (!p.turn && !p.up) band(road, bag, M_.line, s0 + 4, s0 + 8, [-0.12, 0.02], [0.12, 0.02]);
-  if (p.up > 0)
-    for (let k = 0; k < 4; k++) band(road, bag, M_.line, s0 + 1 + k * 3, s0 + 1.7 + k * 3, [-p.half + 1, 0.02], [p.half - 1, 0.02]);
-  if (p.up < 0) for (const x of [-2.6, 2.6]) band(road, bag, M_.arrow, s0 + 2, s1 - 2, [x - 0.2, 0.02], [x + 0.2, 0.02]);
-  if (p.kind === 'b')
-    for (const at of [2, 9]) band(road, bag, M_.arrow, s0 + at, s0 + at + 0.8, [-p.half + 0.8, 0.02], [p.half - 0.8, 0.02]);
+  if (!piece.turn && !piece.up) band(road, bag, surfaces.line, s0 + 4, s0 + 8, [-0.12, 0.02], [0.12, 0.02]);
+  if (piece.up > 0)
+    for (let k = 0; k < 4; k++)
+      band(road, bag, surfaces.line, s0 + 1 + k * 3, s0 + 1.7 + k * 3, [-piece.half + 1, 0.02], [piece.half - 1, 0.02]);
+  if (piece.up < 0) for (const x of [-2.6, 2.6]) band(road, bag, surfaces.arrow, s0 + 2, s1 - 2, [x - 0.2, 0.02], [x + 0.2, 0.02]);
+  if (piece.kind === 'b')
+    for (const at of [2, 9]) band(road, bag, surfaces.arrow, s0 + at, s0 + at + 0.8, [-piece.half + 0.8, 0.02], [piece.half - 0.8, 0.02]);
   // Piers carry whatever stands high, but never in the way of the road below.
-  if (p.level || p.up)
+  if (piece.level || piece.up)
     for (const side of [-1, 1]) {
-      const q = spot(road, p.s + p.long / 2, side * (p.half - 0.6));
-      if (q.y < 1.2 || road.pieces.some(o => Math.abs(o.n - p.n) > 1 && o.level < p.level && cellsOf(o).some(c => cellsOf(p).includes(c))))
+      const q = spot(road, piece.s + piece.long / 2, side * (piece.half - 0.6));
+      if (
+        q.y < 1.2 ||
+        road.pieces.some(o => Math.abs(o.n - piece.n) > 1 && o.level < piece.level && cellsOf(o).some(c => cellsOf(piece).includes(c)))
+      )
         continue;
-      bag.put(M_.pier, SHAPES.box, place(q.x, (q.y - 0.9) / 2 - 0.6, q.z, q.angle, 1.5, q.y + 0.5, 1.1));
+      bag.put(surfaces.pier, SHAPES.box, place(q.x, (q.y - 0.9) / 2 - 0.6, q.z, q.angle, 1.5, q.y + 0.5, 1.1));
     }
 }
 
@@ -7673,51 +7678,51 @@ function layPiece(road, p, bag, high) {
 function layStart(road, bag) {
   for (let r = 0; r < 2; r++)
     for (let k = 0; k < 10; k++)
-      if ((r + k) % 2) band(road, bag, M_.line, r, r + 1, [k - 5, 0.025], [k - 4, 0.025]);
-      else band(road, bag, M_.dark, r, r + 1, [k - 5, 0.022], [k - 4, 0.022]);
+      if ((r + k) % 2) band(road, bag, surfaces.line, r, r + 1, [k - 5, 0.025], [k - 4, 0.025]);
+      else band(road, bag, surfaces.dark, r, r + 1, [k - 5, 0.022], [k - 4, 0.022]);
   for (let k = 0; k < 2; k++)
     for (const x of [-2.4, 2.4]) {
       const s = road.length - 5 - k * 7;
-      band(road, bag, M_.line, s, s + 0.25, [x - 1.5, 0.02], [x + 1.5, 0.02]);
-      for (const e of [-1.5, 1.35]) band(road, bag, M_.line, s - 1.5, s, [x + e, 0.02], [x + e + 0.15, 0.02]);
+      band(road, bag, surfaces.line, s, s + 0.25, [x - 1.5, 0.02], [x + 1.5, 0.02]);
+      for (const e of [-1.5, 1.35]) band(road, bag, surfaces.line, s - 1.5, s, [x + e, 0.02], [x + e + 0.15, 0.02]);
     }
   for (const x of [-6.3, 6.3]) {
     const p = spot(road, 1, x);
-    bag.put(M_.rail, SHAPES.box, place(p.x, p.y + 3.2, p.z, p.angle, 0.5, 7.4, 0.5));
+    bag.put(surfaces.rail, SHAPES.box, place(p.x, p.y + 3.2, p.z, p.angle, 0.5, 7.4, 0.5));
   }
   const p = spot(road, 1, 0);
-  bag.put(M_.dark, SHAPES.box, place(p.x, p.y + 6.6, p.z, p.angle, 0.7, 1.5, 13.4));
+  bag.put(surfaces.dark, SHAPES.box, place(p.x, p.y + 6.6, p.z, p.angle, 0.7, 1.5, 13.4));
   for (let k = 0; k < 12; k++) {
     const q = spot(road, 1.4, k - 5.5);
-    bag.put(k % 2 ? M_.line : M_.band, SHAPES.box, place(q.x, p.y + 6.6, q.z, p.angle, 0.1, 1.1, 0.85));
+    bag.put(k % 2 ? surfaces.line : surfaces.band, SHAPES.box, place(q.x, p.y + 6.6, q.z, p.angle, 0.1, 1.1, 0.85));
   }
 }
 
 // Before each bend, chevrons point the way: three for a tight one, one for a wide one.
 function layMarks(road, bag) {
-  for (const p of road.pieces)
-    if (p.turn) {
-      const tight = p.radius < TILE;
+  for (const piece of road.pieces)
+    if (piece.turn) {
+      const tight = piece.radius < TILE;
       const tips = tight ? [-1.4, 0.6, 2.6] : [0.9];
       for (const back of tight ? [9] : [7])
         for (const tip of tips)
           for (const way of [-1, 1]) {
             const c = (a, across) => {
-              const q = spot(road, p.s - back + a, across * p.turn);
+              const q = spot(road, piece.s - back + a, across * piece.turn);
               return [q.x, q.y + 0.025, q.z];
             };
-            bag.quad(M_.arrow, c(0, tip), c(0, tip - 0.95), c(way * 1.7, tip - 2.4), c(way * 1.7, tip - 1.45));
+            bag.quad(surfaces.arrow, c(0, tip), c(0, tip - 0.95), c(way * 1.7, tip - 2.4), c(way * 1.7, tip - 1.45));
           }
       // And a board behind the outer rail, with arrows for those who look at it.
       if (tight)
         for (const k of [0.25, 0.75]) {
-          const q = spot(road, p.s + p.long * k, -p.turn * (p.half + 1.6));
+          const q = spot(road, piece.s + piece.long * k, -piece.turn * (piece.half + 1.6));
           const turn = q.angle;
-          bag.put(M_.yellow, SHAPES.box, place(q.x, q.y + 1.5, q.z, turn, 3, 1.1, 0.16));
+          bag.put(surfaces.yellow, SHAPES.box, place(q.x, q.y + 1.5, q.z, turn, 3, 1.1, 0.16));
           for (const o of [-0.8, 0, 0.8])
-            bag.put(M_.dark, SHAPES.box, place(q.x + Math.cos(turn) * o, q.y + 1.5, q.z + Math.sin(turn) * o, turn, 0.3, 0.75, 0.22));
+            bag.put(surfaces.dark, SHAPES.box, place(q.x + Math.cos(turn) * o, q.y + 1.5, q.z + Math.sin(turn) * o, turn, 0.3, 0.75, 0.22));
           for (const o of [-1.2, 1.2])
-            bag.put(M_.rail, SHAPES.box, place(q.x + Math.cos(turn) * o, q.y + 0.2, q.z + Math.sin(turn) * o, turn, 0.14, 2.2, 0.14));
+            bag.put(surfaces.rail, SHAPES.box, place(q.x + Math.cos(turn) * o, q.y + 0.2, q.z + Math.sin(turn) * o, turn, 0.14, 2.2, 0.14));
         }
     }
 }
@@ -7731,7 +7736,7 @@ function pool(x, z, r) {
 
 // Plughole: the bellmouth that once kept the reservoir from overflowing, and still swallows what trickles in.
 function drain() {
-  const { g, open, box } = place_;
+  const { g: group, open, box } = place_;
   const { x, z } = (place_.eye = { x: (box.x0 + box.x1) / 2, z: (box.z0 + box.z1) / 2 });
   const R = 11.5;
   open[0] = { x, z, r: 20 };
@@ -7740,7 +7745,7 @@ function drain() {
     const o = new THREE.Mesh(geometry, material);
     o.position.set(x, y, z);
     o.receiveShadow = true;
-    g.add(o);
+    group.add(o);
     return o;
   };
   const lathe = (list, m) =>
@@ -7759,7 +7764,7 @@ function drain() {
       [R - 0.2, 0.1],
       [R - 0.9, -0.5],
     ],
-    M_.side,
+    surfaces.side,
   ).castShadow = true;
   lathe(
     [
@@ -7770,7 +7775,7 @@ function drain() {
     ],
     stone(blendOf(HUES.slab, '#000000', 0.45)),
   );
-  add(new THREE.CircleGeometry(R - 3.4, 40).rotateX(-Math.PI / 2), M_.hole, -4.2);
+  add(new THREE.CircleGeometry(R - 3.4, 40).rotateX(-Math.PI / 2), surfaces.hole, -4.2);
   const fall = lathe(
     [
       [R + 0.2, 0.22],
@@ -7778,9 +7783,9 @@ function drain() {
       [R - 2.95, -2.9],
       [R - 3.4, -4.1],
     ],
-    M_.swirl.clone(),
+    surfaces.swirl.clone(),
   );
-  fall.material.map = M_.swirl.map.clone();
+  fall.material.map = surfaces.swirl.map.clone();
   fall.material.map.repeat.set(5, 1);
   fall.material.transparent = true;
   fall.material.opacity = 0.62;
@@ -7799,8 +7804,8 @@ function drain() {
         if (u[j] < 0) uv.setX(k, u[j] + 4);
       });
   }
-  const water = add(ring, M_.swirl.clone(), POOL + 0.25);
-  water.material.map = M_.swirl.map.clone();
+  const water = add(ring, surfaces.swirl.clone(), POOL + 0.25);
+  water.material.map = surfaces.swirl.map.clone();
   place_.spin.push(dt => {
     water.material.map.offset.x += dt * 0.09;
     fall.material.map.offset.x += dt * 0.12;
@@ -7808,13 +7813,13 @@ function drain() {
   });
   for (let k = 0; k < 8; k++) {
     const a = (k / 8) * Math.PI * 2;
-    place_.still.put(M_.side, SHAPES.box, place(x + Math.cos(a) * (R + 0.4), 0.5, z + Math.sin(a) * (R + 0.4), a, 2.2, 1.5, 0.45));
+    place_.still.put(surfaces.side, SHAPES.box, place(x + Math.cos(a) * (R + 0.4), 0.5, z + Math.sin(a) * (R + 0.4), a, 2.2, 1.5, 0.45));
   }
   // A gangway runs out to it from the south.
-  place_.still.put(M_.wood, SHAPES.box, place(x, 0.7, z + R + 5, 0, 1.6, 0.16, 9));
+  place_.still.put(surfaces.wood, SHAPES.box, place(x, 0.7, z + R + 5, 0, 1.6, 0.16, 9));
   for (const e of [-0.75, 0.75]) {
-    place_.still.put(M_.rail, SHAPES.box, place(x + e, 1.6, z + R + 5, 0, 0.08, 0.08, 9));
-    for (let k = 0; k < 4; k++) place_.still.put(M_.rail, SHAPES.box, place(x + e, 0.3, z + R + 1.4 + k * 2.6, 0, 0.12, 2.7, 0.12));
+    place_.still.put(surfaces.rail, SHAPES.box, place(x + e, 1.6, z + R + 5, 0, 0.08, 0.08, 9));
+    for (let k = 0; k < 4; k++) place_.still.put(surfaces.rail, SHAPES.box, place(x + e, 0.3, z + R + 1.4 + k * 2.6, 0, 0.12, 2.7, 0.12));
   }
 }
 
@@ -7828,13 +7833,17 @@ function stair() {
   const w = Math.min(9, a.r * 1.1);
   (place_.houses ??= []).push([x, z]);
   for (let n = 0; n < 7; n++) {
-    still.put(n % 2 ? M_.wall : M_.side, SHAPES.box, place(x, 3.4 - n * 0.55, z - w * 0.5 + n * w * 0.17, 0, w, 7.4 - n * 1.1, w * 0.18));
-    still.put(M_.water, SHAPES.box, place(x, 7.2 - n * 1.1, z - w * 0.5 + n * w * 0.17, 0, w * 0.4, 0.08, w * 0.19));
+    still.put(
+      n % 2 ? surfaces.wall : surfaces.side,
+      SHAPES.box,
+      place(x, 3.4 - n * 0.55, z - w * 0.5 + n * w * 0.17, 0, w, 7.4 - n * 1.1, w * 0.18),
+    );
+    still.put(surfaces.water, SHAPES.box, place(x, 7.2 - n * 1.1, z - w * 0.5 + n * w * 0.17, 0, w * 0.4, 0.08, w * 0.19));
   }
-  for (const e of [-1, 1]) still.put(M_.wall, SHAPES.box, place(x + e * w * 0.54, 3.2, z, 0, 0.6, 7.8, w * 1.25));
+  for (const e of [-1, 1]) still.put(surfaces.wall, SHAPES.box, place(x + e * w * 0.54, 3.2, z, 0, 0.6, 7.8, w * 1.25));
   pool(x, z + w * 0.9, 4);
   pool(b.x, b.z, b.r + 2);
-  boat(b.x, b.z, 1.1, M_.red, -0.2);
+  boat(b.x, b.z, 1.1, surfaces.red, -0.2);
   for (const o of more)
     if (o.r > 6) {
       house(o.x, o.z, 0.4, 5, 4);
@@ -7853,15 +7862,15 @@ function ship() {
   (place_.houses ??= []).push([x, z], [x + 4, z], [x - 4, z]);
   const p = (m, g, dx, y, dz, ...rest) =>
     still.put(m, g, place(x + Math.cos(0.5) * dx - Math.sin(0.5) * dz, y, z + Math.sin(0.5) * dx + Math.cos(0.5) * dz, 0.5, ...rest));
-  p(M_.red, HULL, 0, k * 0.7, 0, k, k * 1.3, k * 1.3, 0, 0.12);
-  p(M_.pale, HULL, 0, k * 1.35, 0, k * 1.05, k * 0.3, k * 1.36, 0, 0.12);
-  p(M_.pale, SHAPES.box, -k, k * 2, 0, k * 1.7, k * 1.3, k * 1.5, 0, 0.12);
-  p(M_.dark, SHAPES.box, -k, k * 2.2, 0, k * 1.75, k * 0.4, k * 1.55, 0, 0.12);
-  p(M_.yellow, SHAPES.tube, -k * 1.3, k * 3.2, 0, k * 0.6, k * 1.4, k * 0.6, 0, 0.12);
-  p(M_.rail, SHAPES.box, k * 1.1, k * 2.4, 0, 0.18, k * 2.6, 0.18, 0, 0.12);
-  for (const e of [-1, 1]) p(M_.wood, SHAPES.box, 0, k * 0.4, e * k * 1.2, 0.4, k * 1.6, 0.4, 0, e * 0.5);
+  p(surfaces.red, HULL, 0, k * 0.7, 0, k, k * 1.3, k * 1.3, 0, 0.12);
+  p(surfaces.pale, HULL, 0, k * 1.35, 0, k * 1.05, k * 0.3, k * 1.36, 0, 0.12);
+  p(surfaces.pale, SHAPES.box, -k, k * 2, 0, k * 1.7, k * 1.3, k * 1.5, 0, 0.12);
+  p(surfaces.dark, SHAPES.box, -k, k * 2.2, 0, k * 1.75, k * 0.4, k * 1.55, 0, 0.12);
+  p(surfaces.yellow, SHAPES.tube, -k * 1.3, k * 3.2, 0, k * 0.6, k * 1.4, k * 0.6, 0, 0.12);
+  p(surfaces.rail, SHAPES.box, k * 1.1, k * 2.4, 0, 0.18, k * 2.6, 0.18, 0, 0.12);
+  for (const e of [-1, 1]) p(surfaces.wood, SHAPES.box, 0, k * 0.4, e * k * 1.2, 0.4, k * 1.6, 0.4, 0, e * 0.5);
   pool(b.x, b.z, b.r + 2);
-  for (const [n, o] of more.entries()) if (o.r > 6) boat(o.x, o.z, n + 0.6, M_.blue, 0.3);
+  for (const [n, o] of more.entries()) if (o.r > 6) boat(o.x, o.z, n + 0.6, surfaces.blue, 0.3);
 }
 
 // Low Water: the village that was drowned when the dam was built, dry again.
@@ -7870,14 +7879,14 @@ function village() {
   const [a, b] = open;
   const { x, z } = (place_.eye = a);
   const k = Math.min(1, a.r / 11);
-  still.put(M_.wall, SHAPES.box, place(x, 4, z, 0.1, 5 * k, 10, 5 * k));
-  still.put(M_.roof, SHAPES.roof, place(x, 11.6, z, 0.1, 6 * k, 5.4, 6 * k));
-  still.put(M_.dark, SHAPES.box, place(x, 6.6, z, 0.1, 5.1 * k, 2, 1.2));
-  still.put(M_.dark, SHAPES.box, place(x, 6.6, z, 0.1, 1.2, 2, 5.1 * k));
-  still.put(M_.pale, SHAPES.box, place(x, 2.1, z, 0.1, 5.12 * k, 0.5, 5.12 * k));
-  still.put(M_.moss, SHAPES.box, place(x, 0.4, z, 0.1, 5.16 * k, 1.6, 5.16 * k));
-  still.put(M_.rail, SHAPES.box, place(x, 15, z, 0.1, 0.16, 2, 0.16));
-  still.put(M_.rail, SHAPES.box, place(x, 15.2, z, 0.1, 1, 0.16, 0.16));
+  still.put(surfaces.wall, SHAPES.box, place(x, 4, z, 0.1, 5 * k, 10, 5 * k));
+  still.put(surfaces.roof, SHAPES.roof, place(x, 11.6, z, 0.1, 6 * k, 5.4, 6 * k));
+  still.put(surfaces.dark, SHAPES.box, place(x, 6.6, z, 0.1, 5.1 * k, 2, 1.2));
+  still.put(surfaces.dark, SHAPES.box, place(x, 6.6, z, 0.1, 1.2, 2, 5.1 * k));
+  still.put(surfaces.pale, SHAPES.box, place(x, 2.1, z, 0.1, 5.12 * k, 0.5, 5.12 * k));
+  still.put(surfaces.moss, SHAPES.box, place(x, 0.4, z, 0.1, 5.16 * k, 1.6, 5.16 * k));
+  still.put(surfaces.rail, SHAPES.box, place(x, 15, z, 0.1, 0.16, 2, 0.16));
+  still.put(surfaces.rail, SHAPES.box, place(x, 15.2, z, 0.1, 1, 0.16, 0.16));
   for (let n = 0, tries = 0; n < 4 && tries < 60; tries++) {
     const t = roll() * 6.28;
     const d = 6 + roll() * 9;
@@ -7892,11 +7901,11 @@ function village() {
   open.slice(2).forEach((o, n) => {
     if (o.r < 6) return;
     house(o.x - 2, o.z - 2.5, 0.1 + n * 0.5, 5.5, 4.2);
-    boat(o.x + 3, o.z + 3.4, 2.4 - n, n ? M_.yellow : M_.red, n ? -0.28 : 0.3);
+    boat(o.x + 3, o.z + 3.4, 2.4 - n, n ? surfaces.yellow : surfaces.red, n ? -0.28 : 0.3);
     (place_.houses ??= []).push([o.x - 2, o.z - 2.5], [o.x + 3, o.z + 3.4]);
   });
   pool(b.x, b.z, b.r + 3);
-  boat(b.x + 1, b.z + 1, 0.7, M_.blue, 0.24);
+  boat(b.x + 1, b.z + 1, 0.7, surfaces.blue, 0.24);
 }
 
 function house(x, z, turn, l, w) {
@@ -7904,14 +7913,14 @@ function house(x, z, turn, l, w) {
   const cos = Math.cos(turn);
   const sin = Math.sin(turn);
   const wall = (f, s, a, b, h) =>
-    still.put(M_.wall, SHAPES.box, place(x + cos * f - sin * s, h / 2 - 0.7, z + sin * f + cos * s, turn, a, h, b));
+    still.put(surfaces.wall, SHAPES.box, place(x + cos * f - sin * s, h / 2 - 0.7, z + sin * f + cos * s, turn, a, h, b));
   wall(-l / 2, 0, 0.4, w, 2.6 + roll());
   wall(l / 2, 0, 0.4, w, 3.6 + roll());
   wall(0, -w / 2, l, 0.4, 2.4 + roll());
   wall(-l * 0.3, w / 2, l * 0.4, 0.4, 1.7 + roll());
   wall(l * 0.34, w / 2, l * 0.32, 0.4, 2.2);
-  still.put(M_.dark, SHAPES.box, place(x, -0.5, z, turn, l, 0.2, w));
-  still.put(M_.wood, SHAPES.box, place(x, 2.1, z, turn, l, 0.18, 0.2, 0.12));
+  still.put(surfaces.dark, SHAPES.box, place(x, -0.5, z, turn, l, 0.2, w));
+  still.put(surfaces.wood, SHAPES.box, place(x, 2.1, z, turn, l, 0.18, 0.2, 0.12));
 }
 
 const HULL = (() => {
@@ -7928,10 +7937,18 @@ function boat(x, z, turn, m, lean) {
   const { still } = place_;
   const y = -0.35;
   still.put(m, HULL, place(x, y, z, turn, 1, 1, 1, 0.05, lean));
-  still.put(M_.pale, HULL, place(x, y + 0.42, z, turn, 1.05, 0.22, 1.05, 0.05, lean));
-  still.put(M_.pale, SHAPES.box, place(x - Math.cos(turn) * 0.6, y + 1.05, z - Math.sin(turn) * 0.6, turn, 1.7, 1.2, 1.2, 0.05, lean));
-  still.put(M_.dark, SHAPES.box, place(x - Math.cos(turn) * 0.6, y + 1.25, z - Math.sin(turn) * 0.6, turn, 1.75, 0.45, 1.25, 0.05, lean));
-  still.put(M_.wood, SHAPES.box, place(x + Math.cos(turn) * 0.7, y + 2, z + Math.sin(turn) * 0.7, turn, 0.12, 3.4, 0.12, 0.05, lean));
+  still.put(surfaces.pale, HULL, place(x, y + 0.42, z, turn, 1.05, 0.22, 1.05, 0.05, lean));
+  still.put(
+    surfaces.pale,
+    SHAPES.box,
+    place(x - Math.cos(turn) * 0.6, y + 1.05, z - Math.sin(turn) * 0.6, turn, 1.7, 1.2, 1.2, 0.05, lean),
+  );
+  still.put(
+    surfaces.dark,
+    SHAPES.box,
+    place(x - Math.cos(turn) * 0.6, y + 1.25, z - Math.sin(turn) * 0.6, turn, 1.75, 0.45, 1.25, 0.05, lean),
+  );
+  still.put(surfaces.wood, SHAPES.box, place(x + Math.cos(turn) * 0.7, y + 2, z + Math.sin(turn) * 0.7, turn, 0.12, 3.4, 0.12, 0.05, lean));
 }
 
 const DRAINS = { plughole: drain, spillway: stair, tidemark: ship, low_water: village };
@@ -7965,7 +7982,7 @@ function landAt(x, z) {
 }
 
 function layLand() {
-  const { g, box, pools = [], open } = place_;
+  const { g: group, box, pools = [], open } = place_;
   if (place_.hole) {
     pool(open[1].x, open[1].z, open[1].r + 2.5);
   }
@@ -7977,32 +7994,32 @@ function layLand() {
   const h = box.z1 - box.z0 + PAST * 2;
   const nx = Math.round(w / 1.8);
   const nz = Math.round(h / 1.8);
-  const q = new THREE.PlaneGeometry(w, h, nx, nz).rotateX(-Math.PI / 2).translate((box.x0 + box.x1) / 2, 0, (box.z0 + box.z1) / 2);
-  const p = q.attributes.position;
-  const color = new Float32Array(p.count * 3);
+  const plane = new THREE.PlaneGeometry(w, h, nx, nz).rotateX(-Math.PI / 2).translate((box.x0 + box.x1) / 2, 0, (box.z0 + box.z1) / 2);
+  const points = plane.attributes.position;
+  const color = new Float32Array(points.count * 3);
   const c = new THREE.Color();
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i);
-    const z = p.getZ(i);
+  for (let i = 0; i < points.count; i++) {
+    const x = points.getX(i);
+    const z = points.getZ(i);
     const y = landAt(x, z);
-    p.setY(i, y);
-    q.attributes.uv.setXY(i, x / 13, z / 13);
+    points.setY(i, y);
+    plane.attributes.uv.setXY(i, x / 13, z / 13);
     const level = (y + 0.75) / LEDGE;
     c.copy(HUES.mud);
     if (place_.stop === 'drain' && level > 6) c.lerp(HUES.moss, Math.min(0.8, (level - 6) * 0.5));
     c.offsetHSL(0, 0, wobble(x * 0.7, z * 0.7) * 0.012);
     color.set([c.r, c.g, c.b], i * 3);
   }
-  q.setAttribute('color', new THREE.BufferAttribute(color, 3));
-  q.computeVertexNormals();
-  const land = new THREE.Mesh(q, M_.mud);
+  plane.setAttribute('color', new THREE.BufferAttribute(color, 3));
+  plane.computeVertexNormals();
+  const land = new THREE.Mesh(plane, surfaces.mud);
   land.receiveShadow = true;
-  g.add(land);
+  group.add(land);
   for (const o of place_.pools ?? pools) {
-    const m = new THREE.Mesh(new THREE.CircleGeometry(o.r + 1.5, 36).rotateX(-Math.PI / 2), M_.water);
+    const m = new THREE.Mesh(new THREE.CircleGeometry(o.r + 1.5, 36).rotateX(-Math.PI / 2), surfaces.water);
     m.position.set(o.x, POOL, o.z);
     m.receiveShadow = true;
-    g.add(m);
+    group.add(m);
   }
 }
 
@@ -8027,33 +8044,33 @@ function layProps() {
     if (!at) continue;
     const s = 0.5 + roll() ** 3 * 3;
     if (off(...at) < HALF + 1.6 + s) continue;
-    still.put(M_.rock, SHAPES.rock, place(at[0], landAt(...at) + s * 0.15, at[1], roll() * 6, s * 1.4, s * 0.8, s, roll()));
+    still.put(surfaces.rock, SHAPES.rock, place(at[0], landAt(...at) + s * 0.15, at[1], roll() * 6, s * 1.4, s * 0.8, s, roll()));
   }
   for (let k = 0; k < 9; k++) {
     const at = any(3);
     if (at)
       for (let n = 0; n < 1 + roll() * 3; n++)
-        still.put(M_.dark, SHAPES.tyre, place(at[0] + roll(), landAt(...at) + 0.15 + n * 0.3, at[1] + roll(), 0, 1.1));
+        still.put(surfaces.dark, SHAPES.tyre, place(at[0] + roll(), landAt(...at) + 0.15 + n * 0.3, at[1] + roll(), 0, 1.1));
   }
   for (let k = 0; k < 8; k++) {
     const at = any(3.4);
     if (!at) continue;
     const y = landAt(...at);
     const t = roll() * 6;
-    still.put(M_.wood, SHAPES.cone, place(at[0], y + 2, at[1], t, 0.7, 4.6, 0.7, 0.12));
+    still.put(surfaces.wood, SHAPES.cone, place(at[0], y + 2, at[1], t, 0.7, 4.6, 0.7, 0.12));
     for (let n = 0; n < 4; n++) {
       const a = t + n * 1.7;
       still.put(
-        M_.wood,
+        surfaces.wood,
         SHAPES.cone,
         place(at[0] + Math.cos(a) * 0.8, y + 1.8 + n * 0.5, at[1] + Math.sin(a) * 0.8, a, 0.2, 2.1, 0.2, -0.95),
       );
     }
   }
   for (const [m, lean] of [
-    [M_.red, 0.35],
-    [M_.pale, -0.3],
-    [M_.blue, 0.2],
+    [surfaces.red, 0.35],
+    [surfaces.pale, -0.3],
+    [surfaces.blue, 0.2],
   ]) {
     const at = any(5);
     if (at) boat(at[0], at[1], roll() * 6, m, lean);
@@ -8062,7 +8079,7 @@ function layProps() {
     const at = any(3);
     if (!at) continue;
     const y = landAt(...at);
-    const m = k % 2 ? M_.red : M_.yellow;
+    const m = k % 2 ? surfaces.red : surfaces.yellow;
     still.put(m, SHAPES.ball, place(at[0], y + 0.5, at[1], 0, 1.5));
     still.put(m, SHAPES.cone, place(at[0] + 0.5, y + 1, at[1], 0, 0.9, 1.6, 0.9, -0.7));
   }
@@ -8071,7 +8088,8 @@ function layProps() {
     const at = any(2.5);
     if (!at) continue;
     const y = landAt(...at);
-    for (let n = 0; n < 7; n++) still.put(n % 2 ? M_.pale : M_.red, SHAPES.box, place(at[0], y + 0.4 + n * 0.8, at[1], 0, 0.3, 0.8, 0.3));
+    for (let n = 0; n < 7; n++)
+      still.put(n % 2 ? surfaces.pale : surfaces.red, SHAPES.box, place(at[0], y + 0.4 + n * 0.8, at[1], 0, 0.3, 0.8, 0.3));
   }
   // Reeds round the water.
   for (const p of pools)
@@ -8081,29 +8099,30 @@ function layProps() {
       const x = p.x + Math.cos(a) * d;
       const z = p.z + Math.sin(a) * d;
       if (off(x, z) > HALF + 1.6)
-        still.put(M_.moss, SHAPES.cone, place(x, landAt(x, z) + 0.6, z, a, 0.16, 1.4 + roll(), 0.16, roll() * 0.4 - 0.2));
+        still.put(surfaces.moss, SHAPES.cone, place(x, landAt(x, z) + 0.6, z, a, 0.16, 1.4 + roll(), 0.16, roll() * 0.4 - 0.2));
     }
   // A jetty high and dry on the western bank.
   const jx = box.x0 - 30;
   const jz = box.z0 + (box.z1 - box.z0) * 0.55;
-  still.put(M_.wood, SHAPES.box, place(jx + 8, 6.2, jz, 0, 22, 0.3, 2.6));
-  for (let k = 0; k < 6; k++) for (const e of [-1.1, 1.1]) still.put(M_.wood, SHAPES.box, place(jx + k * 3.8, 3, jz + e, 0, 0.3, 7.4, 0.3));
-  boat(jx + 17, jz + 5, 1.2, M_.yellow, 0.4);
+  still.put(surfaces.wood, SHAPES.box, place(jx + 8, 6.2, jz, 0, 22, 0.3, 2.6));
+  for (let k = 0; k < 6; k++)
+    for (const e of [-1.1, 1.1]) still.put(surfaces.wood, SHAPES.box, place(jx + k * 3.8, 3, jz + e, 0, 0.3, 7.4, 0.3));
+  boat(jx + 17, jz + 5, 1.2, surfaces.yellow, 0.4);
   layTowers();
 }
 
 // Four towers of loudspeakers, one for each part of the band. They shake as it plays.
 function layTowers() {
-  const { g, road, off } = place_;
+  const { g: group, road, off } = place_;
   let k = 0;
-  for (const p of road.pieces) {
+  for (const piece of road.pieces) {
     if (k === 4) break;
-    if (p.n < (k * road.pieces.length) / 4 + 1 || p.up || p.level) continue;
+    if (piece.n < (k * road.pieces.length) / 4 + 1 || piece.up || piece.level) continue;
     for (const side of [-1, 1]) {
-      const at = spot(road, p.s + p.long / 2, side * (p.half + 3.9));
+      const at = spot(road, piece.s + piece.long / 2, side * (piece.half + 3.9));
       if (off(at.x, at.z) < 8.6 || (place_.hole && Math.hypot(at.x - place_.hole.x, at.z - place_.hole.z) < 21)) continue;
       const part = PARTS[k++];
-      const t = new THREE.Group();
+      const tower = new THREE.Group();
       const cone = new THREE.MeshStandardMaterial({
         color: PALETTE[TINT[part]],
         emissive: PALETTE[TINT[part]],
@@ -8114,15 +8133,15 @@ function layTowers() {
         const big = n < 2;
         const h = big ? 2.5 : 1.3;
         const y = big ? 0.8 + n * 2.6 : 5.35;
-        const b = new THREE.Mesh(SHAPES.box, M_.dark);
+        const b = new THREE.Mesh(SHAPES.box, surfaces.dark);
         b.scale.set(3.1, h, 3.1);
         b.position.y = y;
         b.castShadow = true;
-        t.add(b);
-        const rim = new THREE.Mesh(SHAPES.box, M_.rail);
+        tower.add(b);
+        const rim = new THREE.Mesh(SHAPES.box, surfaces.rail);
         rim.scale.set(3.2, 0.12, 3.2);
         rim.position.y = y + h / 2;
-        t.add(rim);
+        tower.add(rim);
         for (const [x, z, turn] of [
           [1.56, 0, -Math.PI / 2],
           [0, 1.56, 0],
@@ -8134,21 +8153,21 @@ function layTowers() {
               c.rotation.set(Math.PI / 2, 0, turn);
               c.scale.set(size, 0.1, size);
               c.position.set(x ? x + out : s, y, z ? z + out : s);
-              t.add(c);
+              tower.add(c);
               return c;
             };
-            put(M_.rail, d * 1.12, 0);
+            put(surfaces.rail, d * 1.12, 0);
             put(cone, d, 0.03);
-            put(M_.dark, d * 0.8, 0.05).userData.out = 0.05;
+            put(surfaces.dark, d * 0.8, 0.05).userData.out = 0.05;
             put(cone, d * 0.3, 0.09).userData.out = 0.09;
           }
       }
-      t.traverse(o => {
+      tower.traverse(o => {
         o.userData.shared = true;
       });
-      t.position.set(at.x, -0.2, at.z);
-      g.add(t);
-      place_.towers.push({ t, cone, part });
+      tower.position.set(at.x, -0.2, at.z);
+      group.add(tower);
+      place_.towers.push({ t: tower, cone, part });
       break;
     }
   }
@@ -8156,51 +8175,51 @@ function layTowers() {
 
 // The dam closes the north. Its face still shows how high the water stood.
 function layDam() {
-  const { g, box, still } = place_;
+  const { g: group, box, still } = place_;
   const long = box.x1 - box.x0 + PAST * 2;
   const high = 19;
   const z = box.z0 - 21;
   const x = (box.x0 + box.x1) / 2;
-  const face = painter(2048, 256, (c, w, h) => {
+  const face = painter(2048, 256, (ink, w, h) => {
     const roll = dice(12);
-    c.fillStyle = css(HUES.wall);
-    c.fillRect(0, 0, w, h);
+    ink.fillStyle = css(HUES.wall);
+    ink.fillRect(0, 0, w, h);
     for (let k = 0; k < 9; k++) {
-      c.fillStyle = css(k % 2 ? HUES.chalk : blendOf(HUES.wall, HUES.damp, 0.35 + k * 0.05));
-      c.globalAlpha = 0.55;
-      c.fillRect(0, h * (0.26 + k * 0.085), w, h * (0.03 + roll() * 0.04));
+      ink.fillStyle = css(k % 2 ? HUES.chalk : blendOf(HUES.wall, HUES.damp, 0.35 + k * 0.05));
+      ink.globalAlpha = 0.55;
+      ink.fillRect(0, h * (0.26 + k * 0.085), w, h * (0.03 + roll() * 0.04));
     }
-    c.globalAlpha = 0.5;
-    c.fillStyle = css(HUES.dark);
-    for (let i = 0; i < w; i += 128) c.fillRect(i, 0, 2, h);
+    ink.globalAlpha = 0.5;
+    ink.fillStyle = css(HUES.dark);
+    for (let i = 0; i < w; i += 128) ink.fillRect(i, 0, 2, h);
     for (let i = 0; i < 90; i++) {
-      c.globalAlpha = 0.05 + roll() * 0.12;
-      c.fillRect(roll() * w, h * (0.1 + roll() * 0.4), 2 + roll() * 9, h * (0.2 + roll() * 0.6));
+      ink.globalAlpha = 0.05 + roll() * 0.12;
+      ink.fillRect(roll() * w, h * (0.1 + roll() * 0.4), 2 + roll() * 9, h * (0.2 + roll() * 0.6));
     }
-    c.globalAlpha = 0.85;
-    c.fillStyle = css(HUES.line);
-    c.font = '700 34px monospace';
+    ink.globalAlpha = 0.85;
+    ink.fillStyle = css(HUES.line);
+    ink.font = '700 34px monospace';
     for (let i = 0; i < 4; i++)
       for (let n = 0; n < 5; n++) {
-        c.fillText(String(40 - n * 10), 190 + i * 512, h * (0.2 + n * 0.185));
-        c.fillRect(150 + i * 512, h * (0.16 + n * 0.185), 30, 4);
+        ink.fillText(String(40 - n * 10), 190 + i * 512, h * (0.2 + n * 0.185));
+        ink.fillRect(150 + i * 512, h * (0.16 + n * 0.185), 30, 4);
       }
   });
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(long, high), stone('#ffffff', { map: face }));
   wall.position.set(x, high / 2 - 1.2, z - 1.2);
   wall.rotation.x = -0.12;
   wall.receiveShadow = true;
-  g.add(wall);
-  still.put(M_.side, SHAPES.box, place(x, high - 0.9, z - 5, 0, long, 1.2, 6));
-  for (const e of [-2.2, -7.6]) still.put(M_.rail, SHAPES.box, place(x, high + 0.6, z + e, 0, long, 0.14, 0.14));
+  group.add(wall);
+  still.put(surfaces.side, SHAPES.box, place(x, high - 0.9, z - 5, 0, long, 1.2, 6));
+  for (const e of [-2.2, -7.6]) still.put(surfaces.rail, SHAPES.box, place(x, high + 0.6, z + e, 0, long, 0.14, 0.14));
   for (let k = 0; k * 14 < long; k++) {
     const lx = box.x0 - PAST + 7 + k * 14;
-    still.put(M_.rail, SHAPES.box, place(lx, high + 1.6, z - 2.4, 0, 0.2, 4.4, 0.2));
-    still.put(M_.lamp, SHAPES.box, place(lx, high + 3.8, z - 1.9, 0, 0.5, 0.25, 1.3));
+    still.put(surfaces.rail, SHAPES.box, place(lx, high + 1.6, z - 2.4, 0, 0.2, 4.4, 0.2));
+    still.put(surfaces.lamp, SHAPES.box, place(lx, high + 3.8, z - 1.9, 0, 0.5, 0.25, 1.3));
   }
   for (const dx of [-26, 18]) {
     still.put(
-      M_.dark,
+      surfaces.dark,
       SHAPES.tube,
       new THREE.Matrix4().compose(
         new THREE.Vector3(x + dx, 2.6, z),
@@ -8208,25 +8227,25 @@ function layDam() {
         new THREE.Vector3(3.6, 2.4, 3.6),
       ),
     );
-    still.put(M_.water, SHAPES.box, place(x + dx, -0.2, z + 1.35, 0, 1.4, 3.6, 0.16));
-    still.put(M_.side, SHAPES.box, place(x + dx, 1, z - 0.4, 0, 5.4, 6.4, 1.6));
+    still.put(surfaces.water, SHAPES.box, place(x + dx, -0.2, z + 1.35, 0, 1.4, 3.6, 0.16));
+    still.put(surfaces.side, SHAPES.box, place(x + dx, 1, z - 0.4, 0, 5.4, 6.4, 1.6));
   }
 }
 
 // Lamps by the road.
 function layLamps() {
   const { road, off, still } = place_;
-  for (const p of road.pieces)
-    if (p.n % 4 === 2 && !p.things.some(t => t.what === 'dark') && !p.level && !p.up) {
-      const q = spot(road, p.s + 2, -(p.half + 1.8));
+  for (const piece of road.pieces)
+    if (piece.n % 4 === 2 && !piece.things.some(t => t.what === 'dark') && !piece.level && !piece.up) {
+      const q = spot(road, piece.s + 2, -(piece.half + 1.8));
       if (off(q.x, q.z) < 6.5) continue;
-      still.put(M_.rail, SHAPES.box, place(q.x, 3.2, q.z, q.angle, 0.22, 8, 0.22));
-      const tip = spot(road, p.s + 2, -(p.half - 0.2));
-      still.put(M_.rail, SHAPES.box, place((q.x + tip.x) / 2, 7.2, (q.z + tip.z) / 2, q.angle, 0.14, 0.14, 2.1));
-      still.put(M_.lamp, SHAPES.box, place(tip.x, 7.08, tip.z, q.angle, 0.7, 0.16, 0.9));
+      still.put(surfaces.rail, SHAPES.box, place(q.x, 3.2, q.z, q.angle, 0.22, 8, 0.22));
+      const tip = spot(road, piece.s + 2, -(piece.half - 0.2));
+      still.put(surfaces.rail, SHAPES.box, place((q.x + tip.x) / 2, 7.2, (q.z + tip.z) / 2, q.angle, 0.14, 0.14, 2.1));
+      still.put(surfaces.lamp, SHAPES.box, place(tip.x, 7.08, tip.z, q.angle, 0.7, 0.16, 0.9));
       if (DARK) {
-        const o = new THREE.Mesh(new THREE.CircleGeometry(7.5, 40).rotateX(-Math.PI / 2), M_.glow);
-        const under = spot(road, p.s + 2, -1.5);
+        const o = new THREE.Mesh(new THREE.CircleGeometry(7.5, 40).rotateX(-Math.PI / 2), surfaces.glow);
+        const under = spot(road, piece.s + 2, -1.5);
         o.position.set(under.x, 0.05, under.z);
         o.renderOrder = 1;
         place_.g.add(o);
@@ -8238,8 +8257,8 @@ function layLamps() {
 function livePlace(dt, below) {
   if (!calm()) {
     for (const f of place_.spin) f(dt);
-    M_.beltOn.map.offset.y -= dt * 0.75;
-    M_.beltBack.map.offset.y += dt * 0.75;
+    surfaces.beltOn.map.offset.y -= dt * 0.75;
+    surfaces.beltBack.map.offset.y += dt * 0.75;
   }
   liveThings(race, dt);
   for (const { t, cone, part } of place_.towers) {
@@ -8336,13 +8355,13 @@ const TOPS = {
 };
 
 function vanView(color, kind = 'stopgap', part = 'guitar') {
-  const g = new THREE.Group();
+  const model = new THREE.Group();
   const body = new THREE.Group();
   const shell = new THREE.Group();
   const paint = new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.15 });
   const cone = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.1, roughness: 0.5 });
-  const W = 2;
-  const { l: L = 1, h: H = 1, w: WIDE = 1, lift = 0, wheel = 1, plate } = BUILDS[kind];
+  const width = 2;
+  const { l: stretch = 1, h: tallness = 1, w: WIDE = 1, lift = 0, wheel = 1, plate } = BUILDS[kind];
   const put = (geometry, m, x, y, z, l = 1, h = 1, w = 1, turn = 0, tip = 0) => {
     const o = new THREE.Mesh(geometry, m);
     o.position.set(x, y, z);
@@ -8363,7 +8382,7 @@ function vanView(color, kind = 'stopgap', part = 'guitar') {
         [2.12, 0.86],
         [2.1, 0.42],
       ],
-      W,
+      width,
     ),
     paint,
     0,
@@ -8378,14 +8397,14 @@ function vanView(color, kind = 'stopgap', part = 'guitar') {
         [0.98, 1.98],
         [1.66, 1.12],
       ],
-      W - 0.1,
+      width - 0.1,
     ),
     GEAR.cream,
     0,
     0,
     0,
   );
-  put(box, GEAR.glass, 1.4, 1.58, 0, 0.1, 0.82, W - 0.42, 0, 0.66);
+  put(box, GEAR.glass, 1.4, 1.58, 0, 0.1, 0.82, width - 0.42, 0, 0.66);
   for (const s of [-1, 1]) {
     put(box, GEAR.glass, 0.62, 1.55, s * 0.94, 0.86, 0.46, 0.08);
     put(box, GEAR.glass, -0.5, 1.55, s * 0.94, 1, 0.46, 0.08);
@@ -8395,14 +8414,14 @@ function vanView(color, kind = 'stopgap', part = 'guitar') {
     put(box, GEAR.dark, 1.35, 1.35, s * 1.12, 0.12, 0.26, 0.2);
   }
   put(box, GEAR.glass, -2.1, 1.56, 0, 0.1, 0.5, 1.3);
-  put(box, GEAR.steel, 2.3, 0.5, 0, 0.18, 0.24, W * 0.98);
-  put(box, GEAR.steel, -2.24, 0.46, 0, 0.18, 0.2, W * 0.95);
+  put(box, GEAR.steel, 2.3, 0.5, 0, 0.18, 0.24, width * 0.98);
+  put(box, GEAR.steel, -2.24, 0.46, 0, 0.18, 0.2, width * 0.95);
   for (const s of [-0.5, 0.5]) put(box, GEAR.steel, 2.34, 0.78, s, 0.1, 0.7, 0.1);
   put(box, GEAR.steel, 2.36, 1.1, 0, 0.1, 0.1, 1.3);
-  put(box, GEAR.dark, 0, 0.42, 0, 4, 0.2, W * 0.8);
+  put(box, GEAR.dark, 0, 0.42, 0, 4, 0.2, width * 0.8);
   if (plate) {
-    put(box, GEAR.steel, 2.55, 0.8, 0, 0.2, 1, W * 1.04, 0, -0.18);
-    put(box, GEAR.tail, 2.67, 0.8, 0, 0.06, 0.22, W * 0.9, 0, -0.18);
+    put(box, GEAR.steel, 2.55, 0.8, 0, 0.2, 1, width * 1.04, 0, -0.18);
+    put(box, GEAR.tail, 2.67, 0.8, 0, 0.06, 0.22, width * 0.9, 0, -0.18);
     for (const s of [-1, 1]) put(box, GEAR.steel, 0, 0.75, s * 1.06, 3.6, 0.3, 0.1);
   }
   if (lift) for (const x of [1.32, -1.32]) for (const s of [-0.6, 0.6]) put(box, GEAR.tail, x, 0.1, s, 0.14, 0.9, 0.14);
@@ -8412,9 +8431,9 @@ function vanView(color, kind = 'stopgap', part = 'guitar') {
   TOPS[part](put, paint);
   fuse(shell);
   body.add(shell);
-  body.scale.set(L, H, WIDE);
-  g.lift = lift;
-  g.cones = [-0.5, 0.5].map(s => {
+  body.scale.set(stretch, tallness, WIDE);
+  model.lift = lift;
+  model.cones = [-0.5, 0.5].map(s => {
     const c = new THREE.Mesh(SHAPES.tube, cone);
     c.rotation.z = Math.PI / 2;
     c.scale.set(0.74, 0.1, 0.74);
@@ -8422,7 +8441,7 @@ function vanView(color, kind = 'stopgap', part = 'guitar') {
     body.add(c);
     return c;
   });
-  g.wheels = [
+  model.wheels = [
     [1.32, -1],
     [1.32, 1],
     [-1.32, -1],
@@ -8436,9 +8455,9 @@ function vanView(color, kind = 'stopgap', part = 'guitar') {
     spoke.scale.set(0.5, 0.09, 0.34);
     roll.add(tyre, new THREE.Mesh(HUB, GEAR.steel), spoke);
     hub.add(roll);
-    hub.position.set(x * L, 0.4 * wheel, s * 0.92 * WIDE);
+    hub.position.set(x * stretch, 0.4 * wheel, s * 0.92 * WIDE);
     hub.scale.setScalar(wheel);
-    g.add(hub);
+    model.add(hub);
     return { hub, roll };
   });
   // Behind anything, the van still shows as a plain shape.
@@ -8449,29 +8468,29 @@ function vanView(color, kind = 'stopgap', part = 'guitar') {
     o.renderOrder = 1;
     shell.add(o);
   }
-  g.traverse(o => {
+  model.traverse(o => {
     if (o.isMesh && !o.renderOrder) o.renderOrder = 2;
   });
-  g.add(body);
-  return Object.assign(g, { body, cone, part, kind, high: 0.4 * wheel, tip: 0, lean: 0, press: 0, pushed: 0 });
+  model.add(body);
+  return Object.assign(model, { body, cone, part, kind, high: 0.4 * wheel, tip: 0, lean: 0, press: 0, pushed: 0 });
 }
 
 function ghostView() {
-  const g = vanView(FG);
+  const model = vanView(FG);
   const clear = new THREE.MeshBasicMaterial({
     color: blendOf(FG, PALETTE.cyan, 0.4),
     transparent: true,
     opacity: DARK ? 0.2 : 0.28,
     depthWrite: false,
   });
-  g.traverse(o => {
+  model.traverse(o => {
     if (o.isMesh) {
       if (o.renderOrder === 1) o.visible = false;
       o.material = clear;
       o.castShadow = o.receiveShadow = false;
     }
   });
-  return g;
+  return model;
 }
 
 // ---- Dust, sparks and marks
@@ -8577,11 +8596,11 @@ const VIEW_FROM = (down => new THREE.Vector3(Math.cos(down) * Math.SQRT1_2, Math
   (40 * Math.PI) / 180,
 );
 // The shape of a driver, drawn: the same over the van, on the map and in the lists.
-function sign(c, part, x, y, r, color) {
-  c.fillStyle = color;
-  c.beginPath();
-  if (part === 'drums') c.arc(x, y, r, 0, 7);
-  else if (part === 'bass') c.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
+function sign(ink, part, x, y, r, color) {
+  ink.fillStyle = color;
+  ink.beginPath();
+  if (part === 'drums') ink.arc(x, y, r, 0, 7);
+  else if (part === 'bass') ink.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
   else
     (part === 'keys'
       ? [
@@ -8595,27 +8614,27 @@ function sign(c, part, x, y, r, color) {
           [1.1, 0.8],
           [-1.1, 0.8],
         ]
-    ).forEach(([a, b], i) => c[i ? 'lineTo' : 'moveTo'](x + a * r, y + b * r));
-  c.closePath();
-  c.fill();
+    ).forEach(([a, b], i) => ink[i ? 'lineTo' : 'moveTo'](x + a * r, y + b * r));
+  ink.closePath();
+  ink.fill();
 }
 
 function tagView(part) {
-  const o = new THREE.Sprite(
+  const sprite = new THREE.Sprite(
     new THREE.SpriteMaterial({
-      map: painter(64, 64, c => {
-        sign(c, part, 32, 34, 25, PALETTE.background);
-        sign(c, part, 32, 34, 18, PALETTE[TINT[part]]);
+      map: painter(64, 64, ink => {
+        sign(ink, part, 32, 34, 25, PALETTE.background);
+        sign(ink, part, 32, 34, 18, PALETTE[TINT[part]]);
       }),
       depthTest: false,
       transparent: true,
       fog: false,
     }),
   );
-  o.scale.setScalar(1.7);
-  o.position.y = 5;
-  o.renderOrder = 9;
-  return o;
+  sprite.scale.setScalar(1.7);
+  sprite.position.y = 5;
+  sprite.renderOrder = 9;
+  return sprite;
 }
 
 const flatOn = (color, opacity, more) =>
@@ -8652,22 +8671,22 @@ function ringView() {
       new THREE.Mesh(
         new THREE.PlaneGeometry(15, 9).rotateX(-Math.PI / 2).translate(9.6, 0.05, 0),
         new THREE.MeshBasicMaterial({
-          map: painter(256, 128, (c, w, h) => {
-            c.fillStyle = '#000000';
-            c.fillRect(0, 0, w, h);
-            c.filter = 'blur(9px)';
+          map: painter(256, 128, (ink, w, h) => {
+            ink.fillStyle = '#000000';
+            ink.fillRect(0, 0, w, h);
+            ink.filter = 'blur(9px)';
             for (const y of [50, 78]) {
-              const f = c.createLinearGradient(0, 0, w, 0);
+              const f = ink.createLinearGradient(0, 0, w, 0);
               f.addColorStop(0, '#8d8468');
               f.addColorStop(0.5, '#3b372b');
               f.addColorStop(0.95, '#000000');
-              c.fillStyle = f;
-              c.beginPath();
-              c.moveTo(8, y - 7);
-              c.lineTo(w, y - 40);
-              c.lineTo(w, y + 40);
-              c.lineTo(8, y + 7);
-              c.fill();
+              ink.fillStyle = f;
+              ink.beginPath();
+              ink.moveTo(8, y - 7);
+              ink.lineTo(w, y - 40);
+              ink.lineTo(w, y + 40);
+              ink.lineTo(8, y + 7);
+              ink.fill();
             }
           }),
           blending: THREE.AdditiveBlending,
@@ -8692,17 +8711,17 @@ function drawRings(more) {
     ring.visible = spotMark.visible = false;
     if (!seat || seat.me.down) return;
     const { van, at } = seat.me;
-    const v = vans[seat.i];
+    const model = vans[seat.i];
     const face = Math.cos(van.angle - at.angle);
     ring.visible = true;
-    ring.position.set(v.position.x, van.air ? at.y : v.position.y, v.position.z);
+    ring.position.set(model.position.x, van.air ? at.y : model.position.y, model.position.z);
     ring.rotation.set(0, -van.angle, Math.atan(at.slope) * face, 'YXZ');
     ring.children[0].visible = ring.children[1].visible = state !== 'title';
     // In the air: a dark spot below it, and a ring where it will come down.
     spotMark.visible = van.air && van.high > 0.08 && !seat.me.off;
     if (!spotMark.visible) return;
     const [blob, goal] = spotMark.children;
-    blob.position.set(v.position.x, at.y + 0.05, v.position.z);
+    blob.position.set(model.position.x, at.y + 0.05, model.position.z);
     blob.rotation.z = Math.atan(at.slope) * face;
     let px = van.x;
     let py = van.y;
@@ -8720,10 +8739,10 @@ function drawRings(more) {
   });
 }
 
-function drawVan(v, r, dt, more, live) {
-  const { van, at } = r;
+function drawVan(model, racer, dt, more, live) {
+  const { van, at } = racer;
   const damp = (a, b, k) => THREE.MathUtils.damp(a, b, k, dt);
-  more = r.down ? 0 : more;
+  more = racer.down ? 0 : more;
   const pace = ahead(van);
   const side = slide(van);
   const x = van.x + van.vx * more;
@@ -8731,42 +8750,42 @@ function drawVan(v, r, dt, more, live) {
   const y = van.y + (van.air ? van.vy * more : 0);
   const face = Math.cos(van.angle - at.angle);
   const tip = van.air ? clamp(van.vy * 0.035, -0.3, 0.3) : Math.atan(at.slope) * face;
-  const push = dt ? (pace - (v.was ?? pace)) / dt : 0;
-  v.was = pace;
-  v.tip = damp(v.tip, tip, van.air ? 5 : 16);
-  v.lean = damp(v.lean, r.wrecked ? 0.5 : clamp(side * 0.03 - van.spin * pace * 0.0042, -0.2, 0.2), 9);
-  v.pushed = damp(v.pushed, clamp(push * 0.004, -0.09, 0.07), 7);
-  v.press = damp(v.press, r.wrecked ? -0.6 : 0, 6.5);
+  const push = dt ? (pace - (model.was ?? pace)) / dt : 0;
+  model.was = pace;
+  model.tip = damp(model.tip, tip, van.air ? 5 : 16);
+  model.lean = damp(model.lean, racer.wrecked ? 0.5 : clamp(side * 0.03 - van.spin * pace * 0.0042, -0.2, 0.2), 9);
+  model.pushed = damp(model.pushed, clamp(push * 0.004, -0.09, 0.07), 7);
+  model.press = damp(model.press, racer.wrecked ? -0.6 : 0, 6.5);
   // Just back on the road it flickers: nobody can touch it yet.
-  v.visible = !(r.safe > 0 && !calm() && Math.floor(r.safe * 9) % 2);
-  v.tag.visible = live && state === 'playing' && race.racers.length > 1 && !r.down;
-  v.position.set(x, y, z);
-  v.rotation.set(0, -(van.angle + van.spin * more), v.tip, 'YXZ');
-  v.body.position.y =
-    v.lift +
-    v.press * 0.3 +
+  model.visible = !(racer.safe > 0 && !calm() && Math.floor(racer.safe * 9) % 2);
+  model.tag.visible = live && state === 'playing' && race.racers.length > 1 && !racer.down;
+  model.position.set(x, y, z);
+  model.rotation.set(0, -(van.angle + van.spin * more), model.tip, 'YXZ');
+  model.body.position.y =
+    model.lift +
+    model.press * 0.3 +
     (van.air ? 0.1 : 0) +
-    (live && !calm() ? Math.sin(race.time * 31 + r.i) * 0.012 * Math.min(1, Math.abs(pace) / 8) : 0);
-  v.body.rotation.set(-v.lean, 0, v.pushed, 'YXZ');
-  v.turned = damp(
-    v.turned ?? 0,
+    (live && !calm() ? Math.sin(race.time * 31 + racer.i) * 0.012 * Math.min(1, Math.abs(pace) / 8) : 0);
+  model.body.rotation.set(-model.lean, 0, model.pushed, 'YXZ');
+  model.turned = damp(
+    model.turned ?? 0,
     clamp(van.spin / 2.4, -1, 1) * 0.5 - (Math.abs(side) > 1.5 ? clamp(side * 0.05, -0.35, 0.35) * -1 : 0),
     14,
   );
-  v.wheels.forEach(({ hub, roll }, i) => {
-    if (i < 2) hub.rotation.y = -v.turned;
-    hub.position.y = v.high - (van.air ? 0.13 : 0);
+  model.wheels.forEach(({ hub, roll }, i) => {
+    if (i < 2) hub.rotation.y = -model.turned;
+    hub.position.y = model.high - (van.air ? 0.13 : 0);
     roll.rotation.z -= (pace * dt) / 0.4;
   });
-  const loud_ = state === 'playing' && !r.down ? beat[r.part] : 0;
-  v.cone.emissiveIntensity = 0.15 + loud_ * 0.8;
-  if (!calm()) for (const c of v.cones) c.position.x = 0.78 + loud_ * 0.05;
-  v.scrape = Math.max(0, v.scrape - dt);
+  const loud_ = state === 'playing' && !racer.down ? beat[racer.part] : 0;
+  model.cone.emissiveIntensity = 0.15 + loud_ * 0.8;
+  if (!calm()) for (const c of model.cones) c.position.x = 0.78 + loud_ * 0.05;
+  model.scrape = Math.max(0, model.scrape - dt);
   if (!live || !dt) return;
-  if (r.wrecked || r.health < r.full * 0.35) {
-    if (Math.random() < (r.wrecked ? 0.6 : 0.2)) puff(x, y + 1.6, z, 1, SMOKE, { speed: 0.8, size: 0.6, life: 1.1, rise: 2.4 });
+  if (racer.wrecked || racer.health < racer.full * 0.35) {
+    if (Math.random() < (racer.wrecked ? 0.6 : 0.2)) puff(x, y + 1.6, z, 1, SMOKE, { speed: 0.8, size: 0.6, life: 1.1, rise: 2.4 });
   }
-  if (r.boost > 0)
+  if (racer.boost > 0)
     puff(x - Math.cos(van.angle) * 2.6, y + 0.6, z - Math.sin(van.angle) * 2.6, 1, SPARK, {
       speed: 1,
       size: 0.45,
@@ -8774,7 +8793,7 @@ function drawVan(v, r, dt, more, live) {
       rise: 0.4,
       grow: 0.2,
     });
-  if (van.air || r.down) return;
+  if (van.air || racer.down) return;
   // Marks and smoke where the tyres slide, dust on soft ground.
   const cos = Math.cos(van.angle);
   const sin = Math.sin(van.angle);
@@ -8883,32 +8902,32 @@ function clearArms() {
 
 function drawArms(dt) {
   const used = {};
-  for (const s of [...race.shots, ...race.traps]) {
-    const view = armViews[s.kind];
-    const n = (used[s.kind] = (used[s.kind] ?? -1) + 1);
-    let o = view.pool[n];
-    if (!o) {
-      o = view.make();
-      scene.add(o);
-      view.pool.push(o);
+  for (const item of [...race.shots, ...race.traps]) {
+    const view = armViews[item.kind];
+    const n = (used[item.kind] = (used[item.kind] ?? -1) + 1);
+    let mesh = view.pool[n];
+    if (!mesh) {
+      mesh = view.make();
+      scene.add(mesh);
+      view.pool.push(mesh);
     }
-    const at = onRoad(race.road, s.x, s.z, s.n);
-    const a = ARMS[s.kind];
-    o.visible = true;
-    o.position.set(s.x, s.y, s.z);
-    o.rotation.set(0, -(a.pace ? s.angle : at.angle), Math.atan(at.slope), 'YXZ');
-    if (s.kind === 'shout') o.scale.setScalar(Math.min(1, 0.4 + s.age * 3));
-    if (s.kind === 'howl') o.children[0].rotation.y += dt * 9;
-    if (s.kind === 'hum') {
+    const at = onRoad(race.road, item.x, item.z, item.n);
+    const a = ARMS[item.kind];
+    mesh.visible = true;
+    mesh.position.set(item.x, item.y, item.z);
+    mesh.rotation.set(0, -(a.pace ? item.angle : at.angle), Math.atan(at.slope), 'YXZ');
+    if (item.kind === 'shout') mesh.scale.setScalar(Math.min(1, 0.4 + item.age * 3));
+    if (item.kind === 'howl') mesh.children[0].rotation.y += dt * 9;
+    if (item.kind === 'hum') {
       const mid = spot(race.road, at.piece.s, 0);
-      o.position.set(mid.x, mid.y, mid.z);
-      o.rotation.set(0, -mid.angle, 0);
+      mesh.position.set(mid.x, mid.y, mid.z);
+      mesh.rotation.set(0, -mid.angle, 0);
       if (!calm())
-        o.children.forEach((c, k) => {
+        mesh.children.forEach((c, k) => {
           c.scale.x = 1 + Math.sin(race.time * 14 + k) * 0.5;
         });
     }
-    if (s.kind === 'stomp') o.children[3].visible = calm() || Math.floor(s.age * 4) % 2 === 0;
+    if (item.kind === 'stomp') mesh.children[3].visible = calm() || Math.floor(item.age * 4) % 2 === 0;
   }
   for (const [kind, { pool }] of Object.entries(armViews))
     for (let n = (used[kind] ?? -1) + 1; n < pool.length; n++) pool[n].visible = false;
@@ -8979,9 +8998,9 @@ function aimAt(seat) {
 let mapCard = null;
 let mapFit = null;
 function drawMap() {
-  const c = document.createElement('canvas');
-  c.width = 340;
-  c.height = 240;
+  const canvas = document.createElement('canvas');
+  canvas.width = 340;
+  canvas.height = 240;
   const { road } = place_;
   const turn = (x, z) => [(x - z) * Math.SQRT1_2, (x + z) * Math.SQRT1_2 * 0.72];
   const all = Array.from({ length: 160 }, (_, i) => {
@@ -8997,17 +9016,17 @@ function drawMap() {
     const [a, b] = turn(x, z);
     return [ox + a * k, oy + (b - y * 0.8) * k];
   };
-  const g = c.getContext('2d');
+  const ink = canvas.getContext('2d');
   const line = (list, w, color) => {
-    g.strokeStyle = color;
-    g.lineWidth = w;
-    g.lineJoin = 'round';
-    g.lineCap = 'butt';
-    g.beginPath();
+    ink.strokeStyle = color;
+    ink.lineWidth = w;
+    ink.lineJoin = 'round';
+    ink.lineCap = 'butt';
+    ink.beginPath();
     list.forEach((p, i) => {
-      g[i ? 'lineTo' : 'moveTo'](ox + p[0] * k, oy + (p[1] - p[2] * 0.8) * k);
+      ink[i ? 'lineTo' : 'moveTo'](ox + p[0] * k, oy + (p[1] - p[2] * 0.8) * k);
     });
-    g.stroke();
+    ink.stroke();
   };
   const ring_ = [...all, all[0], all[1]];
   const runs = [];
@@ -9024,13 +9043,13 @@ function drawMap() {
   }
   const a = mapFit(spot(road, 0, -7).x, spot(road, 0, -7).z);
   const b = mapFit(spot(road, 0, 7).x, spot(road, 0, 7).z);
-  g.strokeStyle = PALETTE.accent;
-  g.lineWidth = 6;
-  g.beginPath();
-  g.moveTo(...a);
-  g.lineTo(...b);
-  g.stroke();
-  mapCard = c;
+  ink.strokeStyle = PALETTE.accent;
+  ink.lineWidth = 6;
+  ink.beginPath();
+  ink.moveTo(...a);
+  ink.lineTo(...b);
+  ink.stroke();
+  mapCard = canvas;
 }
 
 const raceNews = () => {
@@ -9040,20 +9059,20 @@ const raceNews = () => {
 
 // Health and charges of one van, as text and shapes: three filled dots are three charges.
 const KEYS_FOR = { front: 'F', rear: 'G', boost: 'H' };
-function pack(el, r) {
-  const n = Math.max(0, Math.ceil(r.health));
-  const key = `${n} ${SLOTS.map(s => r.arms[s].left)}`;
+function pack(el, racer) {
+  const n = Math.max(0, Math.ceil(racer.health));
+  const key = `${n} ${SLOTS.map(s => racer.arms[s].left)}`;
   if (el.said === key && el.childElementCount) return;
   el.said = key;
   if (!el.childElementCount)
     el.innerHTML = `<div class="health"><i></i><b></b></div><div class="arms">${SLOTS.map(s => `<span><u>${seats.length > 1 ? '' : KEYS_FOR[s]}</u> <em></em> <s></s></span>`).join('')}</div>`;
   const bar = el.firstChild;
-  bar.firstChild.style.width = `${(100 * n) / r.full}%`;
-  bar.classList.toggle('low', n < r.full * 0.35);
+  bar.firstChild.style.width = `${(100 * n) / racer.full}%`;
+  bar.classList.toggle('low', n < racer.full * 0.35);
   bar.lastChild.textContent = `♥ ${n}`;
   SLOTS.forEach((s, k) => {
     const row = el.lastChild.children[k];
-    const { kind, left: charges, of } = r.arms[s];
+    const { kind, left: charges, of } = racer.arms[s];
     row.children[1].textContent = say(`w_${kind}`);
     row.children[2].textContent = '●'.repeat(charges) + '○'.repeat(of - charges);
     row.classList.toggle('empty', !charges);
@@ -9072,17 +9091,17 @@ function layDials() {
 
 function dials(going) {
   if (!going) return;
-  const r = me();
-  const { van } = r;
-  put_('lap', say('lapOf', { n: Math.min(race.laps, r.lap + 1), of: race.laps }));
-  put_('clock', formatLap(r.done !== null ? r.times.at(-1) : r.lapTime));
+  const racer = me();
+  const { van } = racer;
+  put_('lap', say('lapOf', { n: Math.min(race.laps, racer.lap + 1), of: race.laps }));
+  put_('clock', formatLap(racer.done !== null ? racer.times.at(-1) : racer.lapTime));
   const kmh = String(Math.round(speedOf(van) * 3.6));
   if (kmh !== dials.kmh) {
     dials.kmh = kmh;
     $('kmh').innerHTML = `${kmh} <small>km/h</small>`;
   }
   if (race.racers.length > 1) {
-    put_('place', placeText(placeOf(race, r) + 1, race.racers.length));
+    put_('place', placeText(placeOf(race, racer) + 1, race.racers.length));
     put_('record', '');
     const key = race.order.map(i => `${i}${race.racers[i].down ? 'x' : ''}`).join();
     if (key !== dials.order || !$('order').childElementCount) {
@@ -9102,13 +9121,13 @@ function dials(going) {
     }
   } else {
     put_('place', '');
-    put_('record', bestLine(r.record));
+    put_('record', bestLine(racer.record));
   }
-  if (race.arms && seats.length === 1) pack($('d-pack'), r);
+  if (race.arms && seats.length === 1) pack($('d-pack'), racer);
   // How far from the ghost: said anew at each tile, so that it can be read.
-  if (r.at.piece.n !== gapAt) {
-    gapAt = r.at.piece.n;
-    const by = race.over ? null : gap(r);
+  if (racer.at.piece.n !== gapAt) {
+    gapAt = racer.at.piece.n;
+    const by = race.over ? null : gap(racer);
     put_(
       'gap',
       by === null || Math.abs(by) > 60
@@ -9125,7 +9144,7 @@ function dials(going) {
         ? wheel === 'mouse'
           ? 'kMouse'
           : `s_${style}`
-        : r.times.length < 1 && race.time > 3 && race.time < 14
+        : racer.times.length < 1 && race.time > 3 && race.time < 14
           ? race.arms
             ? wheel === 'keys'
               ? 'hintArms'
@@ -9139,15 +9158,15 @@ function dials(going) {
     if (hint) fill($('hint'), hint);
     else $('hint').textContent = '';
   }
-  const c = $('map').getContext('2d');
-  c.clearRect(0, 0, 340, 240);
-  c.drawImage(mapCard, 0, 0);
+  const ink = $('map').getContext('2d');
+  ink.clearRect(0, 0, 340, 240);
+  ink.drawImage(mapCard, 0, 0);
   const dot = (p, part, size, color) => {
     const [x, y] = mapFit(p.x, p.z, p.y);
-    sign(c, part, x, y, size + 5, PALETTE.background);
-    sign(c, part, x, y, size, color);
+    sign(ink, part, x, y, size + 5, PALETTE.background);
+    sign(ink, part, x, y, size, color);
   };
-  if (ghost_.visible) dot(ghostAt(r.ghost, r.lapTime), 'drums', 6, css(blendOf(FG, PALETTE.cyan, 0.4)));
+  if (ghost_.visible) dot(ghostAt(racer.ghost, racer.lapTime), 'drums', 6, css(blendOf(FG, PALETTE.cyan, 0.4)));
   for (const o of [...race.racers].sort((a, b) => !!isMe(a.i) - !!isMe(b.i)))
     if (!o.down) dot(o.van, o.part, isMe(o.i) ? 12 : 9, PALETTE[TINT[o.part]]);
 }
@@ -9344,12 +9363,12 @@ function resized() {
 }
 
 function reset() {
-  const t = trackOf(round.track);
+  const track = trackOf(round.track);
   const lap = round.mode === 'trial' ? keptFor(round.track) : null;
-  const pulse = ((120 / SONGS[t.song].bpm) * tempo) / 100;
+  const pulse = ((120 / SONGS[track.song].bpm) * tempo) / 100;
   const seed = FIXED_SEED ? 1 : Math.floor(Math.random() * 1e6);
   if (place_?.id !== round.track) {
-    buildPlace(t, roadOf(round.track));
+    buildPlace(track, roadOf(round.track));
     place_.id = round.track;
     drawMap();
   }
@@ -9364,25 +9383,25 @@ function reset() {
   drivers = race.racers.map((r, i) => newDriver(race.road, r.van, { ...SKILL.normal, seed: seed + i, ...round.field[i].how }));
   const looks_ = JSON.stringify(race.racers.map(r => [r.van.kind, r.part]));
   if (vans.looks !== looks_) {
-    for (const v of vans) {
-      scene.remove(v);
-      v.traverse(o => {
+    for (const model of vans) {
+      scene.remove(model);
+      model.traverse(o => {
         if (o.isMesh && !Object.values(SHAPES).includes(o.geometry) && o.geometry !== WHEEL && o.geometry !== HUB) o.geometry.dispose();
       });
     }
     vans = race.racers.map(r => {
-      const v = vanView(new THREE.Color(PALETTE[TINT[r.part]]), r.van.kind, r.part);
-      v.add((v.tag = tagView(r.part)));
-      scene.add(v);
-      return v;
+      const model = vanView(new THREE.Color(PALETTE[TINT[r.part]]), r.van.kind, r.part);
+      model.add((model.tag = tagView(r.part)));
+      scene.add(model);
+      return model;
     });
     vans.looks = looks_;
   }
-  for (const v of vans) Object.assign(v, { tip: 0, lean: 0, press: 0, pushed: 0, slid: 0, scrape: 0 });
+  for (const model of vans) Object.assign(model, { tip: 0, lean: 0, press: 0, pushed: 0, slid: 0, scrape: 0 });
   seats = race.racers.filter(r => r.human).map((r, n) => ({ n, i: r.i, me: r, wheel: n ? 'keys' : wheel0, eye: null, right: false }));
   best = lap ? Math.round(lap.time * 1000) : null;
   score = 0;
-  openStage(t.song, seed);
+  openStage(track.song, seed);
   left = 0;
   done = 0;
   hinted = '';
@@ -9425,11 +9444,11 @@ function steerBy(seat, { across, down, s, gas, hand }) {
 function hands(seat) {
   const { across, down } = held();
   const hand = isHeld('hand');
-  const s = stick();
+  const pad = stick();
   const gas = (isHeld('gas') ? 1 : 0) - (isHeld('brake') ? 1 : 0);
   const { van } = seat.me;
   const fires = { front: isHeld('front') || (seat.wheel === 'mouse' && seat.shot > 0), rear: isHeld('rear'), boost: isHeld('boost') };
-  if (s) seat.wheel = 'pad';
+  if (pad) seat.wheel = 'pad';
   else if (across || down) seat.wheel = seat.wheel === 'pad' && gas ? 'pad' : 'keys';
   else if (wasClicked(0) || wasClicked(2)) seat.wheel = 'mouse';
   if (seat.wheel === 'mouse') {
@@ -9443,7 +9462,7 @@ function hands(seat) {
     if (Math.hypot(dx, dz) < 4.5) return { gas: speedOf(van) > 2 ? -1 : 0, steer: 0, hand: hands.right, ...fires };
     return { point: Math.atan2(dz, dx), gas, hand: hands.right, ...fires };
   }
-  return { ...steerBy(seat, { across, down, s, gas, hand }), ...fires };
+  return { ...steerBy(seat, { across, down, s: pad, gas, hand }), ...fires };
 }
 
 renderer.domElement.addEventListener('pointerdown', event => {
@@ -9494,21 +9513,24 @@ const byNow = () => {
 
 const placeText = (n, of) => say('placeOf', { n, of });
 const whereItStands = () => {
-  const r = me();
+  const racer = me();
   return sentences(
     [
-      race.racers.length > 1 ? placeText(placeOf(race, r) + 1, race.racers.length) : '',
+      race.racers.length > 1 ? placeText(placeOf(race, racer) + 1, race.racers.length) : '',
       say('raceStands', {
         track: say(`t_${round.track}`),
-        n: Math.min(race.laps, r.lap + 1),
+        n: Math.min(race.laps, racer.lap + 1),
         of: race.laps,
-        time: formatLap(r.lapTime),
-        best: bestLine(r.record),
-        speed: Math.round(speedOf(r.van) * 3.6),
+        time: formatLap(racer.lapTime),
+        best: bestLine(racer.record),
+        speed: Math.round(speedOf(racer.van) * 3.6),
       }),
       race.arms
         ? sentences(
-            [say('healthIs', { n: Math.ceil(r.health) }), ...SLOTS.map(s => `${say(`w_${r.arms[s].kind}`)}: ${r.arms[s].left}`)],
+            [
+              say('healthIs', { n: Math.ceil(racer.health) }),
+              ...SLOTS.map(s => `${say(`w_${racer.arms[s].kind}`)}: ${racer.arms[s].left}`),
+            ],
             LANG,
           )
         : byNow(),
@@ -9523,52 +9545,52 @@ const SMOKE = blendOf(FG, BG, 0.35);
 
 // How loud something is: all of it at the wheel, less and less far from it.
 const nearby = (x, z) => seats.reduce((m, { me: { van } }) => Math.max(m, clamp(1.15 - Math.hypot(van.x - x, van.z - z) / 45, 0, 1)), 0);
-function happen(e) {
+function happen(event) {
   if (state === 'title') {
-    if (e.what === 'land' && e.flew > 0.15) vans[e.who].press = -0.5;
-    if (e.what === 'fire') showShot(e);
+    if (event.what === 'land' && event.flew > 0.15) vans[event.who].press = -0.5;
+    if (event.what === 'fire') showShot(event);
     return;
   }
-  const r = race.racers[e.who];
-  const van = r?.van;
-  const v = vans[e.who];
-  const seat = isMe(e.who);
+  const racer = race.racers[event.who];
+  const van = racer?.van;
+  const model = vans[event.who];
+  const seat = isMe(event.who);
   const one = seats.length === 1;
-  const k0 = e.x !== undefined ? nearby(e.x, e.z) : van ? nearby(van.x, van.z) : 1;
+  const closeness = event.x !== undefined ? nearby(event.x, event.z) : van ? nearby(van.x, van.z) : 1;
   const rattle = k => {
     if (seat && !calm() && one) shake = Math.max(shake, k);
   };
-  if (e.what === 'count') {
-    countdown(e.n);
-    if (e.n) {
+  if (event.what === 'count') {
+    countdown(event.n);
+    if (event.n) {
       noise(0.03, 0.5, 6000);
       sound(1900, 0.04, 'triangle', 1500, 0.3);
-      if (e.n === COUNT) tell(say('ready'));
+      if (event.n === COUNT) tell(say('ready'));
     } else {
       urge(say('go'));
       herald(say('go'), 0.9);
       sound(880, 0.35, 'square', 880, 0.08);
     }
   }
-  if (e.what === 'land' && e.flew > 0.15) {
-    const k = clamp(e.hard / 12, 0.2, 1);
-    v.press = -k;
-    if (k0 > 0.1) {
-      noise(0.18 + k * 0.12, (0.35 + k * 0.4) * k0, 260);
-      sound(95, 0.2, 'sine', 42, 0.4 * k * k0);
+  if (event.what === 'land' && event.flew > 0.15) {
+    const k = clamp(event.hard / 12, 0.2, 1);
+    model.press = -k;
+    if (closeness > 0.1) {
+      noise(0.18 + k * 0.12, (0.35 + k * 0.4) * closeness, 260);
+      sound(95, 0.2, 'sine', 42, 0.4 * k * closeness);
     }
     rattle(0.32 * k);
     puff(van.x, van.y + 0.2, van.z, 8 + 14 * k, DUST, { speed: 5 * k + 1.5, size: 0.55, rise: 1, vx: van.vx * 0.3, vz: van.vz * 0.3 });
   }
-  if (e.what === 'knock' || e.what === 'bump') {
-    const k = clamp(e.hard / 14, 0.15, 1);
-    if (k0 > 0.1) {
-      noise(0.1 + k * 0.1, (0.25 + k * 0.4) * k0, e.what === 'bump' ? 600 : 900);
-      sound(170, 0.12, 'square', 70, 0.1 * k * k0);
+  if (event.what === 'knock' || event.what === 'bump') {
+    const k = clamp(event.hard / 14, 0.15, 1);
+    if (closeness > 0.1) {
+      noise(0.1 + k * 0.1, (0.25 + k * 0.4) * closeness, event.what === 'bump' ? 600 : 900);
+      sound(170, 0.12, 'square', 70, 0.1 * k * closeness);
     }
     rattle(0.4 * k);
-    if (e.what === 'bump' && isMe(e.with) && one && !calm()) shake = Math.max(shake, 0.3 * k);
-    puff(e.x, van.y + 0.9, e.z, 5 + 16 * k, SPARK, {
+    if (event.what === 'bump' && isMe(event.with) && one && !calm()) shake = Math.max(shake, 0.3 * k);
+    puff(event.x, van.y + 0.9, event.z, 5 + 16 * k, SPARK, {
       speed: 7 * k + 2,
       size: 0.16,
       grow: 0,
@@ -9579,10 +9601,10 @@ function happen(e) {
       vz: van.vz * 0.4,
     });
   }
-  if (e.what === 'scrape') {
-    v.scrape = 0.08;
+  if (event.what === 'scrape') {
+    model.scrape = 0.08;
     if (Math.random() < 0.2)
-      puff(e.x, van.y + 0.9, e.z, 1, SPARK, {
+      puff(event.x, van.y + 0.9, event.z, 1, SPARK, {
         speed: 2,
         size: 0.13,
         grow: 0,
@@ -9593,22 +9615,29 @@ function happen(e) {
         vz: van.vz * 0.5,
       });
   }
-  if (e.what === 'fire') {
-    showShot(e);
-    fireSound(e.kind, k0);
+  if (event.what === 'fire') {
+    showShot(event);
+    fireSound(event.kind, closeness);
   }
-  if (e.what === 'hit' || e.what === 'miss') {
-    puff(e.x, e.y + 1, e.z, e.what === 'hit' ? 16 : 6, SPARK, { speed: 7, size: 0.22, grow: 0.4, life: 0.45, rise: 4, fall: 8 });
-    if (e.what === 'hit') {
-      noise(0.2, 0.5 * k0, 1300);
-      sound(240, 0.22, 'sawtooth', 60, 0.16 * k0);
+  if (event.what === 'hit' || event.what === 'miss') {
+    puff(event.x, event.y + 1, event.z, event.what === 'hit' ? 16 : 6, SPARK, {
+      speed: 7,
+      size: 0.22,
+      grow: 0.4,
+      life: 0.45,
+      rise: 4,
+      fall: 8,
+    });
+    if (event.what === 'hit') {
+      noise(0.2, 0.5 * closeness, 1300);
+      sound(240, 0.22, 'sawtooth', 60, 0.16 * closeness);
     }
   }
-  if (e.what === 'slip' && k0 > 0.2) sound(700, 0.35, 'sine', 260, 0.12 * k0);
-  if (e.what === 'hurt' && seat && e.by !== null) rattle(0.15 + e.harm / 90);
-  if (e.what === 'wreck') {
-    noise(0.6, 0.8 * k0, 420);
-    sound(160, 0.7, 'sawtooth', 38, 0.22 * k0);
+  if (event.what === 'slip' && closeness > 0.2) sound(700, 0.35, 'sine', 260, 0.12 * closeness);
+  if (event.what === 'hurt' && seat && event.by !== null) rattle(0.15 + event.harm / 90);
+  if (event.what === 'wreck') {
+    noise(0.6, 0.8 * closeness, 420);
+    sound(160, 0.7, 'sawtooth', 38, 0.22 * closeness);
     rattle(0.6);
     puff(van.x, van.y + 1, van.z, 40, SMOKE, { speed: 6, size: 0.9, life: 1.5, rise: 3 });
     puff(van.x, van.y + 1, van.z, 26, SPARK, { speed: 10, size: 0.2, grow: 0, life: 0.8, rise: 7, fall: 12 });
@@ -9616,59 +9645,59 @@ function happen(e) {
       const text = say('wrecked');
       if (one) herald(text, 2.2);
       urge(text);
-    } else if (isMe(e.by)) {
-      const text = say('youWrecked', { name: nameOf(r) });
+    } else if (isMe(event.by)) {
+      const text = say('youWrecked', { name: nameOf(racer) });
       if (one) herald(text, 1.8);
       tell(text);
     }
   }
-  if (e.what === 'fell' && seat) {
+  if (event.what === 'fell' && seat) {
     if (one) herald(say('fell'));
     urge(say('fell'));
     sound(420, 0.6, 'triangle', 90, 0.2);
   }
-  if (e.what === 'back') {
+  if (event.what === 'back') {
     if (seat) {
       seat.eye = null;
       sound(300, 0.15, 'triangle', 600, 0.15);
     }
-    v.press = -0.4;
+    model.press = -0.4;
   }
-  if (e.what === 'wrong' && seat) {
+  if (event.what === 'wrong' && seat) {
     if (one) herald(say('wrong'), 2);
     urge(say('wrong'));
   }
-  if (e.what === 'lap' && seat) lapped(e, r, one);
-  if (e.what === 'done' && seat && race.racers.length > 1) {
-    const text = placeText(placeOf(race, r) + 1, race.racers.length);
+  if (event.what === 'lap' && seat) lapped(event, racer, one);
+  if (event.what === 'done' && seat && race.racers.length > 1) {
+    const text = placeText(placeOf(race, racer) + 1, race.racers.length);
     if (one) herald(text, HOLD);
     urge(text);
   }
-  if (e.what === 'over') {
+  if (event.what === 'over') {
     show_.done = true;
     if (race.racers.length === 1) herald(say('finished'), HOLD);
   }
 }
 
-function lapped(e, r, one) {
-  const time = formatLap(e.time);
+function lapped(event, racer, one) {
+  const time = formatLap(event.time);
   const trial = round.mode === 'trial';
   const text = sentences(
     [
-      race.racers.length > 1 ? placeText(placeOf(race, r) + 1, race.racers.length) : '',
-      e.best && trial ? say('newBestLap', { time }) : say('lapDone', { time }),
+      race.racers.length > 1 ? placeText(placeOf(race, racer) + 1, race.racers.length) : '',
+      event.best && trial ? say('newBestLap', { time }) : say('lapDone', { time }),
     ],
     LANG,
   );
-  if (e.best && trial) {
-    saved.set(lapKey(), r.record);
-    score = Math.round(r.record.time * 1000);
+  if (event.best && trial) {
+    saved.set(lapKey(), racer.record);
+    score = Math.round(racer.record.time * 1000);
   }
-  if (one && e.n < race.laps) herald(e.last ? say('lastNow') : text, 2.4);
+  if (one && event.n < race.laps) herald(event.last ? say('lastNow') : text, 2.4);
   tell(text);
-  if (e.last) urge(say('lastNow'));
-  sound(e.best ? 660 : 520, 0.14, 'triangle', e.best ? 1320 : 780, 0.2);
-  log('info', 'lap', { track: round.track, mode: round.mode, tempo, style, wheel: seats[0].wheel, time: e.time });
+  if (event.last) urge(say('lastNow'));
+  sound(event.best ? 660 : 520, 0.14, 'triangle', event.best ? 1320 : 780, 0.2);
+  log('info', 'lap', { track: round.track, mode: round.mode, tempo, style, wheel: seats[0].wheel, time: event.time });
 }
 
 function countdown(n) {
@@ -9681,9 +9710,9 @@ function countdown(n) {
 }
 
 // What a race of the tour pays, and what it opens.
-function prize(place, r) {
+function prize(place, racer) {
   if (round.mode !== 'season') return '';
-  const { pay, opened } = settleRace(tour, round.stop, round.n, place, { found: r.money, kills: r.kills });
+  const { pay, opened } = settleRace(tour, round.stop, round.n, place, { found: racer.money, kills: racer.kills });
   keepTour();
   return sentences(
     [
@@ -9696,13 +9725,13 @@ function prize(place, r) {
 
 function finishRace() {
   const { time, fastest, order } = race.over;
-  const r = me();
+  const racer = me();
   hush();
   $('over-list').replaceChildren();
   if (round.mode === 'trial') {
     score = Math.round(fastest * 1000);
     endRound(true, { title: say('finished'), detail: say('result', { time: formatLap(time), lap: formatLap(fastest) }) });
-    $('over-best').textContent ||= bestLine(r.record);
+    $('over-best').textContent ||= bestLine(racer.record);
     return;
   }
   for (const i of order) {
@@ -9715,8 +9744,11 @@ function finishRace() {
   score = 0;
   best = 0;
   endRound(true, {
-    title: seats.length > 1 ? say('wins', { name: nameOf(race.racers[order[0]]) }) : placeText(order.indexOf(r.i) + 1, order.length),
-    detail: sentences([say('yourRace', { hits: r.hits, wrecks: r.kills, lost: r.wrecks }), prize(order.indexOf(r.i), r)], LANG),
+    title: seats.length > 1 ? say('wins', { name: nameOf(race.racers[order[0]]) }) : placeText(order.indexOf(racer.i) + 1, order.length),
+    detail: sentences(
+      [say('yourRace', { hits: racer.hits, wrecks: racer.kills, lost: racer.wrecks }), prize(order.indexOf(racer.i), racer)],
+      LANG,
+    ),
   });
   fill($('again'), round.mode === 'season' ? 'toTour' : 'again');
 }
@@ -9897,26 +9929,26 @@ function gameOptions(setting) {
 // ---- What lies and stands on the road, drawn from things.js: each thing is a group of its own, shown and moved as the race has it. ----
 function layThings(road) {
   place_.things = [];
-  for (const p of road.pieces)
-    p.things.forEach((t, k) => {
-      const g = new THREE.Group();
+  for (const piece of road.pieces)
+    piece.things.forEach((thing, k) => {
+      const group = new THREE.Group();
       const bag = bags();
-      const view = { n: p.n, k, g, live: null };
-      THING_VIEWS[t.what]?.({
+      const view = { n: piece.n, k, g: group, live: null };
+      THING_VIEWS[thing.what]?.({
         road,
-        p,
-        t,
-        g,
+        p: piece,
+        t: thing,
+        g: group,
         bag,
         view,
-        lo: p.half * (t.side * 0.55 - 0.45),
-        hi: p.half * (t.side * 0.55 + 0.45),
-        s0: p.s,
-        s1: p.s + p.long,
+        lo: piece.half * (thing.side * 0.55 - 0.45),
+        hi: piece.half * (thing.side * 0.55 + 0.45),
+        s0: piece.s,
+        s1: piece.s + piece.long,
       });
-      bag.pour(g);
-      g.visible = !t.last;
-      place_.g.add(g);
+      bag.pour(group);
+      group.visible = !thing.last;
+      place_.g.add(group);
       place_.things.push(view);
     });
 }
@@ -9931,12 +9963,12 @@ function liveThings(race, dt) {
 }
 
 // Something that stands on the road and moves: its x goes along the road, its z to the right.
-function standOn({ road, p, g }, a, across, up = 0) {
-  const q = spot(road, p.s + a, across);
+function standOn({ road, p: piece, g: group }, a, across, up = 0) {
+  const q = spot(road, piece.s + a, across);
   const o = new THREE.Group();
   o.position.set(q.x, q.y + up, q.z);
   o.rotation.y = -q.angle;
-  g.add(o);
+  group.add(o);
   return o;
 }
 
@@ -9950,69 +9982,90 @@ function piece_(into, m, geometry, x, y, z, l = 1, h = l, w = l) {
   return o;
 }
 
-const stripe = ({ road, bag, s0, s1 }, a, b, up = 0.04, m = [M_.arrow, M_.dark]) => {
+const stripe = ({ road, bag, s0, s1 }, a, b, up = 0.04, m = [surfaces.arrow, surfaces.dark]) => {
   const n = Math.max(2, Math.round((s1 - s0) / 1.5));
   for (let i = 0; i < n; i++) band(road, bag, m[i % 2], s0 + ((s1 - s0) * i) / n, s0 + ((s1 - s0) * (i + 1)) / n, [a, up], [b, up], 0.8);
 };
 
-const spill_ = (v, m, up = 0.03) =>
-  band(v.road, v.bag, m, v.s0 + 0.5, v.s1 - 0.5, [v.lo, up], [v.hi, up], 0.8, (i, a) => Math.sin(i * 1.7 + a) * 0.3 * Math.min(1, i / 2));
+const spill_ = (site, m, up = 0.03) =>
+  band(
+    site.road,
+    site.bag,
+    m,
+    site.s0 + 0.5,
+    site.s1 - 0.5,
+    [site.lo, up],
+    [site.hi, up],
+    0.8,
+    (i, a) => Math.sin(i * 1.7 + a) * 0.3 * Math.min(1, i / 2),
+  );
 const THING_VIEWS = {
-  soft: v => spill_(v, M_.soft),
-  slick: v => spill_(v, M_.slick),
-  hole(v) {
-    band(v.road, v.bag, M_.gone, v.s0 + 0.3, v.s1 - 0.3, [v.lo, 0.03], [v.hi, 0.03]);
-    stripe(v, v.lo - 0.15, v.lo + 0.2);
-    stripe(v, v.hi - 0.2, v.hi + 0.15);
-    for (const a of [v.s0 + 0.1, v.s1 - 0.5]) band(v.road, v.bag, M_.arrow, a, a + 0.4, [v.lo, 0.045], [v.hi, 0.045]);
+  soft: site => spill_(site, surfaces.soft),
+  slick: site => spill_(site, surfaces.slick),
+  hole(site) {
+    band(site.road, site.bag, surfaces.gone, site.s0 + 0.3, site.s1 - 0.3, [site.lo, 0.03], [site.hi, 0.03]);
+    stripe(site, site.lo - 0.15, site.lo + 0.2);
+    stripe(site, site.hi - 0.2, site.hi + 0.15);
+    for (const a of [site.s0 + 0.1, site.s1 - 0.5])
+      band(site.road, site.bag, surfaces.arrow, a, a + 0.4, [site.lo, 0.045], [site.hi, 0.045]);
   },
   // The crust gets darker with every van, and then there is only the hole.
-  crust(v) {
+  crust(site) {
     const whole = new THREE.Group();
     const broken = new THREE.Group();
-    const m = M_.crust.clone();
+    const m = surfaces.crust.clone();
     const a = bags();
     const b = bags();
-    m.userData = M_.crust.userData;
-    band(v.road, a, m, v.s0, v.s1, [v.lo, 0.035], [v.hi, 0.035], 0.8, i => Math.sin(i * 2.3) * 0.15);
-    band(v.road, b, M_.gone, v.s0 + 0.2, v.s1 - 0.2, [v.lo, 0.03], [v.hi, 0.03], 0.8, i => Math.sin(i * 2.3) * 0.15);
+    m.userData = surfaces.crust.userData;
+    band(site.road, a, m, site.s0, site.s1, [site.lo, 0.035], [site.hi, 0.035], 0.8, i => Math.sin(i * 2.3) * 0.15);
+    band(site.road, b, surfaces.gone, site.s0 + 0.2, site.s1 - 0.2, [site.lo, 0.03], [site.hi, 0.03], 0.8, i => Math.sin(i * 2.3) * 0.15);
     a.pour(whole);
     b.pour(broken);
-    v.g.add(whole, broken);
+    site.g.add(whole, broken);
     const from = m.color.clone();
-    v.view.live = t => {
+    site.view.live = t => {
       whole.visible = !t.open;
       broken.visible = t.open;
       m.color.copy(from).lerp(HUES.dark, (t.passes / 6) * 0.6);
     };
   },
-  belt(v) {
-    const m = v.t.push > 0 ? M_.beltOn : M_.beltBack;
-    band(v.road, v.bag, m, v.s0, v.s1, [v.lo, 0.035], [v.hi, 0.035]);
-    for (const e of [v.lo, v.hi]) band(v.road, v.bag, M_.rail, v.s0, v.s1, [e - 0.1, 0.05], [e + 0.1, 0.05]);
+  belt(site) {
+    const m = site.t.push > 0 ? surfaces.beltOn : surfaces.beltBack;
+    band(site.road, site.bag, m, site.s0, site.s1, [site.lo, 0.035], [site.hi, 0.035]);
+    for (const e of [site.lo, site.hi]) band(site.road, site.bag, surfaces.rail, site.s0, site.s1, [e - 0.1, 0.05], [e + 0.1, 0.05]);
   },
   // Wind: a sock on each side, which lifts a moment before the gust comes.
-  gust(v) {
+  gust(site) {
     const socks = [-1, 1].map(side => {
-      const at = standOn(v, v.p.long / 2, side * (v.p.half + 1.4));
-      piece_(at, M_.rail, SHAPES.box, 0, 2.2, 0, 0.16, 5.4, 0.16);
+      const at = standOn(site, site.p.long / 2, side * (site.p.half + 1.4));
+      piece_(at, surfaces.rail, SHAPES.box, 0, 2.2, 0, 0.16, 5.4, 0.16);
       const arm = new THREE.Group();
       arm.position.y = 4.7;
       for (let k = 0; k < 4; k++) {
-        const c = piece_(arm, k % 2 ? M_.pale : M_.red, SHAPES.tube, 0, 0, (k + 0.5) * 0.75, 0.95 - k * 0.14, 0.75, 0.95 - k * 0.14);
+        const c = piece_(
+          arm,
+          k % 2 ? surfaces.pale : surfaces.red,
+          SHAPES.tube,
+          0,
+          0,
+          (k + 0.5) * 0.75,
+          0.95 - k * 0.14,
+          0.75,
+          0.95 - k * 0.14,
+        );
         c.rotation.x = Math.PI / 2;
       }
-      arm.rotation.y = v.t.push > 0 ? 0 : Math.PI;
+      arm.rotation.y = site.t.push > 0 ? 0 : Math.PI;
       at.add(arm);
       return arm;
     });
     const streaks = Array.from({ length: 7 }, (_, i) => {
-      const at = standOn(v, 1 + i * 1.7, 0, 0.6 + (i % 3) * 0.7);
-      const o = piece_(at, M_.breeze, SHAPES.box, 0, 0, 0, 0.09, 0.05, 2.6);
+      const at = standOn(site, 1 + i * 1.7, 0, 0.6 + (i % 3) * 0.7);
+      const o = piece_(at, surfaces.breeze, SHAPES.box, 0, 0, 0, 0.09, 0.05, 2.6);
       o.castShadow = false;
       return o;
     });
-    v.view.live = (t, race) => {
+    site.view.live = (t, race) => {
       const f = phase(race, t);
       const on = f < 0.5;
       const soon = f > 0.88;
@@ -10020,118 +10073,153 @@ const THING_VIEWS = {
       for (const arm of socks) arm.rotation.x += (lift - arm.rotation.x) * 0.2;
       streaks.forEach((o, i) => {
         o.visible = on;
-        o.position.z = Math.sign(t.push) * (((race.time * 1.6 + i * 0.37) % 1) * 2 - 1) * v.p.half;
+        o.position.z = Math.sign(t.push) * (((race.time * 1.6 + i * 0.37) % 1) * 2 - 1) * site.p.half;
       });
     };
   },
   // A loudspeaker beside the road, which pushes on the beat, and rings on the road as far as it pushes.
-  woofer(v) {
-    const side = v.t.side;
-    const at = standOn(v, v.p.long / 2, side * (v.p.half + 2.1));
-    piece_(at, M_.dark, SHAPES.box, 0, 1.7, side * 0.3, 4.4, 4.2, 1.6);
-    piece_(at, M_.rail, SHAPES.box, 0, 3.9, side * 0.3, 4.6, 0.16, 1.8);
+  woofer(site) {
+    const side = site.t.side;
+    const at = standOn(site, site.p.long / 2, side * (site.p.half + 2.1));
+    piece_(at, surfaces.dark, SHAPES.box, 0, 1.7, side * 0.3, 4.4, 4.2, 1.6);
+    piece_(at, surfaces.rail, SHAPES.box, 0, 3.9, side * 0.3, 4.6, 0.16, 1.8);
     const cones = [
-      [M_.red, 3.5, 0],
-      [M_.dark, 2.9, 0.06],
-      [M_.red, 1.1, 0.14],
+      [surfaces.red, 3.5, 0],
+      [surfaces.dark, 2.9, 0.06],
+      [surfaces.red, 1.1, 0.14],
     ].map(([m, d, out]) => {
       const c = piece_(at, m, SHAPES.tube, 0, 1.75, -side * (0.52 + out), d, 0.12, d);
       c.rotation.x = Math.PI / 2;
       return [c, out];
     });
     const waves = [0, 1, 2].map(k => {
-      const o = piece_(standOn(v, v.p.long / 2, side * v.p.half, 0.06), M_.breeze, SHAPES.box, 0, 0, 0, 8 - k * 1.4, 0.03, 0.3);
+      const o = piece_(
+        standOn(site, site.p.long / 2, side * site.p.half, 0.06),
+        surfaces.breeze,
+        SHAPES.box,
+        0,
+        0,
+        0,
+        8 - k * 1.4,
+        0.03,
+        0.3,
+      );
       o.castShadow = false;
       return o;
     });
-    v.view.live = (t, race) => {
+    site.view.live = (t, race) => {
       const f = phase(race, t);
       const kick = Math.max(0, 1 - f * 4);
       for (const [c, out] of cones) c.position.z = -side * (0.52 + out + kick * 0.4);
       waves.forEach((o, k) => {
         const go_ = f * 2.4 - k * 0.12;
         o.visible = go_ > 0 && go_ < 1;
-        o.position.z = -side * go_ * v.p.half * 1.6;
+        o.position.z = -side * go_ * site.p.half * 1.6;
       });
     };
   },
   // A blade of a wind wheel, down across its side for half of the time. The road below it is hatched.
-  blade(v) {
-    for (let k = 0; k < 4; k++) band(v.road, v.bag, M_.kerb, v.s0 + 3.6 + k * 1.3, v.s0 + 4.2 + k * 1.3, [v.lo, 0.035], [v.hi, 0.035]);
-    const side = v.t.side;
-    const at = standOn(v, v.p.long / 2, side * (v.p.half + 1.6));
-    const long = v.p.half + 0.9;
-    piece_(at, M_.pale, SHAPES.tube, 0, 2.2, 0, 0.7, 5.4, 0.7);
-    piece_(at, M_.red, SHAPES.ball, 0, 1.1, 0, 1.2);
+  blade(site) {
+    for (let k = 0; k < 4; k++)
+      band(site.road, site.bag, surfaces.kerb, site.s0 + 3.6 + k * 1.3, site.s0 + 4.2 + k * 1.3, [site.lo, 0.035], [site.hi, 0.035]);
+    const side = site.t.side;
+    const at = standOn(site, site.p.long / 2, side * (site.p.half + 1.6));
+    const long = site.p.half + 0.9;
+    piece_(at, surfaces.pale, SHAPES.tube, 0, 2.2, 0, 0.7, 5.4, 0.7);
+    piece_(at, surfaces.red, SHAPES.ball, 0, 1.1, 0, 1.2);
     const arm = new THREE.Group();
     arm.position.y = 1.1;
     at.add(arm);
-    const b = piece_(arm, M_.pale, SHAPES.box, 0, 0, (-side * long) / 2, 0.22, 0.75, long);
+    const b = piece_(arm, surfaces.pale, SHAPES.box, 0, 0, (-side * long) / 2, 0.22, 0.75, long);
     b.rotation.z = 0.25;
-    for (const f of [0.35, 0.65, 0.95]) piece_(arm, M_.red, SHAPES.box, 0, 0, -side * long * f, 0.26, 0.8, 0.45).rotation.z = 0.25;
-    v.view.live = (t, race) => {
+    for (const f of [0.35, 0.65, 0.95]) piece_(arm, surfaces.red, SHAPES.box, 0, 0, -side * long * f, 0.26, 0.8, 0.45).rotation.z = 0.25;
+    site.view.live = (t, race) => {
       const f = phase(race, t);
       const up = f < 0.5 ? 0 : f < 0.6 ? (f - 0.5) * 10 : f > 0.9 ? (1 - f) * 10 : 1;
       arm.rotation.x = side * up * 1.45;
     };
   },
   // An arm that sweeps from one rail to the other on a beam above the road.
-  rake(v) {
-    const at = standOn(v, v.p.long / 2, 0);
-    const h = v.p.half + 0.8;
-    for (const s of [-1, 1]) piece_(at, M_.wood, SHAPES.box, 0, 2.3, s * h, 0.5, 5.4, 0.5);
-    piece_(at, M_.wood, SHAPES.box, 0, 4.9, 0, 0.5, 0.4, h * 2);
+  rake(site) {
+    const at = standOn(site, site.p.long / 2, 0);
+    const h = site.p.half + 0.8;
+    for (const s of [-1, 1]) piece_(at, surfaces.wood, SHAPES.box, 0, 2.3, s * h, 0.5, 5.4, 0.5);
+    piece_(at, surfaces.wood, SHAPES.box, 0, 4.9, 0, 0.5, 0.4, h * 2);
     const arm = new THREE.Group();
     at.add(arm);
-    piece_(arm, M_.rail, SHAPES.box, 0, 2.9, 0, 0.3, 4, 0.3);
-    piece_(arm, M_.yellow, SHAPES.box, 0, 0.75, 0, 0.8, 1.1, 2.6);
-    for (const z of [-0.9, 0, 0.9]) piece_(arm, M_.dark, SHAPES.box, 0, 0.75, z, 0.84, 1.12, 0.3);
-    for (let k = 0; k < 6; k++) piece_(arm, M_.rail, SHAPES.box, 0, 0.12, -1.15 + k * 0.46, 0.2, 0.3, 0.1);
-    band(v.road, v.bag, M_.arrow, v.s0 + v.p.long / 2 - 1.8, v.s0 + v.p.long / 2 - 1.5, [-v.p.half, 0.035], [v.p.half, 0.035]);
-    band(v.road, v.bag, M_.arrow, v.s0 + v.p.long / 2 + 1.5, v.s0 + v.p.long / 2 + 1.8, [-v.p.half, 0.035], [v.p.half, 0.035]);
-    v.view.live = (t, race) => {
-      arm.position.z = sweep(race, t, v.p.half);
+    piece_(arm, surfaces.rail, SHAPES.box, 0, 2.9, 0, 0.3, 4, 0.3);
+    piece_(arm, surfaces.yellow, SHAPES.box, 0, 0.75, 0, 0.8, 1.1, 2.6);
+    for (const z of [-0.9, 0, 0.9]) piece_(arm, surfaces.dark, SHAPES.box, 0, 0.75, z, 0.84, 1.12, 0.3);
+    for (let k = 0; k < 6; k++) piece_(arm, surfaces.rail, SHAPES.box, 0, 0.12, -1.15 + k * 0.46, 0.2, 0.3, 0.1);
+    band(
+      site.road,
+      site.bag,
+      surfaces.arrow,
+      site.s0 + site.p.long / 2 - 1.8,
+      site.s0 + site.p.long / 2 - 1.5,
+      [-site.p.half, 0.035],
+      [site.p.half, 0.035],
+    );
+    band(
+      site.road,
+      site.bag,
+      surfaces.arrow,
+      site.s0 + site.p.long / 2 + 1.5,
+      site.s0 + site.p.long / 2 + 1.8,
+      [-site.p.half, 0.035],
+      [site.p.half, 0.035],
+    );
+    site.view.live = (t, race) => {
+      arm.position.z = sweep(race, t, site.p.half);
     };
   },
-  pane(v) {
-    const mid = (v.lo + v.hi) / 2;
-    const wide = v.hi - v.lo + 0.6;
-    const at = standOn(v, v.p.long / 2, mid);
+  pane(site) {
+    const mid = (site.lo + site.hi) / 2;
+    const wide = site.hi - site.lo + 0.6;
+    const at = standOn(site, site.p.long / 2, mid);
     const whole = new THREE.Group();
     const bits = new THREE.Group();
     at.add(whole, bits);
-    for (const s of [-1, 1]) piece_(at, M_.rail, SHAPES.box, 0, 1.4, (s * wide) / 2, 0.25, 3.1, 0.25);
-    piece_(whole, M_.glassy, SHAPES.box, 0, 1.4, 0, 0.12, 2.7, wide).castShadow = false;
-    for (const y of [0.1, 1.4, 2.75]) piece_(whole, M_.rail, SHAPES.box, 0, y, 0, 0.18, 0.12, wide);
-    piece_(whole, M_.yellow, SHAPES.box, 0, 1.4, 0, 0.16, 0.9, 0.9).rotation.x = Math.PI / 4;
+    for (const s of [-1, 1]) piece_(at, surfaces.rail, SHAPES.box, 0, 1.4, (s * wide) / 2, 0.25, 3.1, 0.25);
+    piece_(whole, surfaces.glassy, SHAPES.box, 0, 1.4, 0, 0.12, 2.7, wide).castShadow = false;
+    for (const y of [0.1, 1.4, 2.75]) piece_(whole, surfaces.rail, SHAPES.box, 0, y, 0, 0.18, 0.12, wide);
+    piece_(whole, surfaces.yellow, SHAPES.box, 0, 1.4, 0, 0.16, 0.9, 0.9).rotation.x = Math.PI / 4;
     for (let k = 0; k < 9; k++)
-      piece_(bits, M_.glassy, SHAPES.box, Math.sin(k * 2.4) * 2, 0.05, Math.cos(k * 1.7) * wide * 0.4, 0.5, 0.05, 0.3).rotation.y = k;
-    v.view.live = t => {
+      piece_(bits, surfaces.glassy, SHAPES.box, Math.sin(k * 2.4) * 2, 0.05, Math.cos(k * 1.7) * wide * 0.4, 0.5, 0.05, 0.3).rotation.y = k;
+    site.view.live = t => {
       whole.visible = !t.open;
       bits.visible = t.open;
     };
   },
   // Pipes on both sides; the half that they water shines.
-  sprinkler(v) {
+  sprinkler(site) {
     const wet = [-1, 1].map(side => {
       const g = new THREE.Group();
       const b = bags();
-      band(v.road, b, M_.wet, v.s0, v.s1, [v.p.half * (side * 0.55 - 0.45), 0.03], [v.p.half * (side * 0.55 + 0.45), 0.03]);
+      band(
+        site.road,
+        b,
+        surfaces.wet,
+        site.s0,
+        site.s1,
+        [site.p.half * (side * 0.55 - 0.45), 0.03],
+        [site.p.half * (side * 0.55 + 0.45), 0.03],
+      );
       b.pour(g);
-      v.g.add(g);
+      site.g.add(g);
       return g;
     });
     const drops = [-1, 1].map(side => {
-      const at = standOn(v, v.p.long / 2, side * (v.p.half + 0.7));
-      piece_(at, M_.blue, SHAPES.box, 0, 1.6, 0, 0.18, 3.4, 0.18);
-      piece_(at, M_.blue, SHAPES.box, 0, 3.3, 0, 5, 0.18, 0.18);
+      const at = standOn(site, site.p.long / 2, side * (site.p.half + 0.7));
+      piece_(at, surfaces.blue, SHAPES.box, 0, 1.6, 0, 0.18, 3.4, 0.18);
+      piece_(at, surfaces.blue, SHAPES.box, 0, 3.3, 0, 5, 0.18, 0.18);
       return Array.from({ length: 8 }, (_, i) => {
-        const o = piece_(at, M_.water, SHAPES.ball, -2.2 + i * 0.63, 0, 0, 0.16, 0.4, 0.16);
+        const o = piece_(at, surfaces.water, SHAPES.ball, -2.2 + i * 0.63, 0, 0, 0.16, 0.4, 0.16);
         o.castShadow = false;
         return o;
       });
     });
-    v.view.live = (t, race) => {
+    site.view.live = (t, race) => {
       const on = wetSide(race, t);
       [-1, 1].forEach((side, i) => {
         wet[i].visible = on === side;
@@ -10139,35 +10227,43 @@ const THING_VIEWS = {
           const f = (race.time * 1.5 + k * 0.29) % 1;
           o.visible = on === side;
           o.position.y = 3.2 - f * f * 3.1;
-          o.position.z = -side * (0.3 + f * v.p.half * 0.9);
+          o.position.z = -side * (0.3 + f * site.p.half * 0.9);
         });
       });
     };
   },
-  cash(v) {
-    const at = standOn(v, v.p.long / 2, v.t.side * v.p.half * 0.55, 0.95);
+  cash(site) {
+    const at = standOn(site, site.p.long / 2, site.t.side * site.p.half * 0.55, 0.95);
     for (const [y, r] of [
       [0, 1.5],
       [0.34, 1.2],
     ])
-      piece_(at, M_.gold, SHAPES.tube, 0, y, 0, r, 0.26, r);
-    piece_(at, M_.pale, SHAPES.box, 0, 0.62, 0, 0.7, 0.3, 0.24);
+      piece_(at, surfaces.gold, SHAPES.tube, 0, y, 0, r, 0.26, r);
+    piece_(at, surfaces.pale, SHAPES.box, 0, 0.62, 0, 0.7, 0.3, 0.24);
     const { y } = at.position;
-    v.view.live = (t, race) => {
-      v.g.visible = race.time >= t.gone;
+    site.view.live = (t, race) => {
+      site.g.visible = race.time >= t.gone;
       at.rotation.y = race.time * 2;
       at.position.y = y + (calm() ? 0 : Math.sin(race.time * 3) * 0.15);
     };
   },
   // No lamps: a shade over the road, with marks at its edges that shine by themselves.
-  dark(v) {
-    band(v.road, v.bag, M_.shade, v.s0, v.s1, [-v.p.half, 0.05], [v.p.half, 0.05]);
+  dark(site) {
+    band(site.road, site.bag, surfaces.shade, site.s0, site.s1, [-site.p.half, 0.05], [site.p.half, 0.05]);
     for (const e of [-1, 1])
-      for (let a = 1; a < v.p.long; a += 3)
-        band(v.road, v.bag, M_.lamp, v.s0 + a, v.s0 + a + 1.2, [e * (v.p.half - 0.55), 0.06], [e * (v.p.half - 0.25), 0.06]);
+      for (let a = 1; a < site.p.long; a += 3)
+        band(
+          site.road,
+          site.bag,
+          surfaces.lamp,
+          site.s0 + a,
+          site.s0 + a + 1.2,
+          [e * (site.p.half - 0.55), 0.06],
+          [e * (site.p.half - 0.25), 0.06],
+        );
   },
-  open(v) {
-    for (const e of [-1, 1]) stripe(v, e * (v.p.half - 0.1), e * (v.p.half + 0.5), 0.05);
+  open(site) {
+    for (const e of [-1, 1]) stripe(site, e * (site.p.half - 0.1), e * (site.p.half + 0.5), 0.05);
   },
 };
 // ---- The five stops: their colours, their land, and what stands on it. The Drain is in scene.js; the other four are here. ----
@@ -10228,7 +10324,7 @@ function scatter(n, room, put) {
   }
 }
 
-const stand_ = (m, shape, ...where) => place_.still.put(M_[m], SHAPES[shape], place(...where));
+const stand_ = (m, shape, ...where) => place_.still.put(surfaces[m], SHAPES[shape], place(...where));
 function tree(x, y, z, k) {
   const h = 3 + place_.roll() * 2.4;
   stand_('wood', 'box', x, y + 0.6, z, 0, 0.35, 1.6, 0.35);
@@ -10239,7 +10335,7 @@ function tree(x, y, z, k) {
 function stones(n) {
   scatter(n, 1, (x, y, z) => {
     const s = 0.5 + place_.roll() ** 3 * 2.2;
-    place_.still.put(M_.rock, SHAPES.rock, place(x, y + s * 0.15, z, place_.roll() * 6, s * 1.4, s * 0.8, s, place_.roll()));
+    place_.still.put(surfaces.rock, SHAPES.rock, place(x, y + s * 0.15, z, place_.roll() * 6, s * 1.4, s * 0.8, s, place_.roll()));
   });
 }
 
@@ -10251,7 +10347,7 @@ function hut(x, z, turn, l, w, h, wall = 'wall', roof = 'roof') {
   stand_(wall, 'box', x, y + h / 2, z, turn, l, h, w);
   for (const e of [-1, 1])
     place_.still.put(
-      M_[roof],
+      surfaces[roof],
       SHAPES.box,
       place(x - s * e * w * 0.27, y + h + w * 0.2, z + c * e * w * 0.27, turn, l + 0.7, 0.22, w * 0.72, 0, e * 0.62),
     );
@@ -10274,7 +10370,11 @@ const SCENES = {
     const big = Math.min(16, a.r * 1.4);
     heap(a.x, a.z, big);
     const run = big * 0.62;
-    place_.still.put(M_.wood, SHAPES.box, place(a.x + run * 0.62, big * 0.36, a.z + run * 0.62, Math.PI / 4, run * 1.7, 0.4, 1.5, -0.5));
+    place_.still.put(
+      surfaces.wood,
+      SHAPES.box,
+      place(a.x + run * 0.62, big * 0.36, a.z + run * 0.62, Math.PI / 4, run * 1.7, 0.4, 1.5, -0.5),
+    );
     for (const f of [0.35, 0.7, 1])
       stand_(
         'rail',
@@ -10334,7 +10434,7 @@ const SCENES = {
   ridge() {
     const {
       open: [a, b, ...more],
-      g,
+      g: group,
       roll,
     } = place_;
     place_.eye = a;
@@ -10349,15 +10449,15 @@ const SCENES = {
       hub.rotation.y = -turn;
       const spin = new THREE.Group();
       hub.add(spin);
-      piece_(spin, M_.red, SHAPES.ball, 0, 0, 0, 1);
+      piece_(spin, surfaces.red, SHAPES.ball, 0, 0, 0, 1);
       for (let k = 0; k < 3; k++) {
         const arm = new THREE.Group();
         arm.rotation.x = (k * Math.PI * 2) / 3;
-        piece_(arm, M_.pale, SHAPES.box, 0, r / 2, 0, 0.16, r, 0.75);
-        piece_(arm, M_.red, SHAPES.box, 0, r * 0.94, 0, 0.18, r * 0.12, 0.78);
+        piece_(arm, surfaces.pale, SHAPES.box, 0, r / 2, 0, 0.16, r, 0.75);
+        piece_(arm, surfaces.red, SHAPES.box, 0, r * 0.94, 0, 0.18, r * 0.12, 0.78);
         spin.add(arm);
       }
-      g.add(hub);
+      group.add(hub);
       place_.spin.push(dt => {
         spin.rotation.x += dt * pace;
       });
@@ -10377,7 +10477,7 @@ const SCENES = {
       stand_('dark', 'ball', x + c * 0.95, y + 1.15, z + s * 0.95, k, 0.7, 0.55, 0.5);
       for (const f of [-0.4, 0.4]) stand_('dark', 'box', x + c * f, y + 0.25, z + s * f, k, 0.16, 0.7, 0.5);
     });
-    scatter(9, 1.6, (x, y, z, k) => place_.still.put(M_.straw, SHAPES.tube, place(x, y + 0.8, z, k, 1.8, 1.8, 1.8, Math.PI / 2)));
+    scatter(9, 1.6, (x, y, z, k) => place_.still.put(surfaces.straw, SHAPES.tube, place(x, y + 0.8, z, k, 1.8, 1.8, 1.8, Math.PI / 2)));
     scatter(34, 1.5, tree);
     stones(26);
     // Dry walls that run over the hills as if there had never been a road.
@@ -10394,49 +10494,53 @@ const SCENES = {
   glass() {
     const {
       open: [a, b, ...more],
-      g,
+      g: group,
       box,
       roll,
     } = place_;
     place_.eye = a;
     const panes = [];
     const glassed = (geometry, x, y, z, turn, sx, sy, sz, roll_ = 0) => {
-      const o = new THREE.Mesh(geometry, M_.warm);
+      const o = new THREE.Mesh(geometry, surfaces.warm);
       o.userData.shared = true;
       o.position.set(x, y, z);
       o.rotation.set(roll_, -turn, 0, 'YXZ');
       o.scale.set(sx, sy, sz);
       o.renderOrder = 4;
-      g.add(o);
+      group.add(o);
       panes.push(o);
     };
-    const house_ = (x, z, turn, l, w) => {
-      settleAt(x, z, Math.hypot(l, w) / 2);
+    const house_ = (x, z, turn, long, wide) => {
+      settleAt(x, z, Math.hypot(long, wide) / 2);
       const y = landAt(x, z) - 0.2;
       const c = Math.cos(turn);
       const s = Math.sin(turn);
       const h = 3;
       const at = (f, t) => [x + c * f - s * t, z + s * f + c * t];
-      stand_('side', 'box', x, y + 0.35, z, turn, l, 0.8, w);
+      stand_('side', 'box', x, y + 0.35, z, turn, long, 0.8, wide);
       for (let row = -1; row <= 1; row++)
-        for (let f = -l / 2 + 1; f < l / 2; f += 1.5) {
-          const [px, pz] = at(f, row * w * 0.29);
+        for (let f = -long / 2 + 1; f < long / 2; f += 1.5) {
+          const [px, pz] = at(f, row * wide * 0.29);
           stand_(row ? 'moss' : 'leaf', row ? 'ball' : 'cone', px, y + 1.35 + roll() * 0.3, pz, f, 1.2, 1.4 + roll(), 1.2);
           if (roll() < 0.4) stand_(roll() < 0.5 ? 'red' : 'yellow', 'ball', px + 0.3, y + 1.8, pz + 0.4, 0, 0.4);
         }
-      glassed(SHAPES.box, x, y + 0.7 + h / 2, z, turn, l, h, w);
+      glassed(SHAPES.box, x, y + 0.7 + h / 2, z, turn, long, h, wide);
       for (const e of [-1, 1]) {
-        const [rx, rz] = at(0, e * w * 0.25);
-        glassed(SHAPES.box, rx, y + 0.7 + h + w * 0.14, rz, turn, l, 0.1, w * 0.58, e * 0.52);
+        const [rx, rz] = at(0, e * wide * 0.25);
+        glassed(SHAPES.box, rx, y + 0.7 + h + wide * 0.14, rz, turn, long, 0.1, wide * 0.58, e * 0.52);
       }
-      for (let f = -l / 2; f <= l / 2 + 0.1; f += l / Math.round(l / 3))
+      for (let f = -long / 2; f <= long / 2 + 0.1; f += long / Math.round(long / 3))
         for (const e of [-1, 1]) {
-          const [px, pz] = at(f, (e * w) / 2);
-          const [rx, rz] = at(f, e * w * 0.25);
+          const [px, pz] = at(f, (e * wide) / 2);
+          const [rx, rz] = at(f, e * wide * 0.25);
           stand_('rail', 'box', px, y + 0.7 + h / 2, pz, turn, 0.16, h, 0.16);
-          place_.still.put(M_.rail, SHAPES.box, place(rx, y + 0.76 + h + w * 0.14, rz, turn, 0.16, 0.16, w * 0.58, 0, e * 0.52));
+          place_.still.put(
+            surfaces.rail,
+            SHAPES.box,
+            place(rx, y + 0.76 + h + wide * 0.14, rz, turn, 0.16, 0.16, wide * 0.58, 0, e * 0.52),
+          );
         }
-      stand_('rail', 'box', x, y + 0.75 + h + w * 0.28, z, turn, l, 0.18, 0.18);
+      stand_('rail', 'box', x, y + 0.75 + h + wide * 0.28, z, turn, long, 0.18, 0.18);
     };
     // The palm house: a dome in the middle of it all.
     const r = Math.min(7.5, a.r * 0.8);
@@ -10450,7 +10554,7 @@ const SCENES = {
         const t = (k / 10) * Math.PI * 2;
         const u = (((n + 0.5) / 6) * Math.PI) / 2;
         place_.still.put(
-          M_.rail,
+          surfaces.rail,
           SHAPES.box,
           place(
             a.x + Math.cos(t) * Math.cos(u) * r,
@@ -10499,7 +10603,7 @@ const SCENES = {
   mast() {
     const {
       open: [a, b, ...more],
-      g,
+      g: group,
       box,
     } = place_;
     place_.eye = a;
@@ -10517,7 +10621,7 @@ const SCENES = {
       const long = Math.hypot(...d);
       const flat = Math.hypot(d[0], d[2]);
       place_.still.put(
-        M_[m],
+        surfaces[m],
         SHAPES.box,
         place((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, Math.atan2(d[2], d[0]), long, thick, thick, Math.atan2(d[1], flat)),
       );
@@ -10533,11 +10637,11 @@ const SCENES = {
       }
     stand_('rail', 'box', a.x, y + high + 2, a.z, 0, 0.18, 5, 0.18);
     const lamps = [[a.x, y + high + 4.6, a.z, 0.9], ...[0, 1, 2, 3].map(k => [...at(k, 0.52), 0.6])].map(([x, h, z, d]) => {
-      const o = new THREE.Mesh(SHAPES.ball, M_.alarm);
+      const o = new THREE.Mesh(SHAPES.ball, surfaces.alarm);
       o.userData.shared = true;
       o.position.set(x, h, z);
       o.scale.setScalar(d);
-      g.add(o);
+      group.add(o);
       return o;
     });
     let clock_ = 0;
@@ -10550,15 +10654,15 @@ const SCENES = {
       const h = landAt(x, z);
       settleAt(x, z, d * 0.6);
       stand_('side', 'box', x, h + d * 0.2, z, turn, d * 0.3, d * 0.55, d * 0.3);
-      const o = new THREE.Mesh(BOWL, M_.pale);
+      const o = new THREE.Mesh(BOWL, surfaces.pale);
       o.userData.shared = true;
       o.castShadow = true;
       o.position.set(x, h + d * 0.75, z);
       o.rotation.set(0, -turn, -1.0, 'YXZ');
       o.scale.setScalar(d);
-      g.add(o);
-      piece_(o, M_.red, SHAPES.ball, 0, 0.42, 0, 0.1);
-      piece_(o, M_.rail, SHAPES.box, 0, 0.22, 0, 0.03, 0.42, 0.03);
+      group.add(o);
+      piece_(o, surfaces.red, SHAPES.ball, 0, 0.42, 0, 0.1);
+      piece_(o, surfaces.rail, SHAPES.box, 0, 0.22, 0, 0.03, 0.42, 0.03);
     };
     for (const [i, o] of [b, ...more].entries())
       if (o.r > 4.5) {

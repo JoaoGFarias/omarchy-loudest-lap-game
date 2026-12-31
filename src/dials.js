@@ -2,9 +2,9 @@
 let mapCard = null;
 let mapFit = null;
 function drawMap() {
-  const c = document.createElement('canvas');
-  c.width = 340;
-  c.height = 240;
+  const canvas = document.createElement('canvas');
+  canvas.width = 340;
+  canvas.height = 240;
   const { road } = place_;
   const turn = (x, z) => [(x - z) * Math.SQRT1_2, (x + z) * Math.SQRT1_2 * 0.72];
   const all = Array.from({ length: 160 }, (_, i) => {
@@ -20,17 +20,17 @@ function drawMap() {
     const [a, b] = turn(x, z);
     return [ox + a * k, oy + (b - y * 0.8) * k];
   };
-  const g = c.getContext('2d');
+  const ink = canvas.getContext('2d');
   const line = (list, w, color) => {
-    g.strokeStyle = color;
-    g.lineWidth = w;
-    g.lineJoin = 'round';
-    g.lineCap = 'butt';
-    g.beginPath();
+    ink.strokeStyle = color;
+    ink.lineWidth = w;
+    ink.lineJoin = 'round';
+    ink.lineCap = 'butt';
+    ink.beginPath();
     list.forEach((p, i) => {
-      g[i ? 'lineTo' : 'moveTo'](ox + p[0] * k, oy + (p[1] - p[2] * 0.8) * k);
+      ink[i ? 'lineTo' : 'moveTo'](ox + p[0] * k, oy + (p[1] - p[2] * 0.8) * k);
     });
-    g.stroke();
+    ink.stroke();
   };
   const ring_ = [...all, all[0], all[1]];
   const runs = [];
@@ -47,13 +47,13 @@ function drawMap() {
   }
   const a = mapFit(spot(road, 0, -7).x, spot(road, 0, -7).z);
   const b = mapFit(spot(road, 0, 7).x, spot(road, 0, 7).z);
-  g.strokeStyle = PALETTE.accent;
-  g.lineWidth = 6;
-  g.beginPath();
-  g.moveTo(...a);
-  g.lineTo(...b);
-  g.stroke();
-  mapCard = c;
+  ink.strokeStyle = PALETTE.accent;
+  ink.lineWidth = 6;
+  ink.beginPath();
+  ink.moveTo(...a);
+  ink.lineTo(...b);
+  ink.stroke();
+  mapCard = canvas;
 }
 
 const raceNews = () => {
@@ -63,20 +63,20 @@ const raceNews = () => {
 
 // Health and charges of one van, as text and shapes: three filled dots are three charges.
 const KEYS_FOR = { front: 'F', rear: 'G', boost: 'H' };
-function pack(el, r) {
-  const n = Math.max(0, Math.ceil(r.health));
-  const key = `${n} ${SLOTS.map(s => r.arms[s].left)}`;
+function pack(el, racer) {
+  const n = Math.max(0, Math.ceil(racer.health));
+  const key = `${n} ${SLOTS.map(s => racer.arms[s].left)}`;
   if (el.said === key && el.childElementCount) return;
   el.said = key;
   if (!el.childElementCount)
     el.innerHTML = `<div class="health"><i></i><b></b></div><div class="arms">${SLOTS.map(s => `<span><u>${seats.length > 1 ? '' : KEYS_FOR[s]}</u> <em></em> <s></s></span>`).join('')}</div>`;
   const bar = el.firstChild;
-  bar.firstChild.style.width = `${(100 * n) / r.full}%`;
-  bar.classList.toggle('low', n < r.full * 0.35);
+  bar.firstChild.style.width = `${(100 * n) / racer.full}%`;
+  bar.classList.toggle('low', n < racer.full * 0.35);
   bar.lastChild.textContent = `♥ ${n}`;
   SLOTS.forEach((s, k) => {
     const row = el.lastChild.children[k];
-    const { kind, left: charges, of } = r.arms[s];
+    const { kind, left: charges, of } = racer.arms[s];
     row.children[1].textContent = say(`w_${kind}`);
     row.children[2].textContent = '●'.repeat(charges) + '○'.repeat(of - charges);
     row.classList.toggle('empty', !charges);
@@ -95,17 +95,17 @@ function layDials() {
 
 function dials(going) {
   if (!going) return;
-  const r = me();
-  const { van } = r;
-  put_('lap', say('lapOf', { n: Math.min(race.laps, r.lap + 1), of: race.laps }));
-  put_('clock', formatLap(r.done !== null ? r.times.at(-1) : r.lapTime));
+  const racer = me();
+  const { van } = racer;
+  put_('lap', say('lapOf', { n: Math.min(race.laps, racer.lap + 1), of: race.laps }));
+  put_('clock', formatLap(racer.done !== null ? racer.times.at(-1) : racer.lapTime));
   const kmh = String(Math.round(speedOf(van) * 3.6));
   if (kmh !== dials.kmh) {
     dials.kmh = kmh;
     $('kmh').innerHTML = `${kmh} <small>km/h</small>`;
   }
   if (race.racers.length > 1) {
-    put_('place', placeText(placeOf(race, r) + 1, race.racers.length));
+    put_('place', placeText(placeOf(race, racer) + 1, race.racers.length));
     put_('record', '');
     const key = race.order.map(i => `${i}${race.racers[i].down ? 'x' : ''}`).join();
     if (key !== dials.order || !$('order').childElementCount) {
@@ -125,13 +125,13 @@ function dials(going) {
     }
   } else {
     put_('place', '');
-    put_('record', bestLine(r.record));
+    put_('record', bestLine(racer.record));
   }
-  if (race.arms && seats.length === 1) pack($('d-pack'), r);
+  if (race.arms && seats.length === 1) pack($('d-pack'), racer);
   // How far from the ghost: said anew at each tile, so that it can be read.
-  if (r.at.piece.n !== gapAt) {
-    gapAt = r.at.piece.n;
-    const by = race.over ? null : gap(r);
+  if (racer.at.piece.n !== gapAt) {
+    gapAt = racer.at.piece.n;
+    const by = race.over ? null : gap(racer);
     put_(
       'gap',
       by === null || Math.abs(by) > 60
@@ -148,7 +148,7 @@ function dials(going) {
         ? wheel === 'mouse'
           ? 'kMouse'
           : `s_${style}`
-        : r.times.length < 1 && race.time > 3 && race.time < 14
+        : racer.times.length < 1 && race.time > 3 && race.time < 14
           ? race.arms
             ? wheel === 'keys'
               ? 'hintArms'
@@ -162,15 +162,15 @@ function dials(going) {
     if (hint) fill($('hint'), hint);
     else $('hint').textContent = '';
   }
-  const c = $('map').getContext('2d');
-  c.clearRect(0, 0, 340, 240);
-  c.drawImage(mapCard, 0, 0);
+  const ink = $('map').getContext('2d');
+  ink.clearRect(0, 0, 340, 240);
+  ink.drawImage(mapCard, 0, 0);
   const dot = (p, part, size, color) => {
     const [x, y] = mapFit(p.x, p.z, p.y);
-    sign(c, part, x, y, size + 5, PALETTE.background);
-    sign(c, part, x, y, size, color);
+    sign(ink, part, x, y, size + 5, PALETTE.background);
+    sign(ink, part, x, y, size, color);
   };
-  if (ghost_.visible) dot(ghostAt(r.ghost, r.lapTime), 'drums', 6, css(blendOf(FG, PALETTE.cyan, 0.4)));
+  if (ghost_.visible) dot(ghostAt(racer.ghost, racer.lapTime), 'drums', 6, css(blendOf(FG, PALETTE.cyan, 0.4)));
   for (const o of [...race.racers].sort((a, b) => !!isMe(a.i) - !!isMe(b.i)))
     if (!o.down) dot(o.van, o.part, isMe(o.i) ? 12 : 9, PALETTE[TINT[o.part]]);
 }

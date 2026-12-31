@@ -56,7 +56,7 @@ function scatter(n, room, put) {
   }
 }
 
-const stand_ = (m, shape, ...where) => place_.still.put(M_[m], SHAPES[shape], place(...where));
+const stand_ = (m, shape, ...where) => place_.still.put(surfaces[m], SHAPES[shape], place(...where));
 function tree(x, y, z, k) {
   const h = 3 + place_.roll() * 2.4;
   stand_('wood', 'box', x, y + 0.6, z, 0, 0.35, 1.6, 0.35);
@@ -67,7 +67,7 @@ function tree(x, y, z, k) {
 function stones(n) {
   scatter(n, 1, (x, y, z) => {
     const s = 0.5 + place_.roll() ** 3 * 2.2;
-    place_.still.put(M_.rock, SHAPES.rock, place(x, y + s * 0.15, z, place_.roll() * 6, s * 1.4, s * 0.8, s, place_.roll()));
+    place_.still.put(surfaces.rock, SHAPES.rock, place(x, y + s * 0.15, z, place_.roll() * 6, s * 1.4, s * 0.8, s, place_.roll()));
   });
 }
 
@@ -79,7 +79,7 @@ function hut(x, z, turn, l, w, h, wall = 'wall', roof = 'roof') {
   stand_(wall, 'box', x, y + h / 2, z, turn, l, h, w);
   for (const e of [-1, 1])
     place_.still.put(
-      M_[roof],
+      surfaces[roof],
       SHAPES.box,
       place(x - s * e * w * 0.27, y + h + w * 0.2, z + c * e * w * 0.27, turn, l + 0.7, 0.22, w * 0.72, 0, e * 0.62),
     );
@@ -102,7 +102,11 @@ const SCENES = {
     const big = Math.min(16, a.r * 1.4);
     heap(a.x, a.z, big);
     const run = big * 0.62;
-    place_.still.put(M_.wood, SHAPES.box, place(a.x + run * 0.62, big * 0.36, a.z + run * 0.62, Math.PI / 4, run * 1.7, 0.4, 1.5, -0.5));
+    place_.still.put(
+      surfaces.wood,
+      SHAPES.box,
+      place(a.x + run * 0.62, big * 0.36, a.z + run * 0.62, Math.PI / 4, run * 1.7, 0.4, 1.5, -0.5),
+    );
     for (const f of [0.35, 0.7, 1])
       stand_(
         'rail',
@@ -162,7 +166,7 @@ const SCENES = {
   ridge() {
     const {
       open: [a, b, ...more],
-      g,
+      g: group,
       roll,
     } = place_;
     place_.eye = a;
@@ -177,15 +181,15 @@ const SCENES = {
       hub.rotation.y = -turn;
       const spin = new THREE.Group();
       hub.add(spin);
-      piece_(spin, M_.red, SHAPES.ball, 0, 0, 0, 1);
+      piece_(spin, surfaces.red, SHAPES.ball, 0, 0, 0, 1);
       for (let k = 0; k < 3; k++) {
         const arm = new THREE.Group();
         arm.rotation.x = (k * Math.PI * 2) / 3;
-        piece_(arm, M_.pale, SHAPES.box, 0, r / 2, 0, 0.16, r, 0.75);
-        piece_(arm, M_.red, SHAPES.box, 0, r * 0.94, 0, 0.18, r * 0.12, 0.78);
+        piece_(arm, surfaces.pale, SHAPES.box, 0, r / 2, 0, 0.16, r, 0.75);
+        piece_(arm, surfaces.red, SHAPES.box, 0, r * 0.94, 0, 0.18, r * 0.12, 0.78);
         spin.add(arm);
       }
-      g.add(hub);
+      group.add(hub);
       place_.spin.push(dt => {
         spin.rotation.x += dt * pace;
       });
@@ -205,7 +209,7 @@ const SCENES = {
       stand_('dark', 'ball', x + c * 0.95, y + 1.15, z + s * 0.95, k, 0.7, 0.55, 0.5);
       for (const f of [-0.4, 0.4]) stand_('dark', 'box', x + c * f, y + 0.25, z + s * f, k, 0.16, 0.7, 0.5);
     });
-    scatter(9, 1.6, (x, y, z, k) => place_.still.put(M_.straw, SHAPES.tube, place(x, y + 0.8, z, k, 1.8, 1.8, 1.8, Math.PI / 2)));
+    scatter(9, 1.6, (x, y, z, k) => place_.still.put(surfaces.straw, SHAPES.tube, place(x, y + 0.8, z, k, 1.8, 1.8, 1.8, Math.PI / 2)));
     scatter(34, 1.5, tree);
     stones(26);
     // Dry walls that run over the hills as if there had never been a road.
@@ -222,49 +226,53 @@ const SCENES = {
   glass() {
     const {
       open: [a, b, ...more],
-      g,
+      g: group,
       box,
       roll,
     } = place_;
     place_.eye = a;
     const panes = [];
     const glassed = (geometry, x, y, z, turn, sx, sy, sz, roll_ = 0) => {
-      const o = new THREE.Mesh(geometry, M_.warm);
+      const o = new THREE.Mesh(geometry, surfaces.warm);
       o.userData.shared = true;
       o.position.set(x, y, z);
       o.rotation.set(roll_, -turn, 0, 'YXZ');
       o.scale.set(sx, sy, sz);
       o.renderOrder = 4;
-      g.add(o);
+      group.add(o);
       panes.push(o);
     };
-    const house_ = (x, z, turn, l, w) => {
-      settleAt(x, z, Math.hypot(l, w) / 2);
+    const house_ = (x, z, turn, long, wide) => {
+      settleAt(x, z, Math.hypot(long, wide) / 2);
       const y = landAt(x, z) - 0.2;
       const c = Math.cos(turn);
       const s = Math.sin(turn);
       const h = 3;
       const at = (f, t) => [x + c * f - s * t, z + s * f + c * t];
-      stand_('side', 'box', x, y + 0.35, z, turn, l, 0.8, w);
+      stand_('side', 'box', x, y + 0.35, z, turn, long, 0.8, wide);
       for (let row = -1; row <= 1; row++)
-        for (let f = -l / 2 + 1; f < l / 2; f += 1.5) {
-          const [px, pz] = at(f, row * w * 0.29);
+        for (let f = -long / 2 + 1; f < long / 2; f += 1.5) {
+          const [px, pz] = at(f, row * wide * 0.29);
           stand_(row ? 'moss' : 'leaf', row ? 'ball' : 'cone', px, y + 1.35 + roll() * 0.3, pz, f, 1.2, 1.4 + roll(), 1.2);
           if (roll() < 0.4) stand_(roll() < 0.5 ? 'red' : 'yellow', 'ball', px + 0.3, y + 1.8, pz + 0.4, 0, 0.4);
         }
-      glassed(SHAPES.box, x, y + 0.7 + h / 2, z, turn, l, h, w);
+      glassed(SHAPES.box, x, y + 0.7 + h / 2, z, turn, long, h, wide);
       for (const e of [-1, 1]) {
-        const [rx, rz] = at(0, e * w * 0.25);
-        glassed(SHAPES.box, rx, y + 0.7 + h + w * 0.14, rz, turn, l, 0.1, w * 0.58, e * 0.52);
+        const [rx, rz] = at(0, e * wide * 0.25);
+        glassed(SHAPES.box, rx, y + 0.7 + h + wide * 0.14, rz, turn, long, 0.1, wide * 0.58, e * 0.52);
       }
-      for (let f = -l / 2; f <= l / 2 + 0.1; f += l / Math.round(l / 3))
+      for (let f = -long / 2; f <= long / 2 + 0.1; f += long / Math.round(long / 3))
         for (const e of [-1, 1]) {
-          const [px, pz] = at(f, (e * w) / 2);
-          const [rx, rz] = at(f, e * w * 0.25);
+          const [px, pz] = at(f, (e * wide) / 2);
+          const [rx, rz] = at(f, e * wide * 0.25);
           stand_('rail', 'box', px, y + 0.7 + h / 2, pz, turn, 0.16, h, 0.16);
-          place_.still.put(M_.rail, SHAPES.box, place(rx, y + 0.76 + h + w * 0.14, rz, turn, 0.16, 0.16, w * 0.58, 0, e * 0.52));
+          place_.still.put(
+            surfaces.rail,
+            SHAPES.box,
+            place(rx, y + 0.76 + h + wide * 0.14, rz, turn, 0.16, 0.16, wide * 0.58, 0, e * 0.52),
+          );
         }
-      stand_('rail', 'box', x, y + 0.75 + h + w * 0.28, z, turn, l, 0.18, 0.18);
+      stand_('rail', 'box', x, y + 0.75 + h + wide * 0.28, z, turn, long, 0.18, 0.18);
     };
     // The palm house: a dome in the middle of it all.
     const r = Math.min(7.5, a.r * 0.8);
@@ -278,7 +286,7 @@ const SCENES = {
         const t = (k / 10) * Math.PI * 2;
         const u = (((n + 0.5) / 6) * Math.PI) / 2;
         place_.still.put(
-          M_.rail,
+          surfaces.rail,
           SHAPES.box,
           place(
             a.x + Math.cos(t) * Math.cos(u) * r,
@@ -327,7 +335,7 @@ const SCENES = {
   mast() {
     const {
       open: [a, b, ...more],
-      g,
+      g: group,
       box,
     } = place_;
     place_.eye = a;
@@ -345,7 +353,7 @@ const SCENES = {
       const long = Math.hypot(...d);
       const flat = Math.hypot(d[0], d[2]);
       place_.still.put(
-        M_[m],
+        surfaces[m],
         SHAPES.box,
         place((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, Math.atan2(d[2], d[0]), long, thick, thick, Math.atan2(d[1], flat)),
       );
@@ -361,11 +369,11 @@ const SCENES = {
       }
     stand_('rail', 'box', a.x, y + high + 2, a.z, 0, 0.18, 5, 0.18);
     const lamps = [[a.x, y + high + 4.6, a.z, 0.9], ...[0, 1, 2, 3].map(k => [...at(k, 0.52), 0.6])].map(([x, h, z, d]) => {
-      const o = new THREE.Mesh(SHAPES.ball, M_.alarm);
+      const o = new THREE.Mesh(SHAPES.ball, surfaces.alarm);
       o.userData.shared = true;
       o.position.set(x, h, z);
       o.scale.setScalar(d);
-      g.add(o);
+      group.add(o);
       return o;
     });
     let clock_ = 0;
@@ -378,15 +386,15 @@ const SCENES = {
       const h = landAt(x, z);
       settleAt(x, z, d * 0.6);
       stand_('side', 'box', x, h + d * 0.2, z, turn, d * 0.3, d * 0.55, d * 0.3);
-      const o = new THREE.Mesh(BOWL, M_.pale);
+      const o = new THREE.Mesh(BOWL, surfaces.pale);
       o.userData.shared = true;
       o.castShadow = true;
       o.position.set(x, h + d * 0.75, z);
       o.rotation.set(0, -turn, -1.0, 'YXZ');
       o.scale.setScalar(d);
-      g.add(o);
-      piece_(o, M_.red, SHAPES.ball, 0, 0.42, 0, 0.1);
-      piece_(o, M_.rail, SHAPES.box, 0, 0.22, 0, 0.03, 0.42, 0.03);
+      group.add(o);
+      piece_(o, surfaces.red, SHAPES.ball, 0, 0.42, 0, 0.1);
+      piece_(o, surfaces.rail, SHAPES.box, 0, 0.22, 0, 0.03, 0.42, 0.03);
     };
     for (const [i, o] of [b, ...more].entries())
       if (o.r > 4.5) {

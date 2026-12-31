@@ -76,13 +76,13 @@ const TOPS = {
 };
 
 function vanView(color, kind = 'stopgap', part = 'guitar') {
-  const g = new THREE.Group();
+  const model = new THREE.Group();
   const body = new THREE.Group();
   const shell = new THREE.Group();
   const paint = new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.15 });
   const cone = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.1, roughness: 0.5 });
-  const W = 2;
-  const { l: L = 1, h: H = 1, w: WIDE = 1, lift = 0, wheel = 1, plate } = BUILDS[kind];
+  const width = 2;
+  const { l: stretch = 1, h: tallness = 1, w: WIDE = 1, lift = 0, wheel = 1, plate } = BUILDS[kind];
   const put = (geometry, m, x, y, z, l = 1, h = 1, w = 1, turn = 0, tip = 0) => {
     const o = new THREE.Mesh(geometry, m);
     o.position.set(x, y, z);
@@ -103,7 +103,7 @@ function vanView(color, kind = 'stopgap', part = 'guitar') {
         [2.12, 0.86],
         [2.1, 0.42],
       ],
-      W,
+      width,
     ),
     paint,
     0,
@@ -118,14 +118,14 @@ function vanView(color, kind = 'stopgap', part = 'guitar') {
         [0.98, 1.98],
         [1.66, 1.12],
       ],
-      W - 0.1,
+      width - 0.1,
     ),
     GEAR.cream,
     0,
     0,
     0,
   );
-  put(box, GEAR.glass, 1.4, 1.58, 0, 0.1, 0.82, W - 0.42, 0, 0.66);
+  put(box, GEAR.glass, 1.4, 1.58, 0, 0.1, 0.82, width - 0.42, 0, 0.66);
   for (const s of [-1, 1]) {
     put(box, GEAR.glass, 0.62, 1.55, s * 0.94, 0.86, 0.46, 0.08);
     put(box, GEAR.glass, -0.5, 1.55, s * 0.94, 1, 0.46, 0.08);
@@ -135,14 +135,14 @@ function vanView(color, kind = 'stopgap', part = 'guitar') {
     put(box, GEAR.dark, 1.35, 1.35, s * 1.12, 0.12, 0.26, 0.2);
   }
   put(box, GEAR.glass, -2.1, 1.56, 0, 0.1, 0.5, 1.3);
-  put(box, GEAR.steel, 2.3, 0.5, 0, 0.18, 0.24, W * 0.98);
-  put(box, GEAR.steel, -2.24, 0.46, 0, 0.18, 0.2, W * 0.95);
+  put(box, GEAR.steel, 2.3, 0.5, 0, 0.18, 0.24, width * 0.98);
+  put(box, GEAR.steel, -2.24, 0.46, 0, 0.18, 0.2, width * 0.95);
   for (const s of [-0.5, 0.5]) put(box, GEAR.steel, 2.34, 0.78, s, 0.1, 0.7, 0.1);
   put(box, GEAR.steel, 2.36, 1.1, 0, 0.1, 0.1, 1.3);
-  put(box, GEAR.dark, 0, 0.42, 0, 4, 0.2, W * 0.8);
+  put(box, GEAR.dark, 0, 0.42, 0, 4, 0.2, width * 0.8);
   if (plate) {
-    put(box, GEAR.steel, 2.55, 0.8, 0, 0.2, 1, W * 1.04, 0, -0.18);
-    put(box, GEAR.tail, 2.67, 0.8, 0, 0.06, 0.22, W * 0.9, 0, -0.18);
+    put(box, GEAR.steel, 2.55, 0.8, 0, 0.2, 1, width * 1.04, 0, -0.18);
+    put(box, GEAR.tail, 2.67, 0.8, 0, 0.06, 0.22, width * 0.9, 0, -0.18);
     for (const s of [-1, 1]) put(box, GEAR.steel, 0, 0.75, s * 1.06, 3.6, 0.3, 0.1);
   }
   if (lift) for (const x of [1.32, -1.32]) for (const s of [-0.6, 0.6]) put(box, GEAR.tail, x, 0.1, s, 0.14, 0.9, 0.14);
@@ -152,9 +152,9 @@ function vanView(color, kind = 'stopgap', part = 'guitar') {
   TOPS[part](put, paint);
   fuse(shell);
   body.add(shell);
-  body.scale.set(L, H, WIDE);
-  g.lift = lift;
-  g.cones = [-0.5, 0.5].map(s => {
+  body.scale.set(stretch, tallness, WIDE);
+  model.lift = lift;
+  model.cones = [-0.5, 0.5].map(s => {
     const c = new THREE.Mesh(SHAPES.tube, cone);
     c.rotation.z = Math.PI / 2;
     c.scale.set(0.74, 0.1, 0.74);
@@ -162,7 +162,7 @@ function vanView(color, kind = 'stopgap', part = 'guitar') {
     body.add(c);
     return c;
   });
-  g.wheels = [
+  model.wheels = [
     [1.32, -1],
     [1.32, 1],
     [-1.32, -1],
@@ -176,9 +176,9 @@ function vanView(color, kind = 'stopgap', part = 'guitar') {
     spoke.scale.set(0.5, 0.09, 0.34);
     roll.add(tyre, new THREE.Mesh(HUB, GEAR.steel), spoke);
     hub.add(roll);
-    hub.position.set(x * L, 0.4 * wheel, s * 0.92 * WIDE);
+    hub.position.set(x * stretch, 0.4 * wheel, s * 0.92 * WIDE);
     hub.scale.setScalar(wheel);
-    g.add(hub);
+    model.add(hub);
     return { hub, roll };
   });
   // Behind anything, the van still shows as a plain shape.
@@ -189,29 +189,29 @@ function vanView(color, kind = 'stopgap', part = 'guitar') {
     o.renderOrder = 1;
     shell.add(o);
   }
-  g.traverse(o => {
+  model.traverse(o => {
     if (o.isMesh && !o.renderOrder) o.renderOrder = 2;
   });
-  g.add(body);
-  return Object.assign(g, { body, cone, part, kind, high: 0.4 * wheel, tip: 0, lean: 0, press: 0, pushed: 0 });
+  model.add(body);
+  return Object.assign(model, { body, cone, part, kind, high: 0.4 * wheel, tip: 0, lean: 0, press: 0, pushed: 0 });
 }
 
 function ghostView() {
-  const g = vanView(FG);
+  const model = vanView(FG);
   const clear = new THREE.MeshBasicMaterial({
     color: blendOf(FG, PALETTE.cyan, 0.4),
     transparent: true,
     opacity: DARK ? 0.2 : 0.28,
     depthWrite: false,
   });
-  g.traverse(o => {
+  model.traverse(o => {
     if (o.isMesh) {
       if (o.renderOrder === 1) o.visible = false;
       o.material = clear;
       o.castShadow = o.receiveShadow = false;
     }
   });
-  return g;
+  return model;
 }
 
 // ---- Dust, sparks and marks

@@ -4,11 +4,11 @@ const VIEW_FROM = (down => new THREE.Vector3(Math.cos(down) * Math.SQRT1_2, Math
   (40 * Math.PI) / 180,
 );
 // The shape of a driver, drawn: the same over the van, on the map and in the lists.
-function sign(c, part, x, y, r, color) {
-  c.fillStyle = color;
-  c.beginPath();
-  if (part === 'drums') c.arc(x, y, r, 0, 7);
-  else if (part === 'bass') c.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
+function sign(ink, part, x, y, r, color) {
+  ink.fillStyle = color;
+  ink.beginPath();
+  if (part === 'drums') ink.arc(x, y, r, 0, 7);
+  else if (part === 'bass') ink.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
   else
     (part === 'keys'
       ? [
@@ -22,27 +22,27 @@ function sign(c, part, x, y, r, color) {
           [1.1, 0.8],
           [-1.1, 0.8],
         ]
-    ).forEach(([a, b], i) => c[i ? 'lineTo' : 'moveTo'](x + a * r, y + b * r));
-  c.closePath();
-  c.fill();
+    ).forEach(([a, b], i) => ink[i ? 'lineTo' : 'moveTo'](x + a * r, y + b * r));
+  ink.closePath();
+  ink.fill();
 }
 
 function tagView(part) {
-  const o = new THREE.Sprite(
+  const sprite = new THREE.Sprite(
     new THREE.SpriteMaterial({
-      map: painter(64, 64, c => {
-        sign(c, part, 32, 34, 25, PALETTE.background);
-        sign(c, part, 32, 34, 18, PALETTE[TINT[part]]);
+      map: painter(64, 64, ink => {
+        sign(ink, part, 32, 34, 25, PALETTE.background);
+        sign(ink, part, 32, 34, 18, PALETTE[TINT[part]]);
       }),
       depthTest: false,
       transparent: true,
       fog: false,
     }),
   );
-  o.scale.setScalar(1.7);
-  o.position.y = 5;
-  o.renderOrder = 9;
-  return o;
+  sprite.scale.setScalar(1.7);
+  sprite.position.y = 5;
+  sprite.renderOrder = 9;
+  return sprite;
 }
 
 const flatOn = (color, opacity, more) =>
@@ -79,22 +79,22 @@ function ringView() {
       new THREE.Mesh(
         new THREE.PlaneGeometry(15, 9).rotateX(-Math.PI / 2).translate(9.6, 0.05, 0),
         new THREE.MeshBasicMaterial({
-          map: painter(256, 128, (c, w, h) => {
-            c.fillStyle = '#000000';
-            c.fillRect(0, 0, w, h);
-            c.filter = 'blur(9px)';
+          map: painter(256, 128, (ink, w, h) => {
+            ink.fillStyle = '#000000';
+            ink.fillRect(0, 0, w, h);
+            ink.filter = 'blur(9px)';
             for (const y of [50, 78]) {
-              const f = c.createLinearGradient(0, 0, w, 0);
+              const f = ink.createLinearGradient(0, 0, w, 0);
               f.addColorStop(0, '#8d8468');
               f.addColorStop(0.5, '#3b372b');
               f.addColorStop(0.95, '#000000');
-              c.fillStyle = f;
-              c.beginPath();
-              c.moveTo(8, y - 7);
-              c.lineTo(w, y - 40);
-              c.lineTo(w, y + 40);
-              c.lineTo(8, y + 7);
-              c.fill();
+              ink.fillStyle = f;
+              ink.beginPath();
+              ink.moveTo(8, y - 7);
+              ink.lineTo(w, y - 40);
+              ink.lineTo(w, y + 40);
+              ink.lineTo(8, y + 7);
+              ink.fill();
             }
           }),
           blending: THREE.AdditiveBlending,
@@ -119,17 +119,17 @@ function drawRings(more) {
     ring.visible = spotMark.visible = false;
     if (!seat || seat.me.down) return;
     const { van, at } = seat.me;
-    const v = vans[seat.i];
+    const model = vans[seat.i];
     const face = Math.cos(van.angle - at.angle);
     ring.visible = true;
-    ring.position.set(v.position.x, van.air ? at.y : v.position.y, v.position.z);
+    ring.position.set(model.position.x, van.air ? at.y : model.position.y, model.position.z);
     ring.rotation.set(0, -van.angle, Math.atan(at.slope) * face, 'YXZ');
     ring.children[0].visible = ring.children[1].visible = state !== 'title';
     // In the air: a dark spot below it, and a ring where it will come down.
     spotMark.visible = van.air && van.high > 0.08 && !seat.me.off;
     if (!spotMark.visible) return;
     const [blob, goal] = spotMark.children;
-    blob.position.set(v.position.x, at.y + 0.05, v.position.z);
+    blob.position.set(model.position.x, at.y + 0.05, model.position.z);
     blob.rotation.z = Math.atan(at.slope) * face;
     let px = van.x;
     let py = van.y;
@@ -147,10 +147,10 @@ function drawRings(more) {
   });
 }
 
-function drawVan(v, r, dt, more, live) {
-  const { van, at } = r;
+function drawVan(model, racer, dt, more, live) {
+  const { van, at } = racer;
   const damp = (a, b, k) => THREE.MathUtils.damp(a, b, k, dt);
-  more = r.down ? 0 : more;
+  more = racer.down ? 0 : more;
   const pace = ahead(van);
   const side = slide(van);
   const x = van.x + van.vx * more;
@@ -158,42 +158,42 @@ function drawVan(v, r, dt, more, live) {
   const y = van.y + (van.air ? van.vy * more : 0);
   const face = Math.cos(van.angle - at.angle);
   const tip = van.air ? clamp(van.vy * 0.035, -0.3, 0.3) : Math.atan(at.slope) * face;
-  const push = dt ? (pace - (v.was ?? pace)) / dt : 0;
-  v.was = pace;
-  v.tip = damp(v.tip, tip, van.air ? 5 : 16);
-  v.lean = damp(v.lean, r.wrecked ? 0.5 : clamp(side * 0.03 - van.spin * pace * 0.0042, -0.2, 0.2), 9);
-  v.pushed = damp(v.pushed, clamp(push * 0.004, -0.09, 0.07), 7);
-  v.press = damp(v.press, r.wrecked ? -0.6 : 0, 6.5);
+  const push = dt ? (pace - (model.was ?? pace)) / dt : 0;
+  model.was = pace;
+  model.tip = damp(model.tip, tip, van.air ? 5 : 16);
+  model.lean = damp(model.lean, racer.wrecked ? 0.5 : clamp(side * 0.03 - van.spin * pace * 0.0042, -0.2, 0.2), 9);
+  model.pushed = damp(model.pushed, clamp(push * 0.004, -0.09, 0.07), 7);
+  model.press = damp(model.press, racer.wrecked ? -0.6 : 0, 6.5);
   // Just back on the road it flickers: nobody can touch it yet.
-  v.visible = !(r.safe > 0 && !calm() && Math.floor(r.safe * 9) % 2);
-  v.tag.visible = live && state === 'playing' && race.racers.length > 1 && !r.down;
-  v.position.set(x, y, z);
-  v.rotation.set(0, -(van.angle + van.spin * more), v.tip, 'YXZ');
-  v.body.position.y =
-    v.lift +
-    v.press * 0.3 +
+  model.visible = !(racer.safe > 0 && !calm() && Math.floor(racer.safe * 9) % 2);
+  model.tag.visible = live && state === 'playing' && race.racers.length > 1 && !racer.down;
+  model.position.set(x, y, z);
+  model.rotation.set(0, -(van.angle + van.spin * more), model.tip, 'YXZ');
+  model.body.position.y =
+    model.lift +
+    model.press * 0.3 +
     (van.air ? 0.1 : 0) +
-    (live && !calm() ? Math.sin(race.time * 31 + r.i) * 0.012 * Math.min(1, Math.abs(pace) / 8) : 0);
-  v.body.rotation.set(-v.lean, 0, v.pushed, 'YXZ');
-  v.turned = damp(
-    v.turned ?? 0,
+    (live && !calm() ? Math.sin(race.time * 31 + racer.i) * 0.012 * Math.min(1, Math.abs(pace) / 8) : 0);
+  model.body.rotation.set(-model.lean, 0, model.pushed, 'YXZ');
+  model.turned = damp(
+    model.turned ?? 0,
     clamp(van.spin / 2.4, -1, 1) * 0.5 - (Math.abs(side) > 1.5 ? clamp(side * 0.05, -0.35, 0.35) * -1 : 0),
     14,
   );
-  v.wheels.forEach(({ hub, roll }, i) => {
-    if (i < 2) hub.rotation.y = -v.turned;
-    hub.position.y = v.high - (van.air ? 0.13 : 0);
+  model.wheels.forEach(({ hub, roll }, i) => {
+    if (i < 2) hub.rotation.y = -model.turned;
+    hub.position.y = model.high - (van.air ? 0.13 : 0);
     roll.rotation.z -= (pace * dt) / 0.4;
   });
-  const loud_ = state === 'playing' && !r.down ? beat[r.part] : 0;
-  v.cone.emissiveIntensity = 0.15 + loud_ * 0.8;
-  if (!calm()) for (const c of v.cones) c.position.x = 0.78 + loud_ * 0.05;
-  v.scrape = Math.max(0, v.scrape - dt);
+  const loud_ = state === 'playing' && !racer.down ? beat[racer.part] : 0;
+  model.cone.emissiveIntensity = 0.15 + loud_ * 0.8;
+  if (!calm()) for (const c of model.cones) c.position.x = 0.78 + loud_ * 0.05;
+  model.scrape = Math.max(0, model.scrape - dt);
   if (!live || !dt) return;
-  if (r.wrecked || r.health < r.full * 0.35) {
-    if (Math.random() < (r.wrecked ? 0.6 : 0.2)) puff(x, y + 1.6, z, 1, SMOKE, { speed: 0.8, size: 0.6, life: 1.1, rise: 2.4 });
+  if (racer.wrecked || racer.health < racer.full * 0.35) {
+    if (Math.random() < (racer.wrecked ? 0.6 : 0.2)) puff(x, y + 1.6, z, 1, SMOKE, { speed: 0.8, size: 0.6, life: 1.1, rise: 2.4 });
   }
-  if (r.boost > 0)
+  if (racer.boost > 0)
     puff(x - Math.cos(van.angle) * 2.6, y + 0.6, z - Math.sin(van.angle) * 2.6, 1, SPARK, {
       speed: 1,
       size: 0.45,
@@ -201,7 +201,7 @@ function drawVan(v, r, dt, more, live) {
       rise: 0.4,
       grow: 0.2,
     });
-  if (van.air || r.down) return;
+  if (van.air || racer.down) return;
   // Marks and smoke where the tyres slide, dust on soft ground.
   const cos = Math.cos(van.angle);
   const sin = Math.sin(van.angle);
@@ -310,32 +310,32 @@ function clearArms() {
 
 function drawArms(dt) {
   const used = {};
-  for (const s of [...race.shots, ...race.traps]) {
-    const view = armViews[s.kind];
-    const n = (used[s.kind] = (used[s.kind] ?? -1) + 1);
-    let o = view.pool[n];
-    if (!o) {
-      o = view.make();
-      scene.add(o);
-      view.pool.push(o);
+  for (const item of [...race.shots, ...race.traps]) {
+    const view = armViews[item.kind];
+    const n = (used[item.kind] = (used[item.kind] ?? -1) + 1);
+    let mesh = view.pool[n];
+    if (!mesh) {
+      mesh = view.make();
+      scene.add(mesh);
+      view.pool.push(mesh);
     }
-    const at = onRoad(race.road, s.x, s.z, s.n);
-    const a = ARMS[s.kind];
-    o.visible = true;
-    o.position.set(s.x, s.y, s.z);
-    o.rotation.set(0, -(a.pace ? s.angle : at.angle), Math.atan(at.slope), 'YXZ');
-    if (s.kind === 'shout') o.scale.setScalar(Math.min(1, 0.4 + s.age * 3));
-    if (s.kind === 'howl') o.children[0].rotation.y += dt * 9;
-    if (s.kind === 'hum') {
+    const at = onRoad(race.road, item.x, item.z, item.n);
+    const a = ARMS[item.kind];
+    mesh.visible = true;
+    mesh.position.set(item.x, item.y, item.z);
+    mesh.rotation.set(0, -(a.pace ? item.angle : at.angle), Math.atan(at.slope), 'YXZ');
+    if (item.kind === 'shout') mesh.scale.setScalar(Math.min(1, 0.4 + item.age * 3));
+    if (item.kind === 'howl') mesh.children[0].rotation.y += dt * 9;
+    if (item.kind === 'hum') {
       const mid = spot(race.road, at.piece.s, 0);
-      o.position.set(mid.x, mid.y, mid.z);
-      o.rotation.set(0, -mid.angle, 0);
+      mesh.position.set(mid.x, mid.y, mid.z);
+      mesh.rotation.set(0, -mid.angle, 0);
       if (!calm())
-        o.children.forEach((c, k) => {
+        mesh.children.forEach((c, k) => {
           c.scale.x = 1 + Math.sin(race.time * 14 + k) * 0.5;
         });
     }
-    if (s.kind === 'stomp') o.children[3].visible = calm() || Math.floor(s.age * 4) % 2 === 0;
+    if (item.kind === 'stomp') mesh.children[3].visible = calm() || Math.floor(item.age * 4) % 2 === 0;
   }
   for (const [kind, { pool }] of Object.entries(armViews))
     for (let n = (used[kind] ?? -1) + 1; n < pool.length; n++) pool[n].visible = false;

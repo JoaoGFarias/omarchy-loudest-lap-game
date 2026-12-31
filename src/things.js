@@ -37,7 +37,7 @@ export function groundOf(race, at) {
 export function meetThings(race, racer, was, dt, tell) {
   const { van, at } = racer;
   const { piece, across } = at;
-  const a = at.s - piece.s;
+  const into = at.s - piece.s;
   const low = van.y - at.y < 1;
   const along = [Math.cos(at.angle), Math.sin(at.angle)];
   const push = (f, s) => {
@@ -51,38 +51,38 @@ export function meetThings(race, racer, was, dt, tell) {
         t.open = true;
         tell('broke', { n: was.piece.n, side: t.side });
       }
-  for (const t of list(race, piece)) {
-    const on = covers(piece, t.side, across);
-    if (t.what === 'belt' && on && !van.air) push(t.push * dt, 0);
-    if (t.what === 'gust' && phase(race, t) < 0.5) push(0, t.push * (van.air ? 1 : 0.25) * dt);
-    if (t.what === 'woofer' && phase(race, t) < phase(race, t, race.time - dt)) {
-      push(0, -t.side * t.push);
+  for (const thing of list(race, piece)) {
+    const on = covers(piece, thing.side, across);
+    if (thing.what === 'belt' && on && !van.air) push(thing.push * dt, 0);
+    if (thing.what === 'gust' && phase(race, thing) < 0.5) push(0, thing.push * (van.air ? 1 : 0.25) * dt);
+    if (thing.what === 'woofer' && phase(race, thing) < phase(race, thing, race.time - dt)) {
+      push(0, -thing.side * thing.push);
       tell('boom', { n: piece.n });
     }
-    if (t.what === 'cash' && on && low && race.time >= t.gone && Math.abs(a - piece.long / 2) < 2.4) {
-      t.gone = race.time + AWAY;
+    if (thing.what === 'cash' && on && low && race.time >= thing.gone && Math.abs(into - piece.long / 2) < 2.4) {
+      thing.gone = race.time + AWAY;
       racer.money += CASH;
       tell('cash');
     }
-    const arm = t.what === 'rake' ? sweep(race, t, piece.half) : null;
+    const arm = thing.what === 'rake' ? sweep(race, thing, piece.half) : null;
     if (
       !low ||
       racer.struck > 0 ||
-      Math.abs(a - piece.long / 2) > 1.5 ||
-      !(arm !== null ? Math.abs(across - arm) < 1.7 : barred(race, t) && on)
+      Math.abs(into - piece.long / 2) > 1.5 ||
+      !(arm !== null ? Math.abs(across - arm) < 1.7 : barred(race, thing) && on)
     )
       continue;
     racer.struck = STRUCK;
     van.vx *= 0.55;
     van.vz *= 0.55;
     harm += 8;
-    const side = arm !== null ? -Math.sign(Math.sin(phase(race, t) * Math.PI * 2)) : -t.side;
-    if (t.what === 'pane') {
-      t.open = true;
-      tell('glass', { n: piece.n, side: t.side });
+    const side = arm !== null ? -Math.sign(Math.sin(phase(race, thing) * Math.PI * 2)) : -thing.side;
+    if (thing.what === 'pane') {
+      thing.open = true;
+      tell('glass', { n: piece.n, side: thing.side });
     } else {
       push(0, side * 5);
-      tell('struck', { n: piece.n, with: t.what });
+      tell('struck', { n: piece.n, with: thing.what });
     }
   }
   return harm;

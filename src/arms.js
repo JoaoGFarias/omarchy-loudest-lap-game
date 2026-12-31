@@ -56,7 +56,7 @@ const near = (van, x, y, z, far) => Math.hypot(van.x - x, van.z - z) < far && Ma
 // Fires what is in a slot. Returns whether something came out.
 export function fire(race, racer, slot) {
   const arm = racer.arms[slot];
-  const a = ARMS[arm.kind];
+  const weapon = ARMS[arm.kind];
   const { van, at, i } = racer;
   if (!arm.left || arm.wait > 0 || racer.down || (arm.kind === 'hop' && van.air)) return false;
   arm.left--;
@@ -64,7 +64,7 @@ export function fire(race, racer, slot) {
   race.events.push({ what: 'fire', who: i, kind: arm.kind, x: van.x, y: van.y, z: van.z, angle: van.angle });
   const cos = Math.cos(van.angle);
   const sin = Math.sin(van.angle);
-  if (a.pace)
+  if (weapon.pace)
     race.shots.push({
       kind: arm.kind,
       by: i,
@@ -82,88 +82,89 @@ export function fire(race, racer, slot) {
         const dz = other.van.z - van.z;
         const far = Math.hypot(dx, dz) || 1;
         const off = Math.abs(turnTo(Math.atan2(dz, dx) - van.angle));
-        if (far > a.reach || off > a.wide || Math.abs(other.van.y - van.y) > 2 || !hurt(race, other, a.harm, i)) continue;
-        other.van.vx += (dx / far) * a.push;
-        other.van.vz += (dz / far) * a.push;
+        if (far > weapon.reach || off > weapon.wide || Math.abs(other.van.y - van.y) > 2 || !hurt(race, other, weapon.harm, i)) continue;
+        other.van.vx += (dx / far) * weapon.push;
+        other.van.vz += (dz / far) * weapon.push;
       }
-  } else if (a.slot === 'rear')
+  } else if (weapon.slot === 'rear')
     race.traps.push({ kind: arm.kind, by: i, x: van.x - cos * 3, y: at.y, z: van.z - sin * 3, n: at.piece.n, age: 0 });
   else if (arm.kind === 'hop') {
-    van.vy = a.up;
+    van.vy = weapon.up;
     van.y += 0.06;
     van.air = true;
-  } else racer.boost = a.time;
+  } else racer.boost = weapon.time;
   return true;
 }
 
 // Shots fly on along the ground, traps lie and wait. Whatever is spent disappears.
 export function shotsOn(race, dt) {
   const { road, racers } = race;
-  race.shots = race.shots.filter(s => {
-    const a = ARMS[s.kind];
-    s.age += dt;
-    if (s.age > a.life) return false;
-    if (a.turn) {
+  race.shots = race.shots.filter(shot => {
+    const weapon = ARMS[shot.kind];
+    shot.age += dt;
+    if (shot.age > weapon.life) return false;
+    if (weapon.turn) {
       // it goes for the nearest van ahead of it, along the road until it is close
-      const at = onRoad(road, s.x, s.z, s.n);
+      const at = onRoad(road, shot.x, shot.z, shot.n);
       let goal = null;
       let best = 40;
       for (const { van, i, down } of racers) {
-        const far = Math.hypot(van.x - s.x, van.z - s.z);
+        const far = Math.hypot(van.x - shot.x, van.z - shot.z);
         if (
-          i !== s.by &&
+          i !== shot.by &&
           !down &&
           far < best &&
-          Math.abs(van.y - s.y) < 3 &&
-          Math.abs(turnTo(Math.atan2(van.z - s.z, van.x - s.x) - s.angle)) < 1.3
+          Math.abs(van.y - shot.y) < 3 &&
+          Math.abs(turnTo(Math.atan2(van.z - shot.z, van.x - shot.x) - shot.angle)) < 1.3
         ) {
           best = far;
           goal = van;
         }
       }
       if (best > 13) goal = spot(road, at.s + 9, at.across * 0.7);
-      const off = turnTo(Math.atan2(goal.z - s.z, goal.x - s.x) - s.angle);
-      s.angle += Math.max(-a.turn * dt, Math.min(a.turn * dt, off));
+      const off = turnTo(Math.atan2(goal.z - shot.z, goal.x - shot.x) - shot.angle);
+      shot.angle += Math.max(-weapon.turn * dt, Math.min(weapon.turn * dt, off));
     }
-    s.x += Math.cos(s.angle) * a.pace * dt;
-    s.z += Math.sin(s.angle) * a.pace * dt;
-    const at = onRoad(road, s.x, s.z, s.n);
-    s.n = at.piece.n;
-    s.y = at.y;
+    shot.x += Math.cos(shot.angle) * weapon.pace * dt;
+    shot.z += Math.sin(shot.angle) * weapon.pace * dt;
+    const at = onRoad(road, shot.x, shot.z, shot.n);
+    shot.n = at.piece.n;
+    shot.y = at.y;
     shotMeets(race, at);
     if (at.past > 0.4) {
-      race.events.push({ what: 'miss', x: s.x, y: s.y, z: s.z, kind: s.kind });
+      race.events.push({ what: 'miss', x: shot.x, y: shot.y, z: shot.z, kind: shot.kind });
       return false;
     }
-    const hit = racers.find(r => r.i !== s.by && !r.down && near(r.van, s.x, s.y, s.z, a.size));
+    const hit = racers.find(r => r.i !== shot.by && !r.down && near(r.van, shot.x, shot.y, shot.z, weapon.size));
     if (!hit) return true;
-    race.events.push({ what: 'hit', who: hit.i, by: s.by, kind: s.kind, x: s.x, y: s.y, z: s.z });
-    if (hurt(race, hit, a.harm, s.by)) {
-      hit.van.vx += Math.cos(s.angle) * 2.5;
-      hit.van.vz += Math.sin(s.angle) * 2.5;
-      hit.van.spin += s.kind === 'howl' ? 1.2 : 0.5;
+    race.events.push({ what: 'hit', who: hit.i, by: shot.by, kind: shot.kind, x: shot.x, y: shot.y, z: shot.z });
+    if (hurt(race, hit, weapon.harm, shot.by)) {
+      hit.van.vx += Math.cos(shot.angle) * 2.5;
+      hit.van.vz += Math.sin(shot.angle) * 2.5;
+      hit.van.spin += shot.kind === 'howl' ? 1.2 : 0.5;
     }
     return false;
   });
-  race.traps = race.traps.filter(t => {
-    const a = ARMS[t.kind];
-    t.age += dt;
-    if (t.age > a.life) return false;
-    for (const r of racers) {
-      if (r.down || r.van.air || (r.i === t.by && t.age < 1.5) || !near(r.van, t.x, t.y, t.z, a.size)) continue;
-      if (t.kind === 'spill') {
-        if (!r.van.sure) {
-          if (!(r.slip > 0)) race.events.push({ what: 'slip', who: r.i, by: t.by });
-          r.slip = a.slip;
-          r.from = t.by;
+  race.traps = race.traps.filter(trap => {
+    const weapon = ARMS[trap.kind];
+    trap.age += dt;
+    if (trap.age > weapon.life) return false;
+    for (const racer of racers) {
+      if (racer.down || racer.van.air || (racer.i === trap.by && trap.age < 1.5) || !near(racer.van, trap.x, trap.y, trap.z, weapon.size))
+        continue;
+      if (trap.kind === 'spill') {
+        if (!racer.van.sure) {
+          if (!(racer.slip > 0)) race.events.push({ what: 'slip', who: racer.i, by: trap.by });
+          racer.slip = weapon.slip;
+          racer.from = trap.by;
         }
         continue;
       }
-      race.events.push({ what: 'hit', who: r.i, by: t.by, kind: t.kind, x: t.x, y: t.y, z: t.z });
-      if (hurt(race, r, a.harm, t.by)) {
-        r.van.vy = a.up;
-        r.van.y += 0.06;
-        r.van.air = true;
+      race.events.push({ what: 'hit', who: racer.i, by: trap.by, kind: trap.kind, x: trap.x, y: trap.y, z: trap.z });
+      if (hurt(race, racer, weapon.harm, trap.by)) {
+        racer.van.vy = weapon.up;
+        racer.van.y += 0.06;
+        racer.van.air = true;
       }
       return false;
     }
