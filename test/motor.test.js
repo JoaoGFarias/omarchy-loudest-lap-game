@@ -57,3 +57,5 @@ test('height matters between vans, not above the ground; and wide vans meet earl
   const blow = (more, both = {}) => { const a = at({ vx: 12, z: 30, ...both }), b = at({ x: 4, z: 30.4, ...both, ...more }), hard = M.collide(a, b); return [hard, a, b]; };
   assert.ok(blow({}, { y: 6 })[0] > 0); assert.equal(blow({ y: 9 }, { y: 6 })[0], 0); const [hard, a, b] = blow({}, { tune: { ...K, wide: 3 } }); assert.ok(hard > 0); figures('wide vans', [hard, ...[a, b].flatMap(v => [v.x, v.z, v.vx, v.vz, v.spin])]);
 });
+test('every van has all its numbers, and only the anvil is sure on any ground', () => { for (const [k, v] of Object.entries(M.VANS)) for (const n of ['long', 'wide', 'push', 'top', 'grip', 'turn', 'heavy', 'health', 'price']) assert.equal(typeof v[n], 'number', `${k} ${n}`); assert.deepEqual(Object.keys(M.VANS).filter(k => M.VANS[k].sure === true), ['anvil']); });
+test('what pushes a van along makes it pull away faster', () => { const pace = push => M.ahead(go(at(), { gas: 1 }, 0.5, { grip: 1, drag: 0, push })); assert.ok(pace(1.45) > pace(1) * 1.2, `${pace(1.45)} ${pace(1)}`); });

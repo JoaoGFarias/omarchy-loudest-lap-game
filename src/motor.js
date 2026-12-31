@@ -28,7 +28,9 @@ export function drive(van, { gas = 0, steer = 0, hand = false }, dt, ground = { 
   let along = ahead(van), side = slide(van);
   const pace = Math.abs(along), fast = Math.min(1, pace / k.top);
   if (!van.air) {
-    const braking = gas * along < 0 && pace > 0.5, limit = (ground.top ?? 1) * (gas > 0 ? k.top : k.top * REVERSE);
+    // Stryker disable next-line ArithmeticOperator: only the sign counts
+    const braking = gas * along < 0 && pace > 0.5;
+    const limit = (ground.top ?? 1) * (gas > 0 ? k.top : k.top * REVERSE);
     along += (gas * (braking ? 28 : k.push * (ground.push ?? 1) * Math.max(0, 1 - (along / limit) ** 2)) - hill * FALL) * dt;
     along *= Math.exp(-(hand ? 0.9 : gas ? 0.02 : 0.5) * dt - ground.drag * fast * dt);
     // Tyres hold less the faster it goes, least with the handbrake on, and hardly just after a landing. What a slide

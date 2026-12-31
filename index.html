@@ -160,7 +160,7 @@ function speaker(words, lang) {
 // Pieces put together the way the language does it, leaving out the empty ones. listed: with commas. sentences:
 // each with a full stop, unless it ends in a mark of its own. Chinese has marks as wide as a letter, and no spaces.
 const listed = (parts, lang) => parts.filter(Boolean).join(lang === 'zh' ? '，' : ', ');
-const sentences = (lines, lang) => lines.filter(Boolean).map(line => /[.!?:。！？：…]$/.test(line) ? line : `${line}${lang === 'zh' ? '。' : '.'}`).join(lang === 'zh' ? '' : ' ');
+const sentences = (lines, lang) => lines.filter(Boolean).map(line => /[.!?:。！？：…][”»“’」』)）]?$/.test(line) ? line : `${line}${lang === 'zh' ? '。' : '.'}`).join(lang === 'zh' ? '' : ' ');
 
 // Colours are '#rrggbb'. contrast: 1 for the same, 21 for black on white. readable: the colour itself, or as
 // near to it as can be read on the ground it stands on. blend: k of the way from a to b.
@@ -236,7 +236,7 @@ function toward(spots, at, way) {
   if (way === 'ArrowLeft') return (at + spots.length - 1) % spots.length;
   const here = spots[at], rows = spots.map(({ y }) => Math.round((y - here.y) / (way === 'ArrowDown' ? 10 : -10)));     // less than half a row apart is the same row
   const far = i => (rows[i] > 0 ? rows[i] : rows[i] + 1000) * 10000 + Math.abs(spots[i].x - here.x);
-  return spots.reduce((best, _, i) => rows[i] !== 0 && (best === at || far(i) < far(best)) ? i : best, at);
+  return spots.reduce((best, _, i) => far(i) < far(best) ? i : best, at);
 }
 // Which key or gamepad button does what, as the player wants it. The game itself only ever hears the keys it was written
 // with: what the player presses is turned into those first. Nothing here touches the page.
@@ -1394,7 +1394,7 @@ const drift = (show, part) => (show.roll() + show.roll() - 1) * LOOSE[part];
 // A show is one song being played: what sounds now, and what was asked for the next bar line.
 function openShow(songs, id, { order = PARTS, seed = 1 } = {}) {
   if (!songs[id]) throw Error(`no such song: ${id}`);
-  return { songs, id, order: [...order], out: new Set(), up: 0, bar: -1, at: -1, form: 0, since: 0, section: null, leader: null, jump: false, ask: {}, last: {}, roll: dice(seed) };
+  return { songs, id, order: [...order], out: new Set(), up: 0, bar: -1, at: 0, form: 0, since: 0, section: null, leader: null, jump: false, ask: {}, last: {}, roll: dice(seed) };
 }
 function askOrder(show, order) {
   if ([...order].sort().join() !== [...PARTS].sort().join()) throw Error(`not an order: ${order}`);
@@ -1424,16 +1424,15 @@ function nextBar(show) {
   if (ask.up !== undefined) show.up = ask.up;
   show.leader = leading(show);
   if (show.leader && was && show.leader !== was) show.jump = true;    // a new leader wants the lead
-  const enter = form => { show.form = form; show.at = 0; show.since = 0; };
+  const enter = form => { show.form = form; show.at = 0; show.since = 0; show.jump = false; };
   show.at++; show.since++;
-  if (ask.song) { show.id = ask.song; show.jump = false; enter(0); }
+  if (ask.song) { show.id = ask.song; enter(0); }
   const song = show.songs[show.id], length = () => song.sections[song.form[show.form]].bars;
   if (show.section === null) enter(0);
-  else if (!ask.song && ask.section) { show.jump = false; enter((show.form + 1) % song.form.length); }
-  else if (!ask.song && show.jump && show.since >= MOST) { show.jump = false; enter(song.form.indexOf('lead')); }
+  else if (!ask.song && ask.section) enter((show.form + 1) % song.form.length);
+  else if (!ask.song && show.jump && show.since >= MOST) enter(song.form.indexOf('lead'));
   else if (show.at >= length()) enter((show.form + 1) % song.form.length);
   show.section = song.form[show.form];
-  if (show.section === 'lead' && show.at === 0) show.jump = false;
   const seconds = 240 / song.bpm;
   return { bar: show.bar, song: show.id, section: show.section, at: show.at, of: length(), order: [...show.order], out: [...show.out], leader: show.leader, up: show.up, seconds, events: fillBar(show, song, seconds) };
 }
@@ -1442,7 +1441,7 @@ function fillBar(show, song, seconds) {
   const { steps } = song, step = seconds / steps, part = song.sections[show.section], i = show.at, { leader, up } = show, events = [], lead = show.section === 'lead';
   const line = (who, voice, text, shift = 0) => {
     for (const n of parseBar(text, steps)) {
-      const takes = who === 'guitar' && voice === 'rhythm' ? 2 : 1;       // the rhythm guitar is played twice, for left and right
+      const takes = voice === 'rhythm' ? 2 : 1;       // the rhythm guitar is played twice, for left and right
       events.push({ ...n, part: who, voice, notes: n.notes.map(k => k + up + shift), long: n.long * step, step: n.at,
         takes: Array.from({ length: takes }, (_, take) => ({ at: Math.max(0, n.at * step + drift(show, who) + take * 0.007), force: touch(show, `${who}${voice}${take}`, n.hard ? 1 : 0.86) })) });
     }
@@ -2047,6 +2046,7 @@ function buildRoad({ id, road: text, things = [] }) {
 }
 
 const mod = (a, n) => ((a % n) + n) % n;
+// Stryker disable next-line ArithmeticOperator: half a turn on or back is the same place
 const turnTo = a => mod(a + Math.PI, Math.PI * 2) - Math.PI;     // the same angle, between half a turn left and half a turn right
 const nextTo = (road, n) => road.pieces[mod(n, road.pieces.length)];
 
@@ -2131,7 +2131,9 @@ function faults(road) {
   pieces.forEach((p, i) => { if (p.kind === 'j' && nextTo(road, i + 1).kind === 'j' && nextTo(road, i + 2).kind === 'j') wrong.push(`the gap at ${i} is too long`); });
   for (const p of pieces) for (const key of cellsOf(p)) {
     const low = Math.min(p.level, p.level + p.up), high = Math.max(p.level, p.level + p.up);
+    // Stryker disable next-line ArrayDeclaration: what is not a tile runs into nothing
     for (const q of cells.get(key) ?? []) if (Math.max(low - q.high, q.low - high) < 2) wrong.push(`tiles ${q.n} and ${p.n} run into each other`);
+    // Stryker disable next-line ArrayDeclaration: the same
     cells.set(key, [...cells.get(key) ?? [], { n: p.n, low, high }]);
   }
   return wrong;
@@ -2209,7 +2211,9 @@ function drive(van, { gas = 0, steer = 0, hand = false }, dt, ground = { grip: 1
   let along = ahead(van), side = slide(van);
   const pace = Math.abs(along), fast = Math.min(1, pace / k.top);
   if (!van.air) {
-    const braking = gas * along < 0 && pace > 0.5, limit = (ground.top ?? 1) * (gas > 0 ? k.top : k.top * REVERSE);
+    // Stryker disable next-line ArithmeticOperator: only the sign counts
+    const braking = gas * along < 0 && pace > 0.5;
+    const limit = (ground.top ?? 1) * (gas > 0 ? k.top : k.top * REVERSE);
     along += (gas * (braking ? 28 : k.push * (ground.push ?? 1) * Math.max(0, 1 - (along / limit) ** 2)) - hill * FALL) * dt;
     along *= Math.exp(-(hand ? 0.9 : gas ? 0.02 : 0.5) * dt - ground.drag * fast * dt);
     // Tyres hold less the faster it goes, least with the handbrake on, and hardly just after a landing. What a slide
@@ -2732,7 +2736,7 @@ function think(driver, racer, dt, race = null) {
 // Ten times a second: who and what is near, which side to take, and whether to fire.
 function survey(driver, racer, race) {
   const { road, van, at } = racer, { ways, roll } = driver, pace = speedOf(van), line = lineAt(road, at.s + pace * 0.5).across, half = at.piece.half - 1.5;
-  const ahead = r => { const d = (r.at.s - at.s) / road.length; return (d - Math.round(d)) * road.length; }, others = race.racers.filter(r => r !== racer && !r.down && Math.abs(r.van.y - van.y) < 3).map(r => ({ r, far: ahead(r), across: r.at.across - at.across }));
+  const ahead = r => { const d = (r.at.s - at.s) / road.length; return (d - Math.round(d)) * road.length; }, others = race.racers.filter(r => !r.down && Math.abs(r.van.y - van.y) < 3).map(r => ({ r, far: ahead(r), across: r.at.across - at.across }));
   let side = 0; const next = others.filter(o => o.far > 0 && o.far < 16).sort((a, b) => a.far - b.far)[0], behind = others.filter(o => o.far < 0 && o.far > -14).sort((a, b) => b.far - a.far)[0];
   // Round whoever is slower and in the way, on the side with more room; or right into them.
   if (next) { const rush = pace - speedOf(next.r.van); if (ways.ram > 0.5 && next.far < 9) side = next.r.at.across - line; else if (rush > -1 && Math.abs(next.across) < 2.6) side = (next.r.at.across > 0 ? -1 : 1) * (1.6 + ways.shy) + (next.r.at.across - line); }
@@ -2755,7 +2759,7 @@ function shoot(driver, racer, race, others, behind) {
       if (fits && roll() < keen * 0.35) out.front = true;
     }
   }
-  if (ready('rear')) { const bend = !!at.piece.turn, close = behind && behind.far > -14; if (((close || (ways.corner > 0.5 && bend && place < 3)) && roll() < (ways.corner && !bend ? 0.05 : 0.22) * (0.4 + ways.eager)) || (ways.miner && Math.abs(at.across - lineAt(racer.road, at.s).across) < 0.8 && roll() < 0.05)) out.rear = true; }
+  if (ready('rear')) { const bend = !!at.piece.turn, close = !!behind; if (((close || (ways.corner > 0.5 && bend && place < 3)) && roll() < (ways.corner && !bend ? 0.05 : 0.22) * (0.4 + ways.eager)) || (ways.miner && Math.abs(at.across - lineAt(racer.road, at.s).across) < 0.8 && roll() < 0.05)) out.rear = true; }
   if (ready('boost')) {
     const straight = Math.abs(lineAt(racer.road, at.s + 8).bend) < 0.012 && Math.abs(lineAt(racer.road, at.s + 24).bend) < 0.02;
     if (arms.boost.kind === 'hop') { if (race.traps.some(t => t.kind !== 'hum' && Math.hypot(t.x - van.x, t.z - van.z) < 7 && Math.abs(turnTo(Math.atan2(t.z - van.z, t.x - van.x) - van.angle)) < 0.4) || race.shots.some(s => s.by !== racer.i && Math.hypot(s.x - van.x, s.z - van.z) < 9 && Math.abs(turnTo(Math.atan2(van.z - s.z, van.x - s.x) - s.angle)) < 0.3)) out.boost = roll() < 0.5; }

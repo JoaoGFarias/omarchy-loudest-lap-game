@@ -34,7 +34,7 @@ A song in `src/songs.js` is text: bars of notes for guitar, bass, keys and drums
 
 - `npm test`: unit tests, races on every track, and whole races of four recorded to the last digit (`test/whole.json`). After a change that is meant to change how a race goes, look at a race, then run `node testlib/whole.mjs` and `FIGURES=write node --test --test-isolation=none`.
 - `npm run coverage`: 100% of lines, branches and functions of the rules.
-- `npm run mutation`: changes the rules in small ways and names each change that no test notices. Results are in `mutation-results.json`.
+- `npm run mutation`: changes the rules in small ways and names each change that no test notices. Results are in `mutation-results.json`. The files under `mutationLimits` in `package.json` compare measured numbers; there, `<` instead of `<=` makes a difference only for a van exactly on the limit. When no test notices such a change, it is counted apart, under `limits`, not as unnoticed.
 - `npm run browser`: plays in a headless browser. It needs `playwright-cli`.
 - `node scripts/contest.mjs [races] [nerve] [track]` lets the rivals race each other, `vans.mjs` compares the vans, `laps.mjs` the ways to drive.
 

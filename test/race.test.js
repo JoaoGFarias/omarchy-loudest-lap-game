@@ -105,3 +105,8 @@ test('a ghost is for one van alone, and only people are recorded', () => {
   const [alone] = lap(1), [first, second] = lap(2); assert.equal(alone.times.length, 1); assert.ok(alone.ghost); assert.equal(first.times.length, 1); assert.equal(first.ghost, null); assert.ok(first.tape.list.length > 0); assert.equal(second.tape.list.length, 0);
 });
 test('nobody comes back on a tile where something stands or gapes', () => { for (const what of ['hole', 'crust', 'rake', 'blade', 'pane']) assert.equal(gateBefore(buildRoad({ id: 'x', road: 's9 r s2 r s9 r s2 r', things: [{ at: 5, side: 1, what, beats: 8 }] }), 5).n < 5, true, what); });
+test('who is off the road picks nothing up, and without weapons nothing hurts', () => {
+  const run = (thing, off, arms) => { const r = buildRoad({ id: 'x', road: 's9 r s2 r s9 r s2 r', things: [{ at: 5, ...thing }] }), race = newRace(r, { arms }), [me] = race.racers, p = spot(r, r.pieces[5].s + 5.5, 0); race.count = 0; Object.assign(me.van, { x: p.x, y: p.y, z: p.z, angle: p.angle, vx: Math.cos(p.angle) * 10, vz: Math.sin(p.angle) * 10 }); me.at = onRoad(r, p.x, p.z, p.piece.n); me.off = off; me.safe = 0; const had = { money: me.money, health: me.health }; for (let i = 0; i < 20; i++) tick(race, [{}], DT); return { money: me.money - had.money, harm: had.health - me.health, struck: race.events.some(e => e.what === 'glass') }; };
+  assert.ok(run({ what: 'cash', side: 0 }, false, true).money > 0); assert.equal(run({ what: 'cash', side: 0 }, true, true).money, 0);
+  const pane = arms => run({ what: 'pane', side: 0 }, false, arms); assert.ok(pane(true).harm > 0); assert.deepEqual([pane(false).struck, pane(false).harm], [true, 0]);
+});

@@ -41,6 +41,7 @@ export function buildRoad({ id, road: text, things = [] }) {
 }
 
 const mod = (a, n) => ((a % n) + n) % n;
+// Stryker disable next-line ArithmeticOperator: half a turn on or back is the same place
 export const turnTo = a => mod(a + Math.PI, Math.PI * 2) - Math.PI;     // the same angle, between half a turn left and half a turn right
 export const nextTo = (road, n) => road.pieces[mod(n, road.pieces.length)];
 
@@ -125,7 +126,9 @@ export function faults(road) {
   pieces.forEach((p, i) => { if (p.kind === 'j' && nextTo(road, i + 1).kind === 'j' && nextTo(road, i + 2).kind === 'j') wrong.push(`the gap at ${i} is too long`); });
   for (const p of pieces) for (const key of cellsOf(p)) {
     const low = Math.min(p.level, p.level + p.up), high = Math.max(p.level, p.level + p.up);
+    // Stryker disable next-line ArrayDeclaration: what is not a tile runs into nothing
     for (const q of cells.get(key) ?? []) if (Math.max(low - q.high, q.low - high) < 2) wrong.push(`tiles ${q.n} and ${p.n} run into each other`);
+    // Stryker disable next-line ArrayDeclaration: the same
     cells.set(key, [...cells.get(key) ?? [], { n: p.n, low, high }]);
   }
   return wrong;

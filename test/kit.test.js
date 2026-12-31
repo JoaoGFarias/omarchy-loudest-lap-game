@@ -18,6 +18,8 @@ test('a language with one form uses it for every number', () => {
 test('pieces are put together the way the language does it', () => {
   assert.deepEqual([listed(['3-5', '', 'fits'], 'en'), listed(['3-5', undefined, '可以接'], 'zh')], ['3-5, fits', '3-5，可以接']);
   assert.equal(sentences(['One', null, 'Two.', 'Three!', 'Four?', 'Five:'], 'en'), 'One. Two. Three! Four? Five:');
+  assert.equal(sentences(['“Go.”', '«Va !»', '„Geh!“', '‘No?’', '(So.)', 'He said “no”', '”.”x'], 'en'), '“Go.” «Va !» „Geh!“ ‘No?’ (So.) He said “no”. ”.”x.');
+  assert.equal(sentences(['“走。”', '「好！」', '（完。）', '他说“不”'], 'zh'), '“走。”「好！」（完。）他说“不”。');
   assert.equal(sentences(['一', '', '二。', '三！', '四？', '五：', '六…', '七'], 'zh'), '一。二。三！四？五：六…七。');
 });
 test('gaps are filled, and numbers written the way the language does', () => {
@@ -127,5 +129,6 @@ test('the stick goes from button to button on a screen', () => {
   assert.deepEqual(go('ArrowDown'), [3, 4, 5, 6, 6, 6, 1]);
   assert.deepEqual(go('ArrowUp'), [6, 6, 6, 0, 1, 2, 4]);
   assert.deepEqual(['ArrowDown', 'ArrowUp'].map(way => toward(spots.slice(0, 3), 1, way)), [1, 1]);     // only one row
+  assert.equal(toward([[15, 0], [10, 30], [20, 30]].map(([x, y]) => ({ x, y })), 0, 'ArrowDown'), 1);     // two just as near: the first
   assert.equal(toward(spots, -1, 'ArrowLeft'), 0);
 });

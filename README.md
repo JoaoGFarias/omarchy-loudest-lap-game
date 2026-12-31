@@ -63,7 +63,7 @@ A lap takes 15 to 20 seconds. Each track and each race speed keeps its own best 
 Change the parts in `src/`, then run `npm run build` to put them together into `index.html`. There is nothing to install.
 
 - `npm test` runs the unit tests, sends drivers of six sorts round every track, and checks that `index.html` is up to date.
-- `npm run coverage` holds the rules, the drivers and the songs to 100% coverage. `npm run mutation` changes the rules in thousands of small ways and names every change the tests don't notice.
+- `npm run coverage` holds the rules, the drivers and the songs to 100% coverage. `npm run mutation` changes the rules in thousands of small ways and names every change the tests don't notice (a change that matters only to a number exactly on a limit, such as `<` for `<=` between metres, is counted apart).
 - `npm run browser` plays in a headless browser. `node scripts/laps.mjs` prints how each sort of driver did, with and without help.
 - Tracks are lines of letters in `src/tracks.js`, explained at the top of `src/road.js`. Gates, distances, the racing line and the check that a road closes all follow from the letters.
 - `RIFFS.md` says how the riffs were made and compared with known ones.

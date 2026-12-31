@@ -20,7 +20,7 @@ export function speaker(words, lang) {
 // Pieces put together the way the language does it, leaving out the empty ones. listed: with commas. sentences:
 // each with a full stop, unless it ends in a mark of its own. Chinese has marks as wide as a letter, and no spaces.
 export const listed = (parts, lang) => parts.filter(Boolean).join(lang === 'zh' ? '，' : ', ');
-export const sentences = (lines, lang) => lines.filter(Boolean).map(line => /[.!?:。！？：…]$/.test(line) ? line : `${line}${lang === 'zh' ? '。' : '.'}`).join(lang === 'zh' ? '' : ' ');
+export const sentences = (lines, lang) => lines.filter(Boolean).map(line => /[.!?:。！？：…][”»“’」』)）]?$/.test(line) ? line : `${line}${lang === 'zh' ? '。' : '.'}`).join(lang === 'zh' ? '' : ' ');
 
 // Colours are '#rrggbb'. contrast: 1 for the same, 21 for black on white. readable: the colour itself, or as
 // near to it as can be read on the ground it stands on. blend: k of the way from a to b.
@@ -96,5 +96,5 @@ export function toward(spots, at, way) {
   if (way === 'ArrowLeft') return (at + spots.length - 1) % spots.length;
   const here = spots[at], rows = spots.map(({ y }) => Math.round((y - here.y) / (way === 'ArrowDown' ? 10 : -10)));     // less than half a row apart is the same row
   const far = i => (rows[i] > 0 ? rows[i] : rows[i] + 1000) * 10000 + Math.abs(spots[i].x - here.x);
-  return spots.reduce((best, _, i) => rows[i] !== 0 && (best === at || far(i) < far(best)) ? i : best, at);
+  return spots.reduce((best, _, i) => far(i) < far(best) ? i : best, at);
 }

@@ -67,7 +67,7 @@ const drift = (show, part) => (show.roll() + show.roll() - 1) * LOOSE[part];
 // A show is one song being played: what sounds now, and what was asked for the next bar line.
 export function openShow(songs, id, { order = PARTS, seed = 1 } = {}) {
   if (!songs[id]) throw Error(`no such song: ${id}`);
-  return { songs, id, order: [...order], out: new Set(), up: 0, bar: -1, at: -1, form: 0, since: 0, section: null, leader: null, jump: false, ask: {}, last: {}, roll: dice(seed) };
+  return { songs, id, order: [...order], out: new Set(), up: 0, bar: -1, at: 0, form: 0, since: 0, section: null, leader: null, jump: false, ask: {}, last: {}, roll: dice(seed) };
 }
 export function askOrder(show, order) {
   if ([...order].sort().join() !== [...PARTS].sort().join()) throw Error(`not an order: ${order}`);
@@ -97,16 +97,15 @@ export function nextBar(show) {
   if (ask.up !== undefined) show.up = ask.up;
   show.leader = leading(show);
   if (show.leader && was && show.leader !== was) show.jump = true;    // a new leader wants the lead
-  const enter = form => { show.form = form; show.at = 0; show.since = 0; };
+  const enter = form => { show.form = form; show.at = 0; show.since = 0; show.jump = false; };
   show.at++; show.since++;
-  if (ask.song) { show.id = ask.song; show.jump = false; enter(0); }
+  if (ask.song) { show.id = ask.song; enter(0); }
   const song = show.songs[show.id], length = () => song.sections[song.form[show.form]].bars;
   if (show.section === null) enter(0);
-  else if (!ask.song && ask.section) { show.jump = false; enter((show.form + 1) % song.form.length); }
-  else if (!ask.song && show.jump && show.since >= MOST) { show.jump = false; enter(song.form.indexOf('lead')); }
+  else if (!ask.song && ask.section) enter((show.form + 1) % song.form.length);
+  else if (!ask.song && show.jump && show.since >= MOST) enter(song.form.indexOf('lead'));
   else if (show.at >= length()) enter((show.form + 1) % song.form.length);
   show.section = song.form[show.form];
-  if (show.section === 'lead' && show.at === 0) show.jump = false;
   const seconds = 240 / song.bpm;
   return { bar: show.bar, song: show.id, section: show.section, at: show.at, of: length(), order: [...show.order], out: [...show.out], leader: show.leader, up: show.up, seconds, events: fillBar(show, song, seconds) };
 }
@@ -115,7 +114,7 @@ function fillBar(show, song, seconds) {
   const { steps } = song, step = seconds / steps, part = song.sections[show.section], i = show.at, { leader, up } = show, events = [], lead = show.section === 'lead';
   const line = (who, voice, text, shift = 0) => {
     for (const n of parseBar(text, steps)) {
-      const takes = who === 'guitar' && voice === 'rhythm' ? 2 : 1;       // the rhythm guitar is played twice, for left and right
+      const takes = voice === 'rhythm' ? 2 : 1;       // the rhythm guitar is played twice, for left and right
       events.push({ ...n, part: who, voice, notes: n.notes.map(k => k + up + shift), long: n.long * step, step: n.at,
         takes: Array.from({ length: takes }, (_, take) => ({ at: Math.max(0, n.at * step + drift(show, who) + take * 0.007), force: touch(show, `${who}${voice}${take}`, n.hard ? 1 : 0.86) })) });
     }

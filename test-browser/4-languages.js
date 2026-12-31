@@ -11,7 +11,8 @@ async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); for (let i
   // Then the end of the race.
   T.ahead(1e9); await wait(3400); for (let i = 0; i < 100 && T.state === 'playing'; i++) await wait(100); if (T.state !== 'won') errs.push(`no end: ${T.state}`);
 
-  const lines = e => { const range = document.createRange(); range.selectNodeContents(e); return new Set([...range.getClientRects()].filter(r => r.width).map(r => Math.round(r.bottom / 8))).size; };
+  // Letters of two fonts on one line have boxes of different heights: a new line is one that begins below the one before.
+  const lines = e => { const range = document.createRange(); range.selectNodeContents(e); let n = 0, end = -1e9; for (const r of [...range.getClientRects()].filter(r => r.width).sort((a, b) => a.top - b.top)) if (r.top > end - 4) { n++; end = r.bottom; } return n; };
   for (const id of ['over', 'title', 'season', 'garage', 'options', 'paused', 'help']) {
     const page = ['season', 'garage'].includes(id); if (id === 'options') $('to-options').click(); else if (page) T.openPage(id); else T.showScreen(id); await wait(30); const box = document.querySelector(`#${page ? 'title' : id} > div`), text = box.textContent;
     if (!box.offsetParent && !box.getClientRects().length) errs.push(`${id} doesn't show`);

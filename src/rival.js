@@ -45,7 +45,7 @@ export function think(driver, racer, dt, race = null) {
 // Ten times a second: who and what is near, which side to take, and whether to fire.
 function survey(driver, racer, race) {
   const { road, van, at } = racer, { ways, roll } = driver, pace = speedOf(van), line = lineAt(road, at.s + pace * 0.5).across, half = at.piece.half - 1.5;
-  const ahead = r => { const d = (r.at.s - at.s) / road.length; return (d - Math.round(d)) * road.length; }, others = race.racers.filter(r => r !== racer && !r.down && Math.abs(r.van.y - van.y) < 3).map(r => ({ r, far: ahead(r), across: r.at.across - at.across }));
+  const ahead = r => { const d = (r.at.s - at.s) / road.length; return (d - Math.round(d)) * road.length; }, others = race.racers.filter(r => !r.down && Math.abs(r.van.y - van.y) < 3).map(r => ({ r, far: ahead(r), across: r.at.across - at.across }));
   let side = 0; const next = others.filter(o => o.far > 0 && o.far < 16).sort((a, b) => a.far - b.far)[0], behind = others.filter(o => o.far < 0 && o.far > -14).sort((a, b) => b.far - a.far)[0];
   // Round whoever is slower and in the way, on the side with more room; or right into them.
   if (next) { const rush = pace - speedOf(next.r.van); if (ways.ram > 0.5 && next.far < 9) side = next.r.at.across - line; else if (rush > -1 && Math.abs(next.across) < 2.6) side = (next.r.at.across > 0 ? -1 : 1) * (1.6 + ways.shy) + (next.r.at.across - line); }
@@ -68,7 +68,7 @@ function shoot(driver, racer, race, others, behind) {
       if (fits && roll() < keen * 0.35) out.front = true;
     }
   }
-  if (ready('rear')) { const bend = !!at.piece.turn, close = behind && behind.far > -14; if (((close || (ways.corner > 0.5 && bend && place < 3)) && roll() < (ways.corner && !bend ? 0.05 : 0.22) * (0.4 + ways.eager)) || (ways.miner && Math.abs(at.across - lineAt(racer.road, at.s).across) < 0.8 && roll() < 0.05)) out.rear = true; }
+  if (ready('rear')) { const bend = !!at.piece.turn, close = !!behind; if (((close || (ways.corner > 0.5 && bend && place < 3)) && roll() < (ways.corner && !bend ? 0.05 : 0.22) * (0.4 + ways.eager)) || (ways.miner && Math.abs(at.across - lineAt(racer.road, at.s).across) < 0.8 && roll() < 0.05)) out.rear = true; }
   if (ready('boost')) {
     const straight = Math.abs(lineAt(racer.road, at.s + 8).bend) < 0.012 && Math.abs(lineAt(racer.road, at.s + 24).bend) < 0.02;
     if (arms.boost.kind === 'hop') { if (race.traps.some(t => t.kind !== 'hum' && Math.hypot(t.x - van.x, t.z - van.z) < 7 && Math.abs(turnTo(Math.atan2(t.z - van.z, t.x - van.x) - van.angle)) < 0.4) || race.shots.some(s => s.by !== racer.i && Math.hypot(s.x - van.x, s.z - van.z) < 9 && Math.abs(turnTo(Math.atan2(van.z - s.z, van.x - s.x) - s.angle)) < 0.3)) out.boost = roll() < 0.5; }

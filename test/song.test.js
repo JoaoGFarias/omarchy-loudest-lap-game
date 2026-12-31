@@ -151,3 +151,13 @@ test('the comparison: only runs that move in two ways count, and the longest win
   assert.deepEqual(S.alike(tune([0, 2, 5, 1], [0, 1, 2, 3]), tune([0, 2, 5, 1], [0, 1, 2, 4])), { share: 0.75, run: 3, tune: 4 }); assert.deepEqual(S.alike(tune([0, 2, 5, 20, 0, 1, 3, 7]), tune([0, 2, 5, 40, 0, 1, 3, 7])), { share: 0.5, run: 4, tune: 4 });
   assert.deepEqual(S.alike(tune([0, 1, 3, 7, 20, 0, 2, 5]), tune([0, 1, 3, 7, 40, 0, 2, 5])), { share: 0.5, run: 4, tune: 4 });
 });
+test('names and bars with something before or after them are refused, and spaces may be many', () => { for (const n of ['AC4', 'C44', 'C4 ']) assert.throws(() => S.midi(n), /no such note/); for (const w of ['?E2:2', 'E2:2?']) assert.throws(() => S.parseBar(w, 2), /can't read/); assert.equal(S.parseBar('E2   E2', 2).length, 2); });
+test('who is further back in the race is quieter', () => { assert.deepEqual(S.PLACE_DB, [1, -1.5, -3, -4]); });
+test('a new song, or a new section, settles the wish for a lead', () => {
+  const ids = Object.keys(SONGS), show = open(ids[0]); next(show, 2); S.askFront(show, 'keys'); S.nextBar(show); assert.equal(show.jump, true); S.askSong(show, ids[1]); assert.deepEqual(Array.from({ length: 7 }, () => S.nextBar(show).section), Array(7).fill('verse'));
+  const other = open(); next(other, 2); S.askFront(other, 'keys'); S.nextBar(other); S.askSection(other); assert.deepEqual(Array.from({ length: 7 }, () => S.nextBar(other).section), Array(7).fill('chorus'));
+});
+test('a crash later in the first bar does not replace the one at its start', () => {
+  const lines = { guitar: ['-:4'], bass: ['-:4'], keys: ['-:4'] }, part = { bars: 2, ...lines, tune: ['-:4'], drums: ['beat'], busy: ['beat'] }, songs = { x: { bpm: 120, steps: 4, form: ['verse'], sections: { verse: part }, kit: { beat: { crash: '..x.' }, fill: { kick: 'x...' } } } };
+  assert.deepEqual(S.nextBar(S.openShow(songs, 'x')).events.filter(e => e.voice === 'crash').map(e => e.step), [0, 2]);
+});

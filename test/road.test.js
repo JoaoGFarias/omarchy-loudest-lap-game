@@ -80,3 +80,7 @@ test('the line keeps off what is bad there all the time, and seeks a belt that c
   const across = things => { const r = road('s9 r s2 r s9 r s2 r', things); return r.line.filter(p => p.s > 60 && p.s < 72).map(p => p.across); };
   assert.ok(across([{ at: 5, side: 1, what: 'soft' }]).every(a => a <= -0.7)); assert.ok(across([{ at: 5, side: -1, what: 'hole' }]).every(a => a >= 0.7)); assert.ok(across([{ at: 5, side: 0, what: 'soft' }]).every(a => a >= 3)); assert.ok(across([{ at: 5, side: 1, what: 'belt', push: 9 }]).every(a => a >= 0.7)); assert.ok(across([{ at: 5, side: 1, what: 'belt', push: -9 }]).every(a => a <= -0.7)); assert.deepEqual(across([{ at: 5, side: 1, what: 'soft', last: true }, { at: 5, side: 0, what: 'dark' }, { at: 5, side: 1, what: 'belt', push: 9, last: true }]), across([]));
 });
+test('the line keeps off a belt that runs backwards, and does not mind a gust that does', () => {
+  const across = things => { const r = road('s9 r s2 r s9 r s2 r', things); return r.line.filter(p => p.s > 60 && p.s < 72).map(p => p.across); };
+  assert.ok(across([{ at: 5, side: 1, what: 'belt', push: -9 }]).every(a => a <= -0.7)); assert.ok(across([{ at: 5, side: -1, what: 'belt', push: -9 }]).every(a => a >= 0.7)); assert.deepEqual(across([{ at: 5, side: 1, what: 'gust', push: -9 }]), across([])); assert.deepEqual(across([{ at: 5, side: 1, what: 'belt', push: 0 }]), across([]));
+});

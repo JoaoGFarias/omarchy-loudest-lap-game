@@ -12,7 +12,8 @@
     "changes": 520,
     "failed": 503,
     "endless": 3,
-    "unnoticed": 14,
+    "unnoticed": 7,
+    "limits": 7,
     "ignored": 15,
     "fingerprint": "566241cf54fe",
     "date": "2026-12-31"
@@ -21,7 +22,8 @@
     "changes": 268,
     "failed": 252,
     "endless": 0,
-    "unnoticed": 16,
+    "unnoticed": 7,
+    "limits": 9,
     "ignored": 2,
     "fingerprint": "3cd11f01126d",
     "date": "2026-12-31"
@@ -30,7 +32,8 @@
     "changes": 74,
     "failed": 70,
     "endless": 0,
-    "unnoticed": 4,
+    "unnoticed": 2,
+    "limits": 2,
     "ignored": 2,
     "fingerprint": "8386ed8fd823",
     "date": "2026-12-31"

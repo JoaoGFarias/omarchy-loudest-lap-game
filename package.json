@@ -23,7 +23,8 @@
     "src/race.js",
     "src/rival.js",
     "src/cue.js",
-    "src/help.js"
+    "src/help.js",
+    "src/song.js"
   ],
   "mutation": {
     "src/season.js": [
