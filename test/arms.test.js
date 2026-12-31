@@ -52,3 +52,17 @@ test('what harms counts for whoever did it; without health the van stops, and co
   const x = b.van.x; run(race, 2); assert.equal(b.van.x, x); const seen = run(race, 0.6); assert.ok(whats(seen).includes('back')); assert.equal(b.health, 100); assert.ok(!b.wrecked); assert.equal(hurt(race, b, 10, 0), false, 'spared for a moment'); run(race, 1.7); assert.ok(hurt(race, b, 10));
   hurt(race, a, 200, a.i); assert.deepEqual([a.kills, a.hits, a.wrecks], [1, 2, 1], 'nobody scores against themselves'); hurt(race, b, 200); assert.equal(a.kills, 1); b.done = 1; b.safe = 0; b.down = 0; assert.equal(hurt(race, b, 5), false, 'nor after the finish'); rescue(race, a);
 });
+
+test('what is far above or below is not hit, on an upper road as on a lower one', () => {
+  const hits = (load, up, low = 0) => { const race = field([[20], [28]], [load]), [me, other] = race.racers; me.van.y += low; other.van.y += low + up; for (const r of race.racers) r.at = { ...r.at, y: r.van.y }; me.held = {}; fire(race, me, 'front'); return race.events.some(e => e.what === 'hurt'); };
+  assert.ok(hits({ front: 'blare' }, 0)); assert.ok(!hits({ front: 'blare' }, 3)); assert.ok(!hits({ front: 'blare' }, -3)); assert.ok(hits({ front: 'blare' }, 0, 6));
+  const shot = up => { const race = field([[20], [40]]); race.shots.push({ kind: 'shout', by: 0, age: 0, angle: spot(road, 30).angle, x: spot(road, 34).x, y: 0, z: spot(road, 34).z, n: spot(road, 34).piece.n }); Object.assign(race.racers[1].van, { y: up, vy: 0, air: up > 0 }); return whats(run(race, 0.1)).includes('hit'); }; assert.ok(shot(0)); assert.ok(!shot(4));
+});
+test('a howl goes for others only, and for nobody on another road above', () => {
+  const turned = (i, up) => { const race = field([[80], [90]]), p = spot(road, 20), q = spot(road, 32, 4); race.shots.push({ kind: 'howl', by: 0, age: 0, angle: p.angle, x: p.x, y: 0, z: p.z, n: p.piece.n }); const r = race.racers[i]; Object.assign(r.van, { x: q.x, z: q.z, y: up, air: up > 0 }); r.at = onRoad(road, q.x, q.z, q.piece.n); tick(race, [], DT); return Math.abs(race.shots[0].angle - p.angle) > 0.01; };
+  assert.ok(turned(1, 0)); assert.ok(!turned(0, 0)); assert.ok(!turned(1, 6));
+});
+test('nobody is hit by a shot of their own, and a shot breaks glass on its way', () => {
+  const race = field([[20], [90]]), p = spot(road, 20); race.shots.push({ kind: 'shout', by: 0, age: 0, angle: p.angle, x: p.x, y: 0, z: p.z, n: p.piece.n }); assert.ok(!whats(run(race, 0.05)).includes('hit'));
+  const glass = buildRoad({ id: 'x', road: 's9 r s2 r s9 r s2 r', things: [{ at: 5, side: 1, what: 'pane' }] }), other = newRace(glass, { field: [{ human: true }, {}] }); other.count = 0; const q = spot(glass, 52, 2.5); other.shots.push({ kind: 'shout', by: 0, age: 0, angle: q.angle, x: q.x, y: 0, z: q.z, n: q.piece.n }); run(other, 0.2); assert.ok(other.things[5][0].open);
+});

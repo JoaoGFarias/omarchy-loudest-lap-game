@@ -13,6 +13,18 @@
     "browser": "bash scripts/browser.sh"
   },
   "mutationParts": 4,
+  "mutationLimits": [
+    "src/road.js",
+    "src/motor.js",
+    "src/walls.js",
+    "src/steer.js",
+    "src/things.js",
+    "src/arms.js",
+    "src/race.js",
+    "src/rival.js",
+    "src/cue.js",
+    "src/help.js"
+  ],
   "mutation": {
     "src/season.js": [
       "test/season.test.js"

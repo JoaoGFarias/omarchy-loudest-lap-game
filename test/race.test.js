@@ -85,3 +85,23 @@ test('vans that meet hard harm each other, the lighter one more; a soft touch do
 test('a hard rail costs health, where there are weapons', () => { const hit = arms => { const race = many(2, { arms }), [a] = race.racers; a.van.angle += Math.PI / 2; a.van.vx = Math.cos(a.van.angle) * 20; a.van.vz = Math.sin(a.van.angle) * 20; for (let k = 0; k < 60; k++) tick(race, [], DT); return a.health; }; assert.ok(hit(true) < 95); assert.equal(hit(false), 100); });
 test('charges are full again at the line', () => { const race = many(2), [a] = race.racers; a.arms.front.left = 0; a.way = road.length - 0.01; a.at = onRoad(road, a.van.x, a.van.z, a.at.piece.n); a.van.vx = 20 * Math.cos(a.van.angle); a.van.vz = 20 * Math.sin(a.van.angle); for (let k = 0; k < 5; k++) tick(race, [], DT); assert.equal(a.lap, 1); assert.equal(a.arms.front.left, 3); });
 test('changed parts stand in for the van\'s kind', () => { const tune = { ...M_.VANS.stopgap, health: 140, sure: true }, race = many(1, { field: [{ tune }] }); assert.equal(race.racers[0].health, 140); assert.ok(race.racers[0].van.sure); });
+
+test('a field as it stands before the start', () => {
+  const race = newRace(road, { field: [{}, { human: true, part: 'bass', name: 'dov' }, {}] }); assert.equal(race.changed, false); assert.deepEqual(race.order, [0, 1, 2]);
+  assert.deepEqual(race.racers.map(r => [r.part, r.name, r.human]), [['guitar', '', false], ['bass', 'dov', true], ['guitar', '', false]]); assert.equal(newRace(road).racers[0].human, true);
+});
+test('a click comes exactly on the beat', () => { const race = newRace(road, { pulse: 0.5 }), seen = []; for (let k = 0; k < 4 * COUNT + 1; k++) { tick(race, [], 0.125); seen.push(...race.events.splice(0).map(e => [k, e.n])); } assert.deepEqual(seen.slice(1), Array.from({ length: COUNT }, (_, i) => [4 * i + 3, COUNT - 1 - i])); });
+test('only a race of several laps and several vans changes on its last lap', () => {
+  const after = (laps, n, lap) => { const race = newRace(road, { laps, field: Array.from({ length: n }, () => ({ human: true })) }); race.count = 0; race.racers[0].lap = lap; tick(race, [], DT); return race.changed; };
+  assert.equal(after(1, 2, 0), false); assert.equal(after(4, 1, 3), false); assert.equal(after(4, 2, 3), true); assert.equal(after(4, 2, 2), false);
+});
+test('without arms nothing is fired and nothing hurts', () => {
+  const at = arms => { const race = newRace(road, { field: [{ human: true }, { human: true }], arms }); race.count = 0; const [r] = race.racers, p = spot(road, 14, 2.5); Object.assign(r.van, { x: p.x, y: p.y, z: p.z, angle: p.angle + Math.PI / 2, vx: -Math.sin(p.angle) * 24, vz: Math.cos(p.angle) * 24 }); r.at = onRoad(road, p.x, p.z, p.piece.n); r.way = 14; const seen = []; for (let k = 0; k < 40; k++) { tick(race, [{ front: true }], DT); seen.push(...race.events.splice(0).map(e => e.what)); } return [seen.includes('fire'), seen.includes('knock'), r.health < r.full]; };
+  assert.deepEqual(at(true), [true, true, true]); assert.deepEqual(at(false), [false, true, false]);
+});
+test('whoever has finished drives on, and no more laps are counted', () => { const me = started(road, { laps: 1 }); put(me, road.length - 0.1, 20); me.way = road.length - 0.1; me.lapTime = 9; go(me, { gas: 1 }, 0.1); assert.equal(me.times.length, 1); const { done } = me; assert.ok(done !== null); me.way = road.length * 2 + 1; go(me, { gas: 1 }, 0.1); assert.equal(me.times.length, 1); assert.equal(me.done, done); });
+test('a ghost is for one van alone, and only people are recorded', () => {
+  const lap = n => { const race = newRace(road, { field: Array.from({ length: n }, (_, i) => ({ human: !i })) }); race.count = 0; for (const r of race.racers) { r.way = road.length - 0.01; r.at = onRoad(road, ...(({ x, z, piece }) => [x, z, piece.n])(spot(road, 3 + r.i * 8))); const p = spot(road, 3 + r.i * 8); Object.assign(r.van, { x: p.x, y: p.y, z: p.z, angle: p.angle, vx: Math.cos(p.angle) * 10, vz: Math.sin(p.angle) * 10 }); } for (let k = 0; k < 30; k++) tick(race, [], DT); return race.racers; };
+  const [alone] = lap(1), [first, second] = lap(2); assert.equal(alone.times.length, 1); assert.ok(alone.ghost); assert.equal(first.times.length, 1); assert.equal(first.ghost, null); assert.ok(first.tape.list.length > 0); assert.equal(second.tape.list.length, 0);
+});
+test('nobody comes back on a tile where something stands or gapes', () => { for (const what of ['hole', 'crust', 'rake', 'blade', 'pane']) assert.equal(gateBefore(buildRoad({ id: 'x', road: 's9 r s2 r s9 r s2 r', things: [{ at: 5, side: 1, what, beats: 8 }] }), 5).n < 5, true, what); });

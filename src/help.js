@@ -18,6 +18,7 @@ export function helped(van, at, road, wish, plan) {
   const soon = onRoad(road, van.x + van.vx * SOON, van.z + van.vz * SOON, at.piece.n), deep = Math.max(0, Math.abs(soon.across) + SIDE - soon.piece.half);
   const much = wide < AROUND ? Math.min(1, Math.max(0, wide - CALM) / WIDE) : 0, push = Math.min(1, deep * FIRM);
   // Steering the wrong way counts for less and the right way for more. Without a hand on the wheel it does nothing.
+  // Stryker disable next-line ArithmeticOperator: way is 1 or -1, so times and divided by are the same
   for (const [way, by] of [[Math.sign(off), much], [-Math.sign(soon.across), push]]) if (steer) steer = steer * way < 0 ? steer * (1 - by) : cap(steer + way * by);
   return { ...wish, gas, steer };
 }

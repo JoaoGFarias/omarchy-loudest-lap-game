@@ -39,3 +39,16 @@ test('the last lap brings something and takes something, once, and not for a van
   const alone = at5(things); alone.racers[0].lap = 3; run(alone, DT * 3); assert.ok(!alone.changed); const from = at5(things, { changed: true }); assert.ok(from.changed && !from.things[5][0].hidden); assert.deepEqual(from.events, []); const none = at5([{ what: 'soft' }]); none.events = []; T.change(none); assert.deepEqual(none.events, []);
 });
 test('without rails one can fall off, and nobody comes back where something stands in the way', () => { const race = at5([{ what: 'open' }, { what: 'open', at: 6 }], { across: 4, s: 61 }); race.racers[0].van.vz = 16; assert.ok(whats(run(race, 1.2)).includes('fell')); const { road } = at5([{ what: 'rake', beats: 8 }, { what: 'open', at: 4 }, { what: 'hole', at: 7 }]); assert.equal(gateBefore(road, 5).n, 3); assert.equal(gateBefore(road, 6).n, 3); assert.equal(gateBefore(road, 8).n, 8); });
+
+test('only a crust that broke is a hole: broken glass is not', () => { const race = at5([{ what: 'pane' }]), at = { ...spot(race.road, 55, 2.5), across: 2.5, piece: race.road.pieces[5] }; race.things[5][0].open = true; assert.ok(!T.holeAt(race, at)); race.things[5][0].what = 'crust'; assert.ok(T.holeAt(race, at)); });
+test('an upper road is as good as a lower one', () => { const road = buildRoad({ id: 'x', road: 's3 u u s7 r s2 r s5 d d s5 r s2 r', things: [{ at: 7, side: 1, what: 'cash' }] }), race = newRace(road, { pulse: 1, arms: true }); race.count = 0; const from = road.pieces[7].s; put(race, 0, from, 2.5, 20); assert.ok(race.racers[0].at.y > 1.5); assert.ok(whats(run(race, 0.6)).includes('cash')); });
+test('a blade pushes away from its side, an arm the way it sweeps', () => {
+  const pushed = (thing, across, time) => { const race = at5([thing], { across, s: 65, pace: 4 }), [r] = race.racers; race.time = time; r.van.vx = 0; r.van.vz = 0; T.meetThings(race, r, r.at, DT, () => {}); return Math.round(r.van.vz * Math.sign(spot(race.road, 65, 1).z - spot(race.road, 65, 0).z)); };
+  assert.equal(pushed({ what: 'blade', beats: 8, side: 1 }, 2.5, 0.4), -5); assert.equal(pushed({ what: 'blade', beats: 8, side: -1 }, -2.5, 0.4), 5);
+  const race = at5([{ what: 'rake', side: 0, beats: 8 }]), half = race.road.pieces[5].half, arm = time => T.sweep(race, { beats: 8 }, half, time); assert.equal(pushed({ what: 'rake', side: 0, beats: 8 }, arm(1), 1), -5); assert.equal(pushed({ what: 'rake', side: 0, beats: 8 }, arm(3), 3), 5); assert.equal(pushed({ what: 'rake', side: 0, beats: 8 }, arm(2.4), 2.4), 5);
+});
+test('glass says where it broke; what stands beside the road does nothing to whoever is off it; and an arm harms nobody in a race without arms', () => {
+  const race = at5([{ what: 'pane' }], { across: 2.5 }), broke = run(race, 0.7).find(e => e.what === 'glass'); assert.deepEqual([broke.n, broke.side], [5, 1]);
+  const gust = off => { const r = at5([{ what: 'gust', push: 40, beats: 8 }], { s: 63, pace: 10 }), [me] = r.racers; me.off = off; me.van.y = 0.5; run(r, 0.1); return Math.abs(me.at.across); }; assert.ok(gust(false) > 0.01); assert.ok(gust(true) < 1e-6);
+  const hit = arms => { const r = at5([{ what: 'rake', side: 0, beats: 8 }], { across: 3, arms }); assert.ok(whats(run(r, 0.7)).includes('struck')); return r.racers[0].health < r.racers[0].full; }; assert.ok(hit(true)); assert.ok(!hit(false));
+});

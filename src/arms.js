@@ -72,7 +72,6 @@ export function shotsOn(race, dt) {
   });
   race.traps = race.traps.filter(t => {
     const a = ARMS[t.kind]; t.age += dt; if (t.age > a.life) return false;
-    if (t.kind === 'hum') return true;
     for (const r of racers) {
       if (r.down || r.van.air || (r.i === t.by && t.age < 1.5) || !near(r.van, t.x, t.y, t.z, a.size)) continue;
       if (t.kind === 'spill') { if (!r.van.sure) { if (!(r.slip > 0)) race.events.push({ what: 'slip', who: r.i, by: t.by }); r.slip = a.slip; r.from = t.by; } continue; }

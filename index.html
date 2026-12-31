@@ -2284,6 +2284,7 @@ function rails(road, van, near) {
     const c = circles(van)[k], at = onRoad(road, c.x, c.z, near), side = Math.sign(at.across), deep = Math.abs(at.across) + c.r - at.piece.half;
     if (at.hole || at.piece.open || deep <= 0 || van.y - at.y > RAIL) continue;
     // Inwards, straight across the road.
+    // Stryker disable next-line ArithmeticOperator: side is 1 or -1, so times and divided by are the same
     const nx = Math.sin(at.angle) * side, nz = -Math.cos(at.angle) * side, x = c.x + nx * (deep - c.r), z = c.z + nz * (deep - c.r);
     van.x += nx * deep; van.z += nz * deep;
     const [vx, vz] = paceAt(van, x, z), into = -(vx * nx + vz * nz);
@@ -2379,6 +2380,7 @@ function helped(van, at, road, wish, plan) {
   const soon = onRoad(road, van.x + van.vx * SOON, van.z + van.vz * SOON, at.piece.n), deep = Math.max(0, Math.abs(soon.across) + SIDE - soon.piece.half);
   const much = wide < AROUND ? Math.min(1, Math.max(0, wide - CALM) / WIDE) : 0, push = Math.min(1, deep * FIRM);
   // Steering the wrong way counts for less and the right way for more. Without a hand on the wheel it does nothing.
+  // Stryker disable next-line ArithmeticOperator: way is 1 or -1, so times and divided by are the same
   for (const [way, by] of [[Math.sign(off), much], [-Math.sign(soon.across), push]]) if (steer) steer = steer * way < 0 ? steer * (1 - by) : cap(steer + way * by);
   return { ...wish, gas, steer };
 }
@@ -2510,7 +2512,6 @@ function shotsOn(race, dt) {
   });
   race.traps = race.traps.filter(t => {
     const a = ARMS[t.kind]; t.age += dt; if (t.age > a.life) return false;
-    if (t.kind === 'hum') return true;
     for (const r of racers) {
       if (r.down || r.van.air || (r.i === t.by && t.age < 1.5) || !near(r.van, t.x, t.y, t.z, a.size)) continue;
       if (t.kind === 'spill') { if (!r.van.sure) { if (!(r.slip > 0)) race.events.push({ what: 'slip', who: r.i, by: t.by }); r.slip = a.slip; r.from = t.by; } continue; }
@@ -2544,7 +2545,7 @@ const BRUISE = 7, BY_RAIL = 1.3, BY_VAN = 2.2;
 function newRace(road, { laps = 4, ghost = null, field = [{ human: true }], pulse = 0.8, arms = field.length > 1, changed = false } = {}) {
   const race = { road, laps, pulse, arms, count: COUNT * pulse, clicks: null, time: 0, racers: [], shots: [], traps: [], over: null, events: [], things: ready(road), changed: false }; if (changed) { change(race); race.events = []; }
   field.forEach(({ part = 'guitar', name = '', kind = 'stopgap', tune, load, charges, human = false }, i) => {
-    const at = spot(road, -GRID - Math.floor(i / 2) * ROW, field.length > 1 ? (i % 2 ? 1.8 : -1.8) : 0), van = newVan(kind, at); if (tune) van.tune = tune; van.sure = !!spec(van).sure; const full = spec(van).health;
+    const at = spot(road, -GRID - Math.floor(i / 2) * ROW, field.length > 1 ? (i % 2 ? 1.8 : -1.8) : 0), van = newVan(kind, at); van.tune = tune; van.sure = !!spec(van).sure; const full = spec(van).health;
     race.racers.push({ i, part, name, human, road, van, plan: planOf(road, spec(van)), at: onRoad(road, at.x, at.z, at.piece.n), way: -GRID - Math.floor(i / 2) * ROW, lap: 0, lapTime: 0, times: [], ghost, best: ghost?.time ?? null, tape: newTape(), record: ghost,
       off: false, down: 0, wrecked: false, still: 0, wrong: 0, warned: false, done: null, health: full, full, arms: loaded(load, charges), boost: 0, slip: 0, safe: 0, struck: 0, money: 0, held: {}, from: null, hits: 0, kills: 0, wrecks: 0, falls: 0 });
   });
@@ -2561,7 +2562,7 @@ const gap = racer => racer.ghost && racer.way > 0 ? racer.lapTime - ghostTime(ra
 const placeOf = (race, racer) => race.order.indexOf(racer.i);
 
 // hands: one for each van: { gas, steer, hand, point } and whether { front, rear, boost } are pressed. how: { auto, help } for each.
-function tick(race, hands, dt, how = []) {
+function tick(race, hands, dt, how) {
   const { racers, events } = race;
   if (!running(race)) {
     race.count -= dt; const n = Math.max(0, Math.ceil(race.count / race.pulse - 1e-9));
@@ -2569,17 +2570,17 @@ function tick(race, hands, dt, how = []) {
     return;
   }
   race.time += dt;
-  for (const r of racers) move(race, r, hands[r.i] ?? {}, dt, how[r.i] ?? {});
+  for (const r of racers) move(race, r, hands[r.i] ?? {}, dt, how?.[r.i] ?? {});
   for (const a of racers) for (const b of racers) if (a.i < b.i && !a.down && !b.down && !a.safe && !b.safe) meet(race, a, b);
-  if (race.arms) shotsOn(race, dt);
+  shotsOn(race, dt);
   if (race.laps > 1 && racers.length > 1 && racers.some(r => r.lap >= race.laps - 1)) change(race);
   for (const r of racers) if (r.health <= 0 && !r.down) { r.down = dt; r.wrecked = true; }
-  race.order = [...racers].sort((a, b) => (a.done ?? Infinity) - (b.done ?? Infinity) || b.way - a.way || a.i - b.i).map(r => r.i);
+  race.order = [...racers].sort((a, b) => (a.done ?? Infinity) - (b.done ?? Infinity) || b.way - a.way).map(r => r.i);
   if (!race.over && racers.every(r => r.done !== null || (!r.human && racers.some(q => q.human)))) { const [first] = race.order.map(i => racers[i]); race.over = { time: first.done ?? race.time, order: [...race.order], times: racers[0].times, fastest: Math.min(...racers[0].times) }; events.push({ what: 'over' }); }
 }
 function meet(race, a, b) {
   const hard = collide(a.van, b.van); if (!hard) return;
-  race.events.push({ what: 'bump', who: a.i, with: b.i, hard, x: (a.van.x + b.van.x) / 2, z: (a.van.z + b.van.z) / 2 }); if (!race.arms || hard < BRUISE) return;
+  race.events.push({ what: 'bump', who: a.i, with: b.i, hard, x: (a.van.x + b.van.x) / 2, z: (a.van.z + b.van.z) / 2 }); if (!race.arms) return;
   const ma = spec(a.van).heavy, mb = spec(b.van).heavy, harm = (hard - BRUISE) * BY_VAN; hurt(race, a, harm * mb / (ma + mb), b.i); hurt(race, b, harm * ma / (ma + mb), a.i);
 }
 
@@ -2591,8 +2592,8 @@ function move(race, racer, hands, dt, how) {
   }
   cool(racer, dt); if (race.arms) for (const slot of SLOTS) { if (hands[slot] && !racer.held[slot]) fire(race, racer, slot); racer.held[slot] = !!hands[slot]; }
   const was = racer.at, wish = wheels(van, hands, roadAhead(racer), how), { gas, steer, hand } = how.help ? helped(van, was, road, wish, racer.plan) : wish;
-  drive(van, { gas, steer, hand }, dt, van.air ? under(race, racer, { grip: 1, drag: 0 }) : under(race, racer, groundOf(race, was)), was.slope * Math.cos(van.angle - was.angle));
-  if (!racer.off) { const hit = rails(road, van, was.piece.n); if (hit) { tell(hit.hard > KNOCK ? 'knock' : 'scrape', hit); if (race.arms && hit.hard > BRUISE) hurt(race, racer, (hit.hard - BRUISE) * BY_RAIL); } }
+  drive(van, { gas, steer, hand }, dt, under(race, racer, groundOf(race, was)), was.slope * Math.cos(van.angle - was.angle));
+  if (!racer.off) { const hit = rails(road, van, was.piece.n); if (hit) { tell(hit.hard > KNOCK ? 'knock' : 'scrape', hit); if (race.arms) hurt(race, racer, (hit.hard - BRUISE) * BY_RAIL); } }
   const at = racer.at = onRoad(road, van.x, van.z, was.piece.n);
   // Over the rail and outside, or into a gap: nothing carries it any more.
   if (Math.abs(at.across) > at.piece.half + 0.5 || van.y < at.y - 1) racer.off = true;

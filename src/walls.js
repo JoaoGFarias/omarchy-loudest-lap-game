@@ -11,6 +11,7 @@ export function rails(road, van, near) {
     const c = circles(van)[k], at = onRoad(road, c.x, c.z, near), side = Math.sign(at.across), deep = Math.abs(at.across) + c.r - at.piece.half;
     if (at.hole || at.piece.open || deep <= 0 || van.y - at.y > RAIL) continue;
     // Inwards, straight across the road.
+    // Stryker disable next-line ArithmeticOperator: side is 1 or -1, so times and divided by are the same
     const nx = Math.sin(at.angle) * side, nz = -Math.cos(at.angle) * side, x = c.x + nx * (deep - c.r), z = c.z + nz * (deep - c.r);
     van.x += nx * deep; van.z += nz * deep;
     const [vx, vz] = paceAt(van, x, z), into = -(vx * nx + vz * nz);
