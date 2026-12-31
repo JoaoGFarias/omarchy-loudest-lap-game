@@ -102,7 +102,7 @@ export function think(driver, racer, dt, race = null) {
 // Ten times a second: who and what is near, which side to take, and whether to fire.
 function survey(driver, racer, race) {
   const { road, van, at } = racer;
-  const { ways, roll } = driver;
+  const { ways } = driver;
   const pace = speedOf(van);
   const line = lineAt(road, at.s + pace * 0.5).across;
   const half = at.piece.half - 1.5;

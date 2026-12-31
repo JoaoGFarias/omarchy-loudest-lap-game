@@ -6654,7 +6654,7 @@ function think(driver, racer, dt, race = null) {
 // Ten times a second: who and what is near, which side to take, and whether to fire.
 function survey(driver, racer, race) {
   const { road, van, at } = racer;
-  const { ways, roll } = driver;
+  const { ways } = driver;
   const pace = speedOf(van);
   const line = lineAt(road, at.s + pace * 0.5).across;
   const half = at.piece.half - 1.5;
@@ -9545,6 +9545,82 @@ const SMOKE = blendOf(FG, BG, 0.35);
 
 // How loud something is: all of it at the wheel, less and less far from it.
 const nearby = (x, z) => seats.reduce((m, { me: { van } }) => Math.max(m, clamp(1.15 - Math.hypot(van.x - x, van.z - z) / 45, 0, 1)), 0);
+function countHeard(event) {
+  countdown(event.n);
+  if (event.n) {
+    noise(0.03, 0.5, 6000);
+    sound(1900, 0.04, 'triangle', 1500, 0.3);
+    if (event.n === COUNT) tell(say('ready'));
+  } else {
+    urge(say('go'));
+    herald(say('go'), 0.9);
+    sound(880, 0.35, 'square', 880, 0.08);
+  }
+}
+
+function landed(event, model, closeness, rattle, van) {
+  const k = clamp(event.hard / 12, 0.2, 1);
+  model.press = -k;
+  if (closeness > 0.1) {
+    noise(0.18 + k * 0.12, (0.35 + k * 0.4) * closeness, 260);
+    sound(95, 0.2, 'sine', 42, 0.4 * k * closeness);
+  }
+  rattle(0.32 * k);
+  puff(van.x, van.y + 0.2, van.z, 8 + 14 * k, DUST, { speed: 5 * k + 1.5, size: 0.55, rise: 1, vx: van.vx * 0.3, vz: van.vz * 0.3 });
+}
+
+function knocked(event, closeness, rattle, one, van) {
+  const k = clamp(event.hard / 14, 0.15, 1);
+  if (closeness > 0.1) {
+    noise(0.1 + k * 0.1, (0.25 + k * 0.4) * closeness, event.what === 'bump' ? 600 : 900);
+    sound(170, 0.12, 'square', 70, 0.1 * k * closeness);
+  }
+  rattle(0.4 * k);
+  if (event.what === 'bump' && isMe(event.with) && one && !calm()) shake = Math.max(shake, 0.3 * k);
+  puff(event.x, van.y + 0.9, event.z, 5 + 16 * k, SPARK, {
+    speed: 7 * k + 2,
+    size: 0.16,
+    grow: 0,
+    life: 0.35,
+    rise: 4,
+    fall: 14,
+    vx: van.vx * 0.4,
+    vz: van.vz * 0.4,
+  });
+}
+
+function shotEnds(event, closeness) {
+  puff(event.x, event.y + 1, event.z, event.what === 'hit' ? 16 : 6, SPARK, {
+    speed: 7,
+    size: 0.22,
+    grow: 0.4,
+    life: 0.45,
+    rise: 4,
+    fall: 8,
+  });
+  if (event.what === 'hit') {
+    noise(0.2, 0.5 * closeness, 1300);
+    sound(240, 0.22, 'sawtooth', 60, 0.16 * closeness);
+  }
+}
+
+function wrecked(event, closeness, rattle, van, seat, one, racer) {
+  noise(0.6, 0.8 * closeness, 420);
+  sound(160, 0.7, 'sawtooth', 38, 0.22 * closeness);
+  rattle(0.6);
+  puff(van.x, van.y + 1, van.z, 40, SMOKE, { speed: 6, size: 0.9, life: 1.5, rise: 3 });
+  puff(van.x, van.y + 1, van.z, 26, SPARK, { speed: 10, size: 0.2, grow: 0, life: 0.8, rise: 7, fall: 12 });
+  if (seat) {
+    const text = say('wrecked');
+    if (one) herald(text, 2.2);
+    urge(text);
+  } else if (isMe(event.by)) {
+    const text = say('youWrecked', { name: nameOf(racer) });
+    if (one) herald(text, 1.8);
+    tell(text);
+  }
+}
+
 function happen(event) {
   if (state === 'title') {
     if (event.what === 'land' && event.flew > 0.15) vans[event.who].press = -0.5;
@@ -9561,45 +9637,13 @@ function happen(event) {
     if (seat && !calm() && one) shake = Math.max(shake, k);
   };
   if (event.what === 'count') {
-    countdown(event.n);
-    if (event.n) {
-      noise(0.03, 0.5, 6000);
-      sound(1900, 0.04, 'triangle', 1500, 0.3);
-      if (event.n === COUNT) tell(say('ready'));
-    } else {
-      urge(say('go'));
-      herald(say('go'), 0.9);
-      sound(880, 0.35, 'square', 880, 0.08);
-    }
+    countHeard(event);
   }
   if (event.what === 'land' && event.flew > 0.15) {
-    const k = clamp(event.hard / 12, 0.2, 1);
-    model.press = -k;
-    if (closeness > 0.1) {
-      noise(0.18 + k * 0.12, (0.35 + k * 0.4) * closeness, 260);
-      sound(95, 0.2, 'sine', 42, 0.4 * k * closeness);
-    }
-    rattle(0.32 * k);
-    puff(van.x, van.y + 0.2, van.z, 8 + 14 * k, DUST, { speed: 5 * k + 1.5, size: 0.55, rise: 1, vx: van.vx * 0.3, vz: van.vz * 0.3 });
+    landed(event, model, closeness, rattle, van);
   }
   if (event.what === 'knock' || event.what === 'bump') {
-    const k = clamp(event.hard / 14, 0.15, 1);
-    if (closeness > 0.1) {
-      noise(0.1 + k * 0.1, (0.25 + k * 0.4) * closeness, event.what === 'bump' ? 600 : 900);
-      sound(170, 0.12, 'square', 70, 0.1 * k * closeness);
-    }
-    rattle(0.4 * k);
-    if (event.what === 'bump' && isMe(event.with) && one && !calm()) shake = Math.max(shake, 0.3 * k);
-    puff(event.x, van.y + 0.9, event.z, 5 + 16 * k, SPARK, {
-      speed: 7 * k + 2,
-      size: 0.16,
-      grow: 0,
-      life: 0.35,
-      rise: 4,
-      fall: 14,
-      vx: van.vx * 0.4,
-      vz: van.vz * 0.4,
-    });
+    knocked(event, closeness, rattle, one, van);
   }
   if (event.what === 'scrape') {
     model.scrape = 0.08;
@@ -9620,36 +9664,12 @@ function happen(event) {
     fireSound(event.kind, closeness);
   }
   if (event.what === 'hit' || event.what === 'miss') {
-    puff(event.x, event.y + 1, event.z, event.what === 'hit' ? 16 : 6, SPARK, {
-      speed: 7,
-      size: 0.22,
-      grow: 0.4,
-      life: 0.45,
-      rise: 4,
-      fall: 8,
-    });
-    if (event.what === 'hit') {
-      noise(0.2, 0.5 * closeness, 1300);
-      sound(240, 0.22, 'sawtooth', 60, 0.16 * closeness);
-    }
+    shotEnds(event, closeness);
   }
   if (event.what === 'slip' && closeness > 0.2) sound(700, 0.35, 'sine', 260, 0.12 * closeness);
   if (event.what === 'hurt' && seat && event.by !== null) rattle(0.15 + event.harm / 90);
   if (event.what === 'wreck') {
-    noise(0.6, 0.8 * closeness, 420);
-    sound(160, 0.7, 'sawtooth', 38, 0.22 * closeness);
-    rattle(0.6);
-    puff(van.x, van.y + 1, van.z, 40, SMOKE, { speed: 6, size: 0.9, life: 1.5, rise: 3 });
-    puff(van.x, van.y + 1, van.z, 26, SPARK, { speed: 10, size: 0.2, grow: 0, life: 0.8, rise: 7, fall: 12 });
-    if (seat) {
-      const text = say('wrecked');
-      if (one) herald(text, 2.2);
-      urge(text);
-    } else if (isMe(event.by)) {
-      const text = say('youWrecked', { name: nameOf(racer) });
-      if (one) herald(text, 1.8);
-      tell(text);
-    }
+    wrecked(event, closeness, rattle, van, seat, one, racer);
   }
   if (event.what === 'fell' && seat) {
     if (one) herald(say('fell'));
