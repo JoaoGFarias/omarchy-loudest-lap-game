@@ -33,7 +33,7 @@ const run = (cwd, tests, limit) => new Promise(done => {
 });
 function copy() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mutation-'));
-  for (const name of ['src', 'test', 'testlib', 'package.json']) fs.cpSync(path.join(project, name), path.join(dir, name), { recursive: true });
+  for (const name of ['src', 'test', 'testlib', 'scripts', 'package.json']) fs.cpSync(path.join(project, name), path.join(dir, name), { recursive: true });
   return dir;
 }
 
