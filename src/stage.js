@@ -1,6 +1,7 @@
 // ---- The band at work: tuning up, feeding it bar by bar, and what sounds now. The same for the race and the sound test. ----
 const DARK = PALETTE.mode === 'dark', clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const TINT = { guitar: 'red', bass: 'blue', drums: 'yellow', keys: 'green' }, AHEAD = 0.25, DECIDE = 0.12, RING = 2.6, PATIENCE = 2500;
+// The band's sounds are made for 48,000 samples a second, and a reverb takes no other rate than its context's: so the context is asked for that, whatever the loudspeakers use.
 const cellar = openCellar(NAME), pots = kitchen(48000, (name, samples) => cellar.keep(name, samples)), beat = { guitar: 0, bass: 0, drums: 0, keys: 0 };
 let hall = null, quietAt = 0, show_ = null, crew = null, nextAt = 0, bars = [], heard = null, loud = null, seenTo = 0, tone = GUITARS.includes(saved.get('guitar', '')) ? saved.get('guitar', '') : 'crunch', lates = 0, ending = 0;
 
@@ -18,7 +19,7 @@ function feed(dt, on, wait = 0, news = () => {}) {
   if (!crew) {
     if (!on) return;
     // The music has an audio context of its own: it may answer a little later than the clicks of the menus, and in return it doesn't stutter on a busy computer.
-    try { hall ??= new AudioContext({ latencyHint: 'playback' }); } catch { put_('tuning', say('noSound')); return; }
+    try { hall ??= new AudioContext({ latencyHint: 'playback', sampleRate: 48000 }); } catch { put_('tuning', say('noSound')); return; }
     crew = createBand(hall, pots.pantry, { guitar: tone }); loud = null; log('info', 'band', { rate: hall.sampleRate, delay: hall.baseLatency });
   }
   const audible = (on || ending > 0) && !_muted, now = hall.currentTime;
