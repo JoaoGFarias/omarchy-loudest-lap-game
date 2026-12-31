@@ -92,3 +92,62 @@ test('the comparison notices a riff in another key and at another speed', () => 
 test('no line of ours shares six notes with their rhythm, or a whole riff, with a famous one', () => {
   for (const r of likeness()) { assert.ok(r['same notes and rhythm'] < 6, JSON.stringify(r)); assert.ok(r['same notes and rhythm'] < r.of, JSON.stringify(r)); }
 });
+
+// A song small enough to check by hand: eight steps of a quarter second. `even` takes the chance out of the playing.
+const SMALL = { small: { bpm: 120, steps: 8, form: ['verse', 'lead', 'chorus'], kit: { beat: { kick: 'x...x...', snare: '..X.....', hat: 'x.x.x.x.' }, busy: { snare: 'xxxxxxxx' }, fill: { floor: '.x......' }, show: { crash: 'X.......', tom: '...x....' } },
+  sections: {
+    verse: { bars: 3, guitar: ['E2:8', 'F2:8'], bass: ['E1>:4 E1:4'], keys: ['-:4 C4,E4:4'], drums: ['beat'], busy: ['busy'], tune: ['E4:2 -:6', 'G4:8', 'A4:8'] },
+    lead: { bars: 2, guitar: ['A2:8'], bass: ['A1:8'], keys: ['A3:8'], drums: ['beat'], busy: ['busy'], stabs: { guitar: ['x -:7'], bass: ['B1 -:7'], keys: ['B3 -:7'] }, solos: { guitar: ['C5:8'], bass: ['C2:8'], keys: ['C6:8'], drums: ['show', 'busy'] } },
+    chorus: { bars: 1, guitar: ['D2:8'], bass: ['D1:8'], keys: ['D3:8'], drums: ['beat'], busy: ['busy'], tune: ['D4:8'] } } } };
+const even = (order, roll = 0.5) => { const show = S.openShow(SMALL, 'small', order && { order }); show.roll = () => roll; return show; };
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`), of = (bar, part, voice) => bar.events.filter(e => e.part === part && (!voice || e.voice === voice)), tones = (bar, part, voice) => of(bar, part, voice).map(e => e.notes);
+test('the dice', () => { const roll = S.dice(1), list = [roll(), roll(), roll()]; assert.deepEqual(list, [0.6270739405881613, 0.002735721180215478, 0.5274470399599522]); assert.equal(S.dice(-1)(), S.dice(4294967295)()); });
+test('one bar, note by note', () => {
+  const bar = S.nextBar(even()); assert.equal(bar.seconds, 2); assert.equal(bar.of, 3); assert.deepEqual(bar.out, []); assert.equal(bar.bar, 0);
+  assert.deepEqual(tones(bar, 'guitar', 'rhythm'), [[40]]); assert.deepEqual(tones(bar, 'guitar', 'solo'), [[64]]); assert.deepEqual(tones(bar, 'bass'), [[28], [28]]); assert.deepEqual(tones(bar, 'keys', 'keys'), [[60, 64]]);
+  const [one, two] = of(bar, 'bass'), keys = of(bar, 'keys')[0]; assert.deepEqual([one.voice, one.step, one.long, one.takes], ['bass', 0, 1, [{ at: 0, force: 1 }]]); assert.deepEqual([two.step, two.takes[0].at, two.takes[0].force], [4, 1, 0.86]); assert.deepEqual([keys.step, keys.long, keys.takes[0].at], [4, 1, 1]);
+  const { takes } = of(bar, 'guitar', 'rhythm')[0]; assert.equal(takes.length, 2); assert.equal(takes[0].at, 0); near(takes[1].at, 0.007); assert.equal(of(bar, 'guitar', 'solo')[0].takes.length, 1);
+  assert.deepEqual(of(bar, 'drums').map(e => [e.voice, e.step]).sort(), [['crash', 0], ['hat', 0], ['hat', 2], ['hat', 4], ['hat', 6], ['kick', 0], ['kick', 4], ['snare', 2]]); assert.equal(of(bar, 'drums', 'crash')[0].takes[0].force, 1); near(of(bar, 'drums', 'snare')[0].takes[0].at, 0.504); assert.equal(of(bar, 'drums', 'kick')[1].takes[0].at, 1);
+});
+test('an even hand: the second of two like strokes is a little harder, or softer when the first was hard', () => {
+  const hats = roll => of(S.nextBar(even(undefined, roll)), 'drums', 'hat').map(e => e.takes[0].force), [a, b, c] = hats(0.5); near(a, 0.8); near(b, 0.83); near(c, 0.8); const [d, e, f] = hats(1); near(d, 0.88); near(e, 0.85); near(f, 0.88); const [g, h] = hats(0); near(g, 0.72); near(h, 0.75);
+});
+test('how far each player strays from the beat', () => {
+  const late = S.nextBar(even(undefined, 1)), early = S.nextBar(even(undefined, 0)), at = (bar, part, voice, n = 0) => of(bar, part, voice)[n].takes[0].at;
+  near(at(late, 'guitar', 'rhythm'), 0.006); near(at(late, 'bass', 'bass', 1), 1.004); near(at(late, 'keys', 'keys'), 1.005); near(at(late, 'drums', 'kick', 1), 1.003); near(at(early, 'bass', 'bass', 1), 0.996); near(at(early, 'drums', 'kick', 1), 0.997); assert.equal(at(early, 'drums', 'kick'), 0); assert.equal(at(early, 'guitar', 'rhythm'), 0);
+});
+test('the bars of a section take turns, and its last one has the fill', () => {
+  const show = even(), bars = [1, 2, 3].map(() => S.nextBar(show)); assert.deepEqual(bars.map(b => tones(b, 'guitar', 'rhythm')[0][0]), [40, 41, 40]); assert.deepEqual(bars.map(b => tones(b, 'guitar', 'solo')[0][0]), [64, 67, 69]);
+  assert.deepEqual(bars.map(b => [...new Set(of(b, 'drums').map(e => e.voice))].sort().join()), ['crash,hat,kick,snare', 'hat,kick,snare', 'floor']);
+});
+test('who leads has the tune: the bass two octaves down, the drums busier, and nobody else', () => {
+  const lead = who => S.nextBar(even([who, ...S.PARTS.filter(p => p !== who)])); assert.deepEqual(tones(lead('bass'), 'bass', 'solo'), [[40]]); assert.deepEqual(tones(lead('keys'), 'keys', 'solo'), [[64]]); assert.deepEqual(tones(lead('keys'), 'guitar', 'solo'), []);
+  const drums = lead('drums'); assert.equal(of(drums, 'drums', 'snare').length, 8); assert.ok(!drums.events.some(e => e.voice === 'solo')); assert.equal(of(lead('keys'), 'drums', 'snare').length, 1);
+});
+test('the lead: the leader plays alone over the band, and for the drums the band only strikes', () => {
+  const lead = who => { const show = even([who, ...S.PARTS.filter(p => p !== who)]); S.nextBar(show); S.askSection(show); const bar = S.nextBar(show); assert.equal(bar.section, 'lead'); return [bar, S.nextBar(show)]; };
+  const band = bar => ['guitar', 'bass', 'keys'].map(p => of(bar, p).map(e => `${e.voice} ${e.notes}`).sort().join('; '));
+  assert.deepEqual(band(lead('guitar')[0]), ['rhythm 45; solo 72', 'bass 33', 'keys 57']); assert.deepEqual(band(lead('bass')[0]), ['rhythm 45', 'solo 36', 'keys 57']); assert.deepEqual(band(lead('keys')[0]), ['rhythm 45', 'bass 33', 'solo 84']); assert.deepEqual(band(lead('drums')[0]), ['rhythm ', 'bass 35', 'keys 59']);
+  const [one, two] = lead('drums'); assert.deepEqual(of(one, 'drums').map(e => [e.voice, e.step]), [['crash', 0], ['tom', 3]]); assert.equal(of(two, 'drums', 'snare').length, 8); assert.equal(of(lead('keys')[1], 'drums', 'floor').length, 1);
+});
+test('the last lap: two up for everybody, and hats on every step', () => {
+  const show = even(); S.askLastLap(show, true); const bar = S.nextBar(show); assert.deepEqual([tones(bar, 'guitar', 'rhythm')[0], tones(bar, 'keys')[0]], [[42], [62, 66]]); const hats = of(bar, 'drums', 'hat'); assert.deepEqual(hats.map(e => e.step), [0, 1, 2, 3, 4, 5, 6, 7]); assert.deepEqual(hats.filter(e => e.step % 2).map(e => e.takes[0].force < 0.5), [true, true, true, true]);
+});
+test('the form goes round, also when the next section is asked for, and a new song starts it over', () => {
+  const show = even(); assert.deepEqual(Array.from({ length: 7 }, () => S.nextBar(show)).map(b => b.section + b.at), ['verse0', 'verse1', 'verse2', 'lead0', 'lead1', 'chorus0', 'verse0']);
+  const asked = even(); assert.deepEqual([1, 2, 3, 4].map(() => { S.askSection(asked); return S.nextBar(asked).section; }), ['verse', 'lead', 'chorus', 'verse']);
+  const both = even(); next(both, 4); S.askSong(both, 'small'); S.askSection(both); const bar = S.nextBar(both); assert.equal(bar.section + bar.at, 'verse0');
+});
+test('a wish for the lead waits until four bars have gone by, and is forgotten with a new song', () => {
+  const show = open(); next(show, 2); S.askFront(show, 'keys'); assert.deepEqual([1, 2, 3].map(() => { const b = S.nextBar(show); return b.section + b.at; }), ['verse2', 'verse3', 'lead0']);
+  const fresh = open(); next(fresh, 5); S.askFront(fresh, 'keys'); S.askSong(fresh, 'depot'); assert.deepEqual(Array.from({ length: 7 }, () => { const b = S.nextBar(fresh); return b.section + b.at; }), ['verse0', 'verse1', 'verse2', 'verse3', 'verse4', 'verse5', 'verse6']);
+  const none = open(); for (const p of S.PARTS) S.wreck(none, p); next(none, 5); S.mend(none, 'keys'); const back = S.nextBar(none); assert.equal(back.leader, 'keys'); assert.equal(back.section + back.at, 'verse5');
+});
+test('the comparison: only runs that move in two ways count, and the longest wins', () => {
+  const tune = (notes, at = notes.map((_, i) => i)) => notes.map((note, i) => ({ note, at: at[i] }));
+  assert.deepEqual(S.shape(tune([5, 7, 4], [0, 1, 4])), [{ up: 2, gap: 1 }, { up: -3, gap: 3 }]);
+  assert.deepEqual(S.alike(tune([0, 2, 4, 6]), tune([0, 2, 4, 6])), { share: 0, run: 0, tune: 0 }); assert.deepEqual(S.alike(tune([0, 0, 2, 2]), tune([0, 0, 2, 2])), { share: 0, run: 0, tune: 0 });
+  assert.deepEqual(S.alike(tune([0, 2, 5]), tune([0, 2, 5])), { share: 1, run: 3, tune: 3 }); assert.deepEqual(S.alike(tune([9, 0, 2, 5]), tune([0, 2, 5, 6])), { share: 0.75, run: 3, tune: 3 });
+  assert.deepEqual(S.alike(tune([0, 2, 5, 1], [0, 1, 2, 3]), tune([0, 2, 5, 1], [0, 1, 2, 4])), { share: 0.75, run: 3, tune: 4 }); assert.deepEqual(S.alike(tune([0, 2, 5, 20, 0, 1, 3, 7]), tune([0, 2, 5, 40, 0, 1, 3, 7])), { share: 0.5, run: 4, tune: 4 });
+  assert.deepEqual(S.alike(tune([0, 1, 3, 7, 20, 0, 2, 5]), tune([0, 1, 3, 7, 40, 0, 2, 5])), { share: 0.5, run: 4, tune: 4 });
+});
