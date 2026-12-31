@@ -63,7 +63,7 @@ export function height(road, p, a) {
 }
 
 // Where a point is on the road: how far along, how far across, which piece. Only the pieces around `near` are
-// looked at, so a van on a bridge is never taken for one below it.
+// looked at, so a van on a bridge is never taken for one below it. past: how far outside the road it is.
 export function onRoad(road, x, z, near) {
   let best = null;
   for (let k = -2; k <= 2; k++) {
@@ -75,8 +75,8 @@ export function onRoad(road, x, z, near) {
     const past = Math.max(0, -a, a - p.long) + Math.max(0, Math.abs(across) - p.half);
     if (!best || past < best.past - 1e-9) best = { piece: p, a, across, past };
   }
-  const { piece, across } = best, a = Math.min(piece.long, Math.max(0, best.a));
-  return { piece, across, s: piece.s + a, angle: piece.angle + (piece.turn ? piece.turn * a / piece.radius : 0), ...height(road, piece, a), hole: piece.kind === 'j' };
+  const { piece, across, past } = best, a = Math.min(piece.long, Math.max(0, best.a));
+  return { piece, across, past, s: piece.s + a, angle: piece.angle + (piece.turn ? piece.turn * a / piece.radius : 0), ...height(road, piece, a), hole: piece.kind === 'j' };
 }
 // What is under the wheels there. A thing covers its side of the tile: side -1 left, 0 the middle, 1 right.
 export function groundAt(at) {

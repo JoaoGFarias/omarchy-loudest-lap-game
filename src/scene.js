@@ -58,9 +58,9 @@ function buildPlace(track, road) {
   // The widest open places inside the track: the first is for the landmark, the others for water and wrecks.
   const open = []; for (let k = 0; k < 4; k++) { let best = null; for (let x = box.x0; x <= box.x1; x += 3) for (let z = box.z0; z <= box.z1; z += 3) { const d = open.reduce((m, o) => Math.min(m, Math.hypot(o.x - x, o.z - z) - o.r * 0.9), off(x, z) - HALF - 1.5); if (!best || d > best.r) best = { x, z, r: d }; } open.push(best); }
   place_ = { g, road, box, still, off, open, over: null, towers: [], spin: [], roll, bridges: new Set() };
-  // A piece with road below it goes into bags of its own, which can turn to glass.
-  const cells = new Map(); for (const p of road.pieces) for (const c of cellsOf(p)) cells.set(c, [...cells.get(c) ?? [], p]);
-  place_.under = new Set(); for (const list of cells.values()) if (list.length > 1) { const top = list.reduce((a, b) => b.level > a.level ? b : a); place_.bridges.add(top.n); for (const p of list) if (p !== top) place_.under.add(p.n); }
+  // A piece that hides another part of the road from the camera, from above or from in front, goes into bags of its own,
+  // which can turn to glass. The camera looks from the south-east and rises 1.19 metres for each step of one east and one south.
+  place_.under = new Set(); for (const q of road.pieces) for (const [a, across] of [[0.1, 0], [0.5, -2.5], [0.5, 2.5], [0.9, 0]]) { const eye_ = spot(road, q.s + q.long * a, across); for (let t = 0; t < 8; t++) for (const p of road.pieces) if ((p.level || p.up) && Math.abs(p.n - q.n) > 2) { const at = onRoad(road, eye_.x + t, eye_.z + t, p.n); if (at.piece === p && at.past < 0.5 && at.y + 1 > eye_.y + 0.4 + t * 1.19) { place_.bridges.add(p.n); place_.under.add(q.n); } } }
   const glass = new Map(), over = bags(), thin = m => { if (!glass.has(m)) { const c = m.clone(); c.userData = m.userData; glass.set(m, c); } return glass.get(m); };
   for (const p of road.pieces) { const up = place_.bridges.has(p.n); layPiece(road, p, up ? { quad: (m, ...a) => over.quad(thin(m), ...a), put: (m, ...a) => over.put(thin(m), ...a) } : still, up); }
   place_.glass = [...glass.values()];
