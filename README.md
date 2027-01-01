@@ -11,6 +11,8 @@ A race for [Omarchy](https://omarchy.org) Game Vibes: a rock band races itself t
 - The band follows the race. Whoever is in front leads, a wrecked van plays nothing until it is back, and the last lap goes up a tone.
 - Every sound is worked out in code. On the first visit drums and bass start, and the guitar joins as soon as it is ready. Later visits find the sounds kept in the browser.
 
+**[Play in the browser](https://lantern-row-games.github.io/loudest-lap/)**, with nothing to install. It needs a keyboard, a mouse or a gamepad.
+
 ## Install
 
 ```bash
