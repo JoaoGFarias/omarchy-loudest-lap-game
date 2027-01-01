@@ -16,7 +16,7 @@ A race for [Omarchy](https://omarchy.org) Game Vibes: a rock band races itself t
 ## Install
 
 ```bash
-omarchy games vibes install https://github.com/JoaoGFarias/omarchy-loudest-lap-game.git
+omarchy games vibes install https://github.com/lantern-row-games/omarchy-loudest-lap-game.git
 ```
 
 The [walkthrough](docs/WALKTHROUGH.md) has every track, van and weapon. [STORY.md](docs/STORY.md) tells the story to its end, and [TECHNICAL.md](docs/TECHNICAL.md) how it is built.

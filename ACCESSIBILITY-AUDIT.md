@@ -12,7 +12,7 @@ The band follows the race. When a van gives up, its instrument falls silent unti
 
 ## Install and start
 
-Needs Omarchy. Install it with `omarchy games vibes install https://github.com/JoaoGFarias/omarchy-loudest-lap-game.git`. It then appears in Game Vibes as **Loudest Lap**, or starts with `omarchy games vibes launch loudest-lap`.
+Needs Omarchy. Install it with `omarchy games vibes install https://github.com/lantern-row-games/omarchy-loudest-lap-game.git`. It then appears in Game Vibes as **Loudest Lap**, or starts with `omarchy games vibes launch loudest-lap`.
 
 - **Options:** press **O** on the title or pause screen. There you set **Steering** (Turn, Point), **Throttle** (By hand, Automatic), **Driving help** (On, Off), **Race speed** (60 to 100%), **Ghost** (On, Off), **Language**, **Movement** (As the system says, Less, Full), **Glow** (On, Off; only shown with a dark theme), **Sound** and **Log**. **Esc** goes back. Changing the language reloads the game. Changing the race speed from the pause screen starts the race anew.
 - **Log:** Options, then **Log**, then **Show** or **Save as a file** (normally in Downloads).
