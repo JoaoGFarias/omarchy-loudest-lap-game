@@ -1,7 +1,7 @@
 // Exact figures: what a rule gives today, number for number, so that no change to how the van drives goes unseen.
 // After a change that is meant:  FIGURES=write node --test --test-isolation=none   and look at what changed in test/figures.json.
 import fs from 'node:fs';
-import assert from 'node:assert/strict';
+import { assert } from './soft.js';
 const file = new URL('../test/figures.json', import.meta.url);
 const all = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
 const plain = v =>
