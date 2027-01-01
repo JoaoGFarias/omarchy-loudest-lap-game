@@ -137,12 +137,12 @@ const THING_VIEWS = {
       o.castShadow = false;
       return o;
     });
-    site.view.live = (t, race) => {
+    site.view.live = (t, race, dt) => {
       const f = phase(race, t);
       const on = f < 0.5;
       const soon = f > 0.88;
       const lift = on ? 0 : soon ? 0.5 : 1.15;
-      for (const arm of socks) arm.rotation.x += (lift - arm.rotation.x) * 0.2;
+      for (const arm of socks) arm.rotation.x = calm() ? lift : THREE.MathUtils.damp(arm.rotation.x, lift, 13, dt); // as fast on every screen
       streaks.forEach((o, i) => {
         o.visible = on;
         o.position.z = Math.sign(t.push) * (((race.time * 1.6 + i * 0.37) % 1) * 2 - 1) * site.p.half;
