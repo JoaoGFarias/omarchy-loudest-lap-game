@@ -9,6 +9,7 @@
 | `src/tracks.js` | The five stops and twenty roads, as lines of letters, and what lies on them |
 | `src/road.js` | Turns the letters into pieces, distances, the racing line. The letters are explained at its top |
 | `src/things.js` | What stands and moves on a road, tile by tile |
+| `src/shared/motor.js` | How cars crash. The same in every game that has cars: this one hands it what is different, and never changes the file itself |
 | `src/motor.js`, `walls.js`, `steer.js`, `help.js` | How a van drives, hits, is steered, and is helped |
 | `src/arms.js` | The weapons |
 | `src/race.js` | A race of one to four vans, 120 steps a second. `tick` leaves what happened in `events` |

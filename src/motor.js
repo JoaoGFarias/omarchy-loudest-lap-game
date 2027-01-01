@@ -1,6 +1,7 @@
 // How vans move, slide, fly, land and hit each other. No drawing in here. Metres, seconds and radians; angle 0 looks
 // east, and angles grow clockwise as seen from above. A van is { kind, x, y, z, angle, vx, vy, vz, spin, air, ... }.
-// Grown out of Write-Off's motor.js.
+// Crashes come from shared/motor.js, which the other games with cars use as well.
+import { motor } from './shared/motor.js';
 
 // push: how hard it pulls away. top: its top speed. grip: how fast it stops sliding sideways. turn: how fast it turns.
 // health: the noise it can take. land: how much of a landing's loss it feels. sure: slicks and soft ground don't matter.
@@ -33,10 +34,10 @@ export const newVan = (kind, { x, y = 0, z, angle }) => ({
   loose: 0,
 });
 
-export const speedOf = van => Math.hypot(van.vx, van.vz);
-// How fast it goes the way it points (negative when it goes backwards), and how fast it slides to its right.
-export const ahead = van => van.vx * Math.cos(van.angle) + van.vz * Math.sin(van.angle);
-export const slide = van => van.vz * Math.cos(van.angle) - van.vx * Math.sin(van.angle);
+// Crashes are as in the other games with cars. Driving is this game's own, and so is who can't touch: one may fly over the other,
+// or a bridge is between them.
+const vans_ = motor({ spec, apart: (a, b) => Math.abs(a.y - b.y) > 1.8 });
+export const { speedOf, ahead, slide, circles, shove, paceAt, easeAt, collide } = vans_;
 
 // One step over the ground. gas -1..1 (against the way it goes, it brakes), steer -1..1, hand: the handbrake.
 // ground: { grip, drag } from the road, and push and top, times its own; hill: how steeply the way it points goes up.
@@ -94,67 +95,4 @@ export function fly(van, floor, dt) {
   van.vz *= lost;
   van.loose = 0.18;
   return hard;
-}
-
-// Three circles along a van stand for its body.
-export function circles(van) {
-  const { long, wide } = spec(van);
-  const r = wide / 2;
-  const reach = long / 2 - r;
-  const cos = Math.cos(van.angle);
-  const sin = Math.sin(van.angle);
-  return [reach, 0, -reach].map(d => ({ x: van.x + cos * d, z: van.z + sin * d, r }));
-}
-
-// A push at a point, which also turns the van.
-const inertia = van => {
-  const { long, wide, heavy } = spec(van);
-  return (heavy * (long * long + wide * wide)) / 12;
-};
-
-export function shove(van, x, z, px, pz) {
-  const { heavy } = spec(van);
-  van.vx += px / heavy;
-  van.vz += pz / heavy;
-  van.spin += ((x - van.x) * pz - (z - van.z) * px) / inertia(van);
-}
-
-export const paceAt = (van, x, z) => [van.vx - van.spin * (z - van.z), van.vz + van.spin * (x - van.x)];
-export const easeAt = (van, x, z, nx, nz) => {
-  const arm = (x - van.x) * nz - (z - van.z) * nx;
-  return 1 / spec(van).heavy + (arm * arm) / inertia(van);
-};
-
-// Two vans: parts them if they touch, and swaps their pushes. Returns how hard they met, or 0.
-export function collide(a, b) {
-  if (Math.abs(a.y - b.y) > 1.8) return 0; // one flies over the other, or a bridge is between them
-  let worst = null;
-  for (const p of circles(a))
-    for (const q of circles(b)) {
-      const dx = q.x - p.x;
-      const dz = q.z - p.z;
-      const d = Math.hypot(dx, dz) || 1e-6;
-      const deep = p.r + q.r - d;
-      if (deep > 0 && (!worst || deep > worst.deep))
-        worst = { deep, nx: dx / d, nz: dz / d, x: p.x + (dx / d) * p.r, z: p.z + (dz / d) * p.r };
-    }
-  if (!worst) return 0;
-  const { nx, nz, deep, x, z } = worst;
-  const ma = spec(a).heavy;
-  const mb = spec(b).heavy;
-  const share = mb / (ma + mb);
-  a.x -= nx * deep * share;
-  a.z -= nz * deep * share;
-  b.x += nx * deep * (1 - share);
-  b.z += nz * deep * (1 - share);
-  const [ax, az] = paceAt(a, x, z);
-  const [bx, bz] = paceAt(b, x, z);
-  const into = (ax - bx) * nx + (az - bz) * nz;
-  // Stryker disable EqualityOperator: with no closing speed the push is nothing, and 0 is returned either way
-  if (into <= 0) return 0;
-  // Stryker restore EqualityOperator
-  const push = (into * 1.3) / (easeAt(a, x, z, nx, nz) + easeAt(b, x, z, nx, nz));
-  shove(a, x, z, -nx * push, -nz * push);
-  shove(b, x, z, nx * push, nz * push);
-  return into;
 }
