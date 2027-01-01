@@ -692,7 +692,7 @@ function hush() {
 }
 
 // ---- One picture
-function draw(dt) {
+function draw(dt, rest = 0) {
   const going = state === 'playing';
   const title = state === 'title';
   document.body.classList.toggle('playing', going);
@@ -712,7 +712,7 @@ function draw(dt) {
   }
   const live = going || title;
   const step = live ? dt : 0;
-  const more = going && running(race) ? left : 0;
+  const more = going && running(race) ? left + (rest * STEP * tempo) / 100 : 0;
   race.racers.forEach((r, i) => drawVan(vans[i], r, step, more, live));
   drawGhost(going);
   drawArms(step);
