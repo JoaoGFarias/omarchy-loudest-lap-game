@@ -1,5 +1,4 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import { test, assert } from '../testlib/soft.js';
 import * as D from '../src/dsp.js';
 const RATE = 48000;
 const cook = g => {

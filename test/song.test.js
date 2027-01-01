@@ -1,5 +1,4 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import { test, assert } from '../testlib/soft.js';
 import * as S from '../src/song.js';
 import { SONGS } from '../src/songs.js';
 import { likeness } from '../scripts/riffs.mjs';

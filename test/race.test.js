@@ -1,5 +1,4 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import { test, assert } from '../testlib/soft.js';
 import * as M_ from '../src/motor.js';
 import { buildRoad, spot, onRoad } from '../src/road.js';
 import { newRace, tick, gap, running, rescue, gateBefore, roadAhead, placeOf, COUNT, GRID } from '../src/race.js';

@@ -1,5 +1,4 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import { test, assert } from '../testlib/soft.js';
 import { ARMS, SLOTS, KINDS, LOAD, CHARGES, loaded, reload, hurt, fire, under } from '../src/arms.js';
 import { newRace, tick, rescue } from '../src/race.js';
 import { buildRoad, spot, onRoad } from '../src/road.js';

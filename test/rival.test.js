@@ -1,5 +1,4 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import { test, assert } from '../testlib/soft.js';
 import { newDriver, think, easeFor, DRIVERS } from '../src/rival.js';
 import { newRace, tick } from '../src/race.js';
 import { buildRoad, spot, onRoad, lineAt } from '../src/road.js';

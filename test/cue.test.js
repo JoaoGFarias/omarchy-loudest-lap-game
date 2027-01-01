@@ -1,5 +1,4 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import { test, assert } from '../testlib/soft.js';
 import { conduct, closing, orderFor, partsOf, MINE, GHOST } from '../src/cue.js';
 import { openShow, nextBar, wanted, PARTS } from '../src/song.js';
 import { SONGS } from '../src/songs.js';

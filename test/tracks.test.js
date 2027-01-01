@@ -1,6 +1,5 @@
 // Every track, driven whole by drivers of every sort. Slower than the other tests: some 40 races.
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import { test, assert } from '../testlib/soft.js';
 import { TRACKS, STOPS, stopOf } from '../src/tracks.js';
 import { SONGS } from '../src/songs.js';
 import { buildRoad, faults, spot, lineAt } from '../src/road.js';

@@ -1,5 +1,4 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import { test, assert } from '../testlib/soft.js';
 import * as T from '../src/things.js';
 import { newRace, tick, gateBefore } from '../src/race.js';
 import { buildRoad, spot, onRoad, GROUND } from '../src/road.js';

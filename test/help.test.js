@@ -1,5 +1,4 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import { test, assert } from '../testlib/soft.js';
 import { helped } from '../src/help.js';
 import { planOf } from '../src/plan.js';
 import { buildRoad, spot, onRoad, lineAt } from '../src/road.js';
