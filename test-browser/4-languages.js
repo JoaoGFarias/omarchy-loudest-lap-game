@@ -34,7 +34,7 @@ async () => {
   // Then the end of the race.
   T.ahead(1e9);
   await wait(3400);
-  for (let i = 0; i < 100 && T.state === 'playing'; i++) await wait(100);
+  for (let i = 0; i < 100 && ['playing', 'ending'].includes(T.state); i++) await wait(100);
   if (T.state !== 'won') errs.push(`no end: ${T.state}`);
 
   // Letters of two fonts on one line have boxes of different heights: a new line is one that begins below the one before.

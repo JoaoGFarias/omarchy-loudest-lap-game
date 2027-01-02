@@ -48,7 +48,7 @@ async () => {
     await new Promise(requestAnimationFrame);
   }
   seen();
-  out.over = T.state === 'won';
+  out.over = await until(() => T.state === 'won');
   out.laps = T.me.times.length === 4;
   out.stillMouse = T.wheel === 'mouse';
   out.quick = Math.max(...T.me.times) < 30;
