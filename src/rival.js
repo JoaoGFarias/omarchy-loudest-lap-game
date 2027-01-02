@@ -34,6 +34,26 @@ export const DRIVERS = {
   ines: { called: 'Ines Calloway', part: 'keys', age: 46, ways: { eager: 0.3, aim: 0.95, shy: 1 } },
 };
 
+// Rivals for a race of one's own: the three drivers one hasn't picked, each in a van and with things they like.
+export const HABITS = {
+  marla: ['nipper', 'shout', 'spill', 'overdrive'],
+  dov: ['stilt', 'shout', 'spill', 'overdrive'],
+  osk: ['anvil', 'blare', 'stomp', 'overdrive'],
+  ines: ['longcase', 'howl', 'hum', 'overdrive'],
+};
+
+// The levels: how close to the limit they drive, how late they act, how much they miss.
+export const SKILL = {
+  easy: { nerve: 0.8, late: 0.2, rough: 0.75 },
+  normal: { nerve: 0.96, late: 0.12, rough: 0.45 },
+  hard: { nerve: 1.12, late: 0.05, rough: 0.2 },
+};
+
+export const LEVELS = Object.keys(SKILL);
+// The level to start with. A new player gets a fair fight. A tour from before that, with no level kept beside it, was
+// driven on Easy, and stays there.
+export const levelFor = (chosen, onTour) => (LEVELS.includes(chosen) ? chosen : onTour ? 'easy' : 'normal');
+
 // late: seconds between seeing and doing. rough: 0 drives the line, 1 misses it by up to two metres and misjudges corners.
 // keys: only full left or right, as on a keyboard. point: steers by pointing, in the eight ways that arrow keys give.
 // nerve: how close to the limit; ways: see above; fights: whether it uses what it carries.

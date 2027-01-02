@@ -29,6 +29,18 @@ window.T = {
   get vans() {
     return vans;
   },
+  // The last moment: what it shows, and the seconds since it began. nearlyWon: a tour with one race to go.
+  get ended() {
+    return ended;
+  },
+  get since() {
+    return sinceEnd();
+  },
+  nearlyWon() {
+    tour.places = STOPS.map((_, i) => (i < STOPS.length - 1 ? [0, 0, null, null, null] : [0, 1, null, null, null]));
+    leg = nextRace(tour);
+  },
+  go,
   openPage,
   startRound,
   refresh,
@@ -50,6 +62,7 @@ window.T = {
   pots,
   showScreen: show,
   calm,
+  comfort,
   name: NAME,
   words: WORDS[LANG],
   camera,

@@ -1,10 +1,9 @@
 // ---- The race on screen: who sits where, their hands, the steps, and what every event sounds and looks like. ----
 const TICKS = 1 / 120;
-const HOLD = 3;
+const HOLD = 1.5; // seconds from the finish to the last moment, which ending.js shows
 const SPEEDS = [60, 70, 80, 90, 100];
 const STYLES = ['turn', 'point'];
 const TRACK_IDS = TRACKS.map(t => t.id);
-const LEVELS = ['easy', 'normal', 'hard'];
 const picked = (key, among, first) => {
   const v = saved.get(key, first);
   return among.includes(v) ? v : first;
@@ -28,7 +27,7 @@ const setup = (() => {
     front: of('front', KINDS.front, LOAD.front),
     rear: of('rear', KINDS.rear, LOAD.rear),
     boost: of('boost', KINDS.boost, LOAD.boost),
-    level: of('level', LEVELS, 'easy'),
+    level: levelFor(s.level, saved.get('season', null) !== null),
   };
 })();
 let race;
@@ -106,20 +105,6 @@ const hold = event => {
 };
 
 let wheel0 = 'keys';
-// Rivals for a race of one's own: the three drivers one hasn't picked, each in a van and with things they like.
-const HABITS = {
-  marla: ['nipper', 'shout', 'spill', 'overdrive'],
-  dov: ['stilt', 'shout', 'spill', 'overdrive'],
-  osk: ['anvil', 'blare', 'stomp', 'overdrive'],
-  ines: ['longcase', 'howl', 'hum', 'overdrive'],
-};
-
-const SKILL = {
-  easy: { nerve: 0.78, late: 0.2, rough: 0.8 },
-  normal: { nerve: 0.96, late: 0.12, rough: 0.45 },
-  hard: { nerve: 1.12, late: 0.05, rough: 0.2 },
-};
-
 const rival = (name, level = setup.level) => {
   const [kind, front, rear, boost] = HABITS[name];
   return { name, part: DRIVERS[name].part, kind, load: { front, rear, boost }, how: { ...SKILL[level], ways: DRIVERS[name].ways } };
@@ -174,6 +159,7 @@ function tourRound() {
 const preview = () => (menu.page !== 'home' ? tourRound() : setup.mode === 'trial' ? alone() : single());
 const go = () => {
   round = preview();
+  if (!FIXED_SEED) saved.set('setup', setup);
   startRound();
 };
 
@@ -232,6 +218,7 @@ function reset() {
   openStage(track.song, seed);
   left = 0;
   done = 0;
+  clearEnd();
   hinted = '';
   gapAt = -1;
   put_('gap', '');
@@ -577,6 +564,7 @@ function finishRace() {
   hush();
   $('over-list').replaceChildren();
   if (round.mode === 'trial') {
+    prepareEnd(racer, 0, false);
     score = Math.round(fastest * 1000);
     endRound(true, { title: say('finished'), detail: say('result', { time: formatLap(time), lap: formatLap(fastest) }) });
     $('over-best').textContent ||= bestLine(racer.record);
@@ -591,12 +579,14 @@ function finishRace() {
   }
   score = 0;
   best = 0;
+  const place = order.indexOf(racer.i);
+  const before = isWon(tour);
+  const paid = prize(place, racer);
+  const detail = sentences([say('yourRace', { hits: racer.hits, wrecks: racer.kills, lost: racer.wrecks }), paid], LANG);
+  prepareEnd(racer, place, !before && isWon(tour));
   endRound(true, {
-    title: seats.length > 1 ? say('wins', { name: nameOf(race.racers[order[0]]) }) : placeText(order.indexOf(racer.i) + 1, order.length),
-    detail: sentences(
-      [say('yourRace', { hits: racer.hits, wrecks: racer.kills, lost: racer.wrecks }), prize(order.indexOf(racer.i), racer)],
-      LANG,
-    ),
+    title: seats.length > 1 ? say('wins', { name: nameOf(race.racers[order[0]]) }) : placeText(place + 1, order.length),
+    detail,
   });
   fill($('again'), round.mode === 'season' ? 'toTour' : 'again');
 }
@@ -696,7 +686,8 @@ function draw(dt, rest = 0) {
   const going = state === 'playing';
   const title = state === 'title';
   document.body.classList.toggle('playing', going);
-  feed(dt, going, race.count / (tempo / 100), raceNews);
+  // The band plays through the last moment, and always gets to its last bar.
+  feed(dt, going || inEnd() || (state === 'won' && show_.done && nextAt > 0 && !ending), race.count / (tempo / 100), raceNews);
   // On the title drivers of their own go round, so that the place is seen as it is in a race.
   if (title) {
     if (race.count > 0) race.count = 0;
@@ -710,7 +701,8 @@ function draw(dt, rest = 0) {
       }
     }
   }
-  const live = going || title;
+  playEnd(dt);
+  const live = going || title || (inEnd() && !calm());
   const step = live ? dt : 0;
   const more = going && running(race) ? left + (rest * STEP * tempo) / 100 : 0;
   race.racers.forEach((r, i) => drawVan(vans[i], r, step, more, live));
@@ -723,6 +715,7 @@ function draw(dt, rest = 0) {
     seats.some(s => place_.under.has(s.me.at.piece.n)),
   );
   for (const s of seats) look(s, dt);
+  lookEnd(seats[0]);
   aimAt(seats[0]);
   ride();
   dials(going);

@@ -19,6 +19,7 @@
 | `src/dsp.js`, `band.js`, `cellar.js`, `pantry.js` | The instruments, worked out in code, and kept in the browser |
 | `src/scene.js`, `stops.js`, `roadside.js`, `looks.js`, `dials.js` | The picture |
 | `src/game.js`, `menu.js` | The race on the page, and the lists on the title |
+| `src/ending.js` | The last moment between the finish and the page with the places: the winner, a broken van, the last concert |
 | `src/words.js`, `src/shared/` | All texts in six languages, and what all these games share |
 
 The rules draw nothing and roll seeded dice, so the same inputs give the same race.
@@ -38,6 +39,7 @@ A song in `src/songs.js` is text: bars of notes for guitar, bass, keys and drums
 - `npm run mutation`: changes the rules in small ways and names each change that no test notices. Results are in `mutation-results.json`. The files under `mutationLimits` in `package.json` compare measured numbers; there, `<` instead of `<=` makes a difference only for a van exactly on the limit. When no test notices such a change, it is counted apart, under `limits`, not as unnoticed.
 - `npm run browser`: plays in a headless browser. It needs `playwright-cli`.
 - `node scripts/contest.mjs [races] [nerve] [track]` lets the rivals race each other, `vans.mjs` compares the vans, `laps.mjs` the ways to drive.
+- `node scripts/levels.mjs [tours]` drives whole tours on every level with three players of the game's own. In January 2027, three tours each: on Easy a beginner comes first in 32 % of the races and a middling player in 94 %; on Normal a middling player comes first in 20 % and among the first two in 39 %, and a good one first in 57 %.
 
 ## Saved on your computer
 

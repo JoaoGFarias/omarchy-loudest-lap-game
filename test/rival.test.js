@@ -1,5 +1,5 @@
 import { test, assert } from '../testlib/soft.js';
-import { newDriver, think, easeFor, DRIVERS } from '../src/rival.js';
+import { newDriver, think, easeFor, levelFor, DRIVERS, HABITS, SKILL, LEVELS } from '../src/rival.js';
 import { newRace, tick } from '../src/race.js';
 import { buildRoad, spot, onRoad, lineAt } from '../src/road.js';
 import { contest, BAND } from '../testlib/drives.js';
@@ -7,6 +7,26 @@ import { TRACKS } from '../src/tracks.js';
 import { PARTS } from '../src/song.js';
 
 const DT = 1 / 120;
+test('the levels, from the gentlest on, and what a new player starts with', () => {
+  assert.deepEqual(SKILL, {
+    easy: { nerve: 0.8, late: 0.2, rough: 0.75 },
+    normal: { nerve: 0.96, late: 0.12, rough: 0.45 },
+    hard: { nerve: 1.12, late: 0.05, rough: 0.2 },
+  });
+  assert.deepEqual(LEVELS, ['easy', 'normal', 'hard']);
+  assert.equal(levelFor(undefined, false), 'normal');
+  assert.equal(levelFor(undefined, true), 'easy', 'a tour from before stays as it was');
+  assert.equal(levelFor('hardest', false), 'normal');
+  for (const level of LEVELS) for (const onTour of [true, false]) assert.equal(levelFor(level, onTour), level, 'what was chosen stays');
+});
+
+test('the vans and charges the rivals like', () =>
+  assert.deepEqual(HABITS, {
+    marla: ['nipper', 'shout', 'spill', 'overdrive'],
+    dov: ['stilt', 'shout', 'spill', 'overdrive'],
+    osk: ['anvil', 'blare', 'stomp', 'overdrive'],
+    ines: ['longcase', 'howl', 'hum', 'overdrive'],
+  }));
 const road = buildRoad({ id: 'x', road: 's9 r s2 r s9 r s2 r' });
 const field = (places, more = []) => {
   const race = newRace(road, { field: places.map((_, i) => ({ ...more[i] })) });

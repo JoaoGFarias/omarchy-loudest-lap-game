@@ -166,7 +166,10 @@ function drawVan(model, racer, dt, more, live) {
   model.press = damp(model.press, racer.wrecked ? -0.6 : 0, 6.5);
   // Just back on the road it flickers: nobody can touch it yet.
   model.visible = !(racer.safe > 0 && !calm() && Math.floor(racer.safe * 9) % 2);
-  model.tag.visible = live && state === 'playing' && race.racers.length > 1 && !racer.down;
+  model.tag.visible =
+    ((live && state === 'playing') || (inEnd() && (ended.sort === 'concert' || racer === ended.who))) &&
+    race.racers.length > 1 &&
+    !racer.down;
   model.position.set(x, y, z);
   model.rotation.set(0, -(van.angle + van.spin * more), model.tip, 'YXZ');
   model.body.position.y =
@@ -185,7 +188,7 @@ function drawVan(model, racer, dt, more, live) {
     hub.position.y = model.high - (van.air ? 0.13 : 0);
     roll.rotation.z -= (pace * dt) / 0.4;
   });
-  const loud_ = state === 'playing' && !racer.down ? beat[racer.part] : 0;
+  const loud_ = (state === 'playing' || inEnd()) && !racer.down ? (inEnd() && calm() ? 1 : beat[racer.part]) : 0;
   model.cone.emissiveIntensity = 0.15 + loud_ * 0.8;
   if (!calm()) for (const c of model.cones) c.position.x = 0.78 + loud_ * 0.05;
   model.scrape = Math.max(0, model.scrape - dt);
@@ -397,7 +400,7 @@ function look(seat, dt) {
 
 function aimAt(seat) {
   const { x, y, z } = seat.at;
-  camera.position.set(x, y, z).addScaledVector(VIEW_FROM, seat.eye.far);
+  camera.position.set(x, y, z).addScaledVector(VIEW_FROM, seat.at.far ?? seat.eye.far);
   camera.lookAt(x, y, z);
   sun.target.position.set(x - 2, y, z - 2);
   sun.position.set(x - 58, y + 74, z + 16);
