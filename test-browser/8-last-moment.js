@@ -24,6 +24,7 @@ async () => {
     T.me.wrecks = wrecks;
     await until(() => T.state === 'ending');
   };
+  T.comfort.motion = 'full'; // a script before this one left it on less
   T.setup.mode = 'race';
   T.openPage('home');
   await race(999);
