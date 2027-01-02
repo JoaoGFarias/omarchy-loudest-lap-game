@@ -16,7 +16,7 @@ test('the levels, from the gentlest on, and what a new player starts with', () =
       rough: 0.45,
       follow: { likes: [30, 10, -30, -40, -50], slow: 0.5, quick: 0.1, per: 0.02, last: true },
     },
-    hard: { nerve: 1.12, late: 0.05, rough: 0.2, follow: null },
+    hard: { nerve: 1.12, late: 0.05, rough: 0.2, follow: { likes: [0], slow: 0.12, quick: 0.05, per: 0.0025, last: false } },
   });
   assert.equal(easierThan('hard'), 'normal');
   assert.equal(easierThan('normal'), 'easy');
@@ -325,7 +325,7 @@ test('close racing measures from the player in front, after twelve metres', () =
   is(61, 1);
 });
 
-test('on Normal each rival likes its own distance to the players, on the last lap too, and on Hard none does', () => {
+test('on Normal each rival likes its own distance to the players, on the last lap too', () => {
   const race = field([[20], [50], [50], [50]]);
   const [me, ...rivals] = race.racers;
   me.human = true;
@@ -341,5 +341,4 @@ test('on Normal each rival likes its own distance to the players, on the last la
   assert.equal(all(1)[0], 0.84);
   rivals[0].way = -400;
   assert.equal(all(0)[0], 1.1);
-  for (const r of rivals) assert.equal(easeFor(race, r, SKILL.hard.follow, 0), 1);
 });

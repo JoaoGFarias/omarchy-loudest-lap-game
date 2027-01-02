@@ -42,7 +42,7 @@ export const HABITS = {
   ines: ['longcase', 'howl', 'hum', 'overdrive'],
 };
 
-// The levels: how close to the limit they drive, how late they act, how much they miss. follow: see easeFor; none on Hard.
+// The levels: how close to the limit they drive, how late they act, how much they miss. follow: see easeFor.
 export const SKILL = {
   easy: { nerve: 0.8, late: 0.2, rough: 0.75, follow: { likes: [0], slow: 0.12, quick: 0.05, per: 0.0025, last: false } },
   normal: {
@@ -51,7 +51,7 @@ export const SKILL = {
     rough: 0.45,
     follow: { likes: [30, 10, -30, -40, -50], slow: 0.5, quick: 0.1, per: 0.02, last: true },
   },
-  hard: { nerve: 1.12, late: 0.05, rough: 0.2, follow: null },
+  hard: { nerve: 1.12, late: 0.05, rough: 0.2, follow: { likes: [0], slow: 0.12, quick: 0.05, per: 0.0025, last: false } },
 };
 
 export const LEVELS = Object.keys(SKILL);
@@ -242,7 +242,7 @@ function shoot(driver, racer, race, others, behind) {
 // race. Each race takes as many of the distances as it has rivals, in a row, so some races are easier to win than others.
 export function easeFor(race, racer, follow, turn) {
   const mine = race.racers.filter(r => r.human && r.done === null);
-  if (!follow || !mine.length || (!follow.last && racer.lap >= race.laps - 1)) return 1;
+  if (!mine.length || (!follow.last && racer.lap >= race.laps - 1)) return 1;
   const { likes, slow, quick, per } = follow;
   const seat = race.racers.filter(r => !r.human).indexOf(racer) + turn;
   const by = racer.way - Math.max(...mine.map(r => r.way)) - likes[seat % likes.length];
