@@ -87,6 +87,7 @@
   <ol id="over-list"></ol>
   <p id="over-best" class="key"></p>
   <button id="again" class="plain" data-say="again"></button>
+  <p id="offer" hidden><button id="easier" class="plain" data-say="easier"></button></p>
   <p><button id="other" class="plain" data-say="otherTrack"></button></p>
   <p><button id="to-title-too" class="plain" data-say="toTitle"></button></p>
 </div></div>
@@ -105,6 +106,7 @@
     <tr><td class="key">Esc / P</td><td data-say="kPause"></td></tr>
     <tr><td class="key">M</td><td data-say="kMute"></td></tr>
     <tr><td class="key">I</td><td data-say="kInfo"></td></tr>
+    <tr><td class="key" data-say="optClose"></td><td data-say="kClose"></td></tr>
     <tr><td class="key">O</td><td data-say="kOptions"></td></tr>
     </tbody>
   </table>
@@ -134,7 +136,7 @@ const ACTIONS = {
   hand: ['Space', 'ShiftLeft', 'ShiftRight', 'PadSlide'], gas: ['PadGas'], brake: ['PadBrake'], rescue: ['r', 'Backspace'], restart: ['n'], title: ['t'],
   front: ['f', 'j', 'Digit1', 'Numpad1', 'PadFront'], rear: ['g', 'k', 'Digit2', 'Numpad2', 'PadRear'], boost: ['h', 'l', 'Digit3', 'Numpad3', 'PadBoost'],
   action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'], options: ['o'],
-  info: ['i'],
+  info: ['i'], easier: ['e'],
 };
 const PAD = { 0: 'PadGas', 1: 'PadSlide', 2: 'PadBrake', 3: 'PadBoost', 4: 'PadRear', 5: 'PadFront', 11: 'r', 6: 'PadBrake', 7: 'PadGas', 8: '?' };      // what a gamepad's buttons press while driving
 
@@ -596,6 +598,12 @@ const WORDS = {
     kFire: 'Fire: front, rear, boost',
     hintArms: '{F} front, {G} rear, {H} boost. Full again at the line.',
     optClose: 'Close racing',
+    kClose:
+      'On Easy and Normal, rivals far ahead slow down until you are closer, and those far behind hurry a little. Switch it off in the options.',
+    easier: 'Easier rivals {E}',
+    a_easier: 'Easier rivals',
+    easierSays: 'Last twice in a row. Easier rivals are there if you want them.',
+    easierDone: 'From the next race on, the rivals drive on this level: {level}.',
   },
   pt: {
     stop_drain: 'O Dreno',
@@ -800,6 +808,12 @@ const WORDS = {
     kFire: 'Disparar: frente, traseira, impulso',
     hintArms: '{F} frente, {G} traseira, {H} impulso. Recarrega na linha.',
     optClose: 'Corrida apertada',
+    kClose:
+      'No Fácil e no Normal, os rivais muito à frente diminuem até você chegar mais perto, e os muito atrás se apressam um pouco. Dá para desligar nas opções.',
+    easier: 'Rivais mais fáceis {E}',
+    a_easier: 'Rivais mais fáceis',
+    easierSays: 'Último duas vezes seguidas. Há rivais mais fáceis, se você quiser.',
+    easierDone: 'A partir da próxima corrida, os rivais dirigem neste nível: {level}.',
   },
   es: {
     stop_drain: 'El Desagüe',
@@ -1004,6 +1018,12 @@ const WORDS = {
     kFire: 'Disparar: delante, detrás, impulso',
     hintArms: '{F} delante, {G} detrás, {H} impulso. Se recarga en la meta.',
     optClose: 'Carrera reñida',
+    kClose:
+      'En Fácil y Normal, los rivales que van muy por delante frenan hasta que te acercas, y los que van muy por detrás se apuran un poco. Se apaga en las opciones.',
+    easier: 'Rivales más fáciles {E}',
+    a_easier: 'Rivales más fáciles',
+    easierSays: 'Último dos veces seguidas. Hay rivales más fáciles, si quieres.',
+    easierDone: 'Desde la próxima carrera, los rivales conducen en este nivel: {level}.',
   },
   fr: {
     stop_drain: 'La Vidange',
@@ -1208,6 +1228,12 @@ const WORDS = {
     kFire: 'Tirer : avant, arrière, élan',
     hintArms: '{F} avant, {G} arrière, {H} élan. Rechargé à la ligne.',
     optClose: 'Course serrée',
+    kClose:
+      'En Facile et en Normal, les rivaux loin devant ralentissent jusqu’à ce que vous approchiez, et ceux loin derrière se pressent un peu. Cela se coupe dans les options.',
+    easier: 'Rivaux plus faciles {E}',
+    a_easier: 'Rivaux plus faciles',
+    easierSays: 'Dernière place deux fois de suite. Des rivaux plus faciles sont là si vous voulez.',
+    easierDone: 'Dès la prochaine course, les rivaux roulent à ce niveau : {level}.',
   },
   de: {
     stop_drain: 'Der Abfluss',
@@ -1412,6 +1438,12 @@ const WORDS = {
     kFire: 'Feuern: vorn, hinten, Schub',
     hintArms: '{F} vorn, {G} hinten, {H} Schub. An der Linie wieder voll.',
     optClose: 'Knappe Rennen',
+    kClose:
+      'Auf Leicht und Normal werden Gegner weit vorn langsamer, bis du näher kommst, und die weit hinten beeilen sich etwas. In den Optionen lässt es sich abschalten.',
+    easier: 'Leichtere Gegner {E}',
+    a_easier: 'Leichtere Gegner',
+    easierSays: 'Zweimal hintereinander Letzter. Leichtere Gegner sind da, wenn du willst.',
+    easierDone: 'Ab dem nächsten Rennen fahren die Gegner auf dieser Stufe: {level}.',
   },
   zh: {
     stop_drain: '放水库',
@@ -1612,6 +1644,11 @@ const WORDS = {
     kFire: '发射：前方、后方、加速',
     hintArms: '{F} 前方，{G} 后方，{H} 加速。过线后装满。',
     optClose: '胶着比赛',
+    kClose: '在简单和普通难度下，遥遥领先的对手会放慢，直到你靠近；远远落后的会稍微加快。可以在选项里关掉。',
+    easier: '更容易的对手 {E}',
+    a_easier: '更容易的对手',
+    easierSays: '连续两次最后一名。想要的话，可以换更容易的对手。',
+    easierDone: '从下一场开始，对手的难度是：{level}。',
   },
 };
 // The words every one of these games shares, by language. A game's own words.js wins where both have one.
@@ -6577,6 +6614,12 @@ const GUESTS = {
   mast: { called: 'Edda Lund', instead: 'marla', kind: 'stopgap', ways: { eager: 0.7, aim: 0.8, revenge: 1, shy: 0.4 } },
 };
 
+// Easier rivals are offered after two last places in a row, on any level but the easiest. lasts: how many it has been, or
+// REFUSED, which stays for the rest of the tour.
+const REFUSED = -1;
+const lastsAfter = (lasts, last, level) => (lasts === REFUSED ? REFUSED : last && level !== 'easy' ? lasts + 1 : 0);
+const offersEasier = lasts => lasts >= 2;
+
 const NONE = () => Object.fromEntries(Object.keys(UPGRADES).map(k => [k, 0]));
 const whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const newSeason = () => ({
@@ -6588,6 +6631,7 @@ const newSeason = () => ({
   charges: Object.fromEntries(SLOTS.map(s => [s, CHARGES])),
   places: STOPS.map(() => Array(RACES).fill(null)),
   told: 0,
+  lasts: 0,
 });
 
 // What was kept, if it is whole; or else null.
@@ -6596,6 +6640,7 @@ function seasonFrom(data) {
     data?.v !== 1 ||
     !whole(data.money, 0, 1e9) ||
     !whole(data.told, 0, STOPS.length + 1) ||
+    !whole(data.lasts ?? 0, REFUSED, 1e9) ||
     !Array.isArray(data.owned) ||
     !data.owned.every(k => k in VANS) ||
     !data.owned.includes(data.van)
@@ -6711,14 +6756,20 @@ const HABITS = {
   ines: ['longcase', 'howl', 'hum', 'overdrive'],
 };
 
-// The levels: how close to the limit they drive, how late they act, how much they miss.
+// The levels: how close to the limit they drive, how late they act, how much they miss. follow: see easeFor; none on Hard.
 const SKILL = {
-  easy: { nerve: 0.8, late: 0.2, rough: 0.75 },
-  normal: { nerve: 0.96, late: 0.12, rough: 0.45 },
-  hard: { nerve: 1.12, late: 0.05, rough: 0.2 },
+  easy: { nerve: 0.8, late: 0.2, rough: 0.75, follow: { likes: [0], slow: 0.12, quick: 0.05, per: 0.0025, last: false } },
+  normal: {
+    nerve: 0.98,
+    late: 0.12,
+    rough: 0.45,
+    follow: { likes: [30, 10, -30, -40, -50], slow: 0.5, quick: 0.1, per: 0.02, last: true },
+  },
+  hard: { nerve: 1.12, late: 0.05, rough: 0.2, follow: null },
 };
 
 const LEVELS = Object.keys(SKILL);
+const easierThan = level => LEVELS[LEVELS.indexOf(level) - 1];
 // The level to start with. A new player gets a fair fight. A tour from before that, with no level kept beside it, was
 // driven on Easy, and stays there.
 const levelFor = (chosen, onTour) => (LEVELS.includes(chosen) ? chosen : onTour ? 'easy' : 'normal');
@@ -6899,13 +6950,17 @@ function shoot(driver, racer, race, others, behind) {
   return out;
 }
 
-// Close racing: a rival far ahead of the players drives a little more carefully, one far behind a little less so. What
-// its van can do and what it carries stay the same, and on the last lap everybody is on their own.
-function easeFor(race, racer) {
+// Close racing: each rival likes to be so many metres ahead of the first player (likes; below 0: behind), slows down when it is
+// further ahead than that and hurries when it is further behind. slow and quick: by how much at most; per: how much for a metre,
+// from the twelfth on; last: on the last lap too. What its van can do and what it carries stay the same. turn: a number for the
+// race. Each race takes as many of the distances as it has rivals, in a row, so some races are easier to win than others.
+function easeFor(race, racer, follow, turn) {
   const mine = race.racers.filter(r => r.human && r.done === null);
-  if (!mine.length || racer.lap >= race.laps - 1) return 1;
-  const by = racer.way - Math.max(...mine.map(r => r.way));
-  return 1 - Math.max(-0.05, Math.min(0.12, (Math.abs(by) < 12 ? 0 : by - Math.sign(by) * 12) * 0.0025));
+  if (!follow || !mine.length || (!follow.last && racer.lap >= race.laps - 1)) return 1;
+  const { likes, slow, quick, per } = follow;
+  const seat = race.racers.filter(r => !r.human).indexOf(racer) + turn;
+  const by = racer.way - Math.max(...mine.map(r => r.way)) - likes[seat % likes.length];
+  return 1 - Math.max(-quick, Math.min(slow, (Math.abs(by) < 12 ? 0 : by - Math.sign(by) * 12) * per));
 }
 // The race conducts the band: who leads, who is silent, and what the last lap does. It only asks; song.js decides at
 // the bar line. Each van carries one part. A van alone has the guitar, and its best lap plays the keys.
@@ -9403,7 +9458,9 @@ function build() {
     onwards();
   };
   $('restart').onclick = () => startRound();
+  $('easier').onclick = takeEasier;
   $('other').onclick = () => {
+    passEasier();
     stepTrack(1);
     go();
   };
@@ -9476,6 +9533,7 @@ const go = () => {
 };
 
 function toTitle() {
+  passEasier();
   round = preview();
   reset();
   show('title');
@@ -9506,6 +9564,7 @@ function reset() {
     arms: round.mode !== 'trial',
     changed: !!round.changed,
   });
+  race.turn = seed;
   drivers = race.racers.map((r, i) => newDriver(race.road, r.van, { ...SKILL.normal, seed: seed + i, ...round.field[i].how }));
   const looks_ = JSON.stringify(race.racers.map(r => [r.van.kind, r.part]));
   if (vans.looks !== looks_) {
@@ -9621,7 +9680,8 @@ function update(dt) {
 
 // One step of the rules, with a driver for whoever has no hands (or is through).
 function stepRace(wish) {
-  if (closeRace && race.racers.length > 1) for (const r of race.racers) if (!r.human) drivers[r.i].ease = easeFor(race, r);
+  if (closeRace && race.racers.length > 1)
+    for (const r of race.racers) if (!r.human) drivers[r.i].ease = easeFor(race, r, round.field[r.i].how.follow, race.turn);
   tick(
     race,
     race.racers.map(r => wish?.[r.i] ?? think(drivers[r.i], r, TICKS, race)),
@@ -9870,6 +9930,37 @@ function prize(place, racer) {
   );
 }
 
+// Easier rivals, on the page after the race: one key takes them, and going on without them means no, for the rest of the
+// tour. Single races count on their own, until the game is closed.
+let singles = 0;
+const keepLasts = n => {
+  if (round.mode === 'season') {
+    tour.lasts = n;
+    keepTour();
+  } else singles = n;
+};
+
+function offerEasier(last) {
+  const lasts = lastsAfter((round.mode === 'season' ? tour.lasts : singles) ?? 0, last, setup.level);
+  keepLasts(lasts);
+  $('offer').hidden = !offersEasier(lasts);
+}
+
+function takeEasier() {
+  setup.level = easierThan(setup.level);
+  if (!FIXED_SEED) saved.set('setup', setup);
+  keepLasts(0);
+  $('offer').hidden = true;
+  $('over-detail').textContent = say('easierDone', { level: say(setup.level) });
+  $('again').focus();
+  urge($('over-detail').textContent);
+}
+
+const passEasier = () => {
+  if (!$('offer').hidden) keepLasts(REFUSED);
+  $('offer').hidden = true;
+};
+
 function finishRace() {
   const { time, fastest, order } = race.over;
   const racer = me();
@@ -9894,7 +9985,11 @@ function finishRace() {
   const place = order.indexOf(racer.i);
   const before = isWon(tour);
   const paid = prize(place, racer);
-  const detail = sentences([say('yourRace', { hits: racer.hits, wrecks: racer.kills, lost: racer.wrecks }), paid], LANG);
+  offerEasier(seats.length === 1 && place === order.length - 1);
+  const detail = sentences(
+    [say('yourRace', { hits: racer.hits, wrecks: racer.kills, lost: racer.wrecks }), paid, $('offer').hidden ? '' : say('easierSays')],
+    LANG,
+  );
   prepareEnd(racer, place, !before && isWon(tour));
   endRound(true, {
     title: seats.length > 1 ? say('wins', { name: nameOf(race.racers[order[0]]) }) : placeText(place + 1, order.length),
@@ -9904,6 +9999,7 @@ function finishRace() {
 }
 
 const onwards = () => {
+  passEasier();
   if (round.mode === 'season') {
     leg = nextRace(tour);
     toTitle();
@@ -11386,6 +11482,10 @@ function screenInput(key) {
   }
   if (key === 't') {
     toTitle();
+    return true;
+  }
+  if (has('easier') && !$('offer').hidden) {
+    takeEasier();
     return true;
   }
   if (key === 'n' && !$('other').hidden) {

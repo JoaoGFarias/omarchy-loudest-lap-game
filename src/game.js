@@ -91,7 +91,9 @@ function build() {
     onwards();
   };
   $('restart').onclick = () => startRound();
+  $('easier').onclick = takeEasier;
   $('other').onclick = () => {
+    passEasier();
     stepTrack(1);
     go();
   };
@@ -164,6 +166,7 @@ const go = () => {
 };
 
 function toTitle() {
+  passEasier();
   round = preview();
   reset();
   show('title');
@@ -194,6 +197,7 @@ function reset() {
     arms: round.mode !== 'trial',
     changed: !!round.changed,
   });
+  race.turn = seed;
   drivers = race.racers.map((r, i) => newDriver(race.road, r.van, { ...SKILL.normal, seed: seed + i, ...round.field[i].how }));
   const looks_ = JSON.stringify(race.racers.map(r => [r.van.kind, r.part]));
   if (vans.looks !== looks_) {
@@ -309,7 +313,8 @@ function update(dt) {
 
 // One step of the rules, with a driver for whoever has no hands (or is through).
 function stepRace(wish) {
-  if (closeRace && race.racers.length > 1) for (const r of race.racers) if (!r.human) drivers[r.i].ease = easeFor(race, r);
+  if (closeRace && race.racers.length > 1)
+    for (const r of race.racers) if (!r.human) drivers[r.i].ease = easeFor(race, r, round.field[r.i].how.follow, race.turn);
   tick(
     race,
     race.racers.map(r => wish?.[r.i] ?? think(drivers[r.i], r, TICKS, race)),
@@ -558,6 +563,37 @@ function prize(place, racer) {
   );
 }
 
+// Easier rivals, on the page after the race: one key takes them, and going on without them means no, for the rest of the
+// tour. Single races count on their own, until the game is closed.
+let singles = 0;
+const keepLasts = n => {
+  if (round.mode === 'season') {
+    tour.lasts = n;
+    keepTour();
+  } else singles = n;
+};
+
+function offerEasier(last) {
+  const lasts = lastsAfter((round.mode === 'season' ? tour.lasts : singles) ?? 0, last, setup.level);
+  keepLasts(lasts);
+  $('offer').hidden = !offersEasier(lasts);
+}
+
+function takeEasier() {
+  setup.level = easierThan(setup.level);
+  if (!FIXED_SEED) saved.set('setup', setup);
+  keepLasts(0);
+  $('offer').hidden = true;
+  $('over-detail').textContent = say('easierDone', { level: say(setup.level) });
+  $('again').focus();
+  urge($('over-detail').textContent);
+}
+
+const passEasier = () => {
+  if (!$('offer').hidden) keepLasts(REFUSED);
+  $('offer').hidden = true;
+};
+
 function finishRace() {
   const { time, fastest, order } = race.over;
   const racer = me();
@@ -582,7 +618,11 @@ function finishRace() {
   const place = order.indexOf(racer.i);
   const before = isWon(tour);
   const paid = prize(place, racer);
-  const detail = sentences([say('yourRace', { hits: racer.hits, wrecks: racer.kills, lost: racer.wrecks }), paid], LANG);
+  offerEasier(seats.length === 1 && place === order.length - 1);
+  const detail = sentences(
+    [say('yourRace', { hits: racer.hits, wrecks: racer.kills, lost: racer.wrecks }), paid, $('offer').hidden ? '' : say('easierSays')],
+    LANG,
+  );
   prepareEnd(racer, place, !before && isWon(tour));
   endRound(true, {
     title: seats.length > 1 ? say('wins', { name: nameOf(race.racers[order[0]]) }) : placeText(place + 1, order.length),
@@ -592,6 +632,7 @@ function finishRace() {
 }
 
 const onwards = () => {
+  passEasier();
   if (round.mode === 'season') {
     leg = nextRace(tour);
     toTitle();

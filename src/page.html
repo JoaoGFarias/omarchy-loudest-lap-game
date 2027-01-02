@@ -87,6 +87,7 @@
   <ol id="over-list"></ol>
   <p id="over-best" class="key"></p>
   <button id="again" class="plain" data-say="again"></button>
+  <p id="offer" hidden><button id="easier" class="plain" data-say="easier"></button></p>
   <p><button id="other" class="plain" data-say="otherTrack"></button></p>
   <p><button id="to-title-too" class="plain" data-say="toTitle"></button></p>
 </div></div>
@@ -105,6 +106,7 @@
     <tr><td class="key">Esc / P</td><td data-say="kPause"></td></tr>
     <tr><td class="key">M</td><td data-say="kMute"></td></tr>
     <tr><td class="key">I</td><td data-say="kInfo"></td></tr>
+    <tr><td class="key" data-say="optClose"></td><td data-say="kClose"></td></tr>
     <tr><td class="key">O</td><td data-say="kOptions"></td></tr>
     </tbody>
   </table>
@@ -134,7 +136,7 @@ const ACTIONS = {
   hand: ['Space', 'ShiftLeft', 'ShiftRight', 'PadSlide'], gas: ['PadGas'], brake: ['PadBrake'], rescue: ['r', 'Backspace'], restart: ['n'], title: ['t'],
   front: ['f', 'j', 'Digit1', 'Numpad1', 'PadFront'], rear: ['g', 'k', 'Digit2', 'Numpad2', 'PadRear'], boost: ['h', 'l', 'Digit3', 'Numpad3', 'PadBoost'],
   action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'], options: ['o'],
-  info: ['i'],
+  info: ['i'], easier: ['e'],
 };
 const PAD = { 0: 'PadGas', 1: 'PadSlide', 2: 'PadBrake', 3: 'PadBoost', 4: 'PadRear', 5: 'PadFront', 11: 'r', 6: 'PadBrake', 7: 'PadGas', 8: '?' };      // what a gamepad's buttons press while driving
 

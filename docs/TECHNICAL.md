@@ -39,7 +39,8 @@ A song in `src/songs.js` is text: bars of notes for guitar, bass, keys and drums
 - `npm run mutation`: changes the rules in small ways and names each change that no test notices. Results are in `mutation-results.json`. The files under `mutationLimits` in `package.json` compare measured numbers; there, `<` instead of `<=` makes a difference only for a van exactly on the limit. When no test notices such a change, it is counted apart, under `limits`, not as unnoticed.
 - `npm run browser`: plays in a headless browser. It needs `playwright-cli`.
 - `node scripts/contest.mjs [races] [nerve] [track]` lets the rivals race each other, `vans.mjs` compares the vans, `laps.mjs` the ways to drive.
-- `node scripts/levels.mjs [tours]` drives whole tours on every level with three players of the game's own. In January 2027, three tours each: on Easy a beginner comes first in 32 % of the races and a middling player in 94 %; on Normal a middling player comes first in 20 % and among the first two in 39 %, and a good one first in 57 %.
+- `node scripts/levels.mjs [tours]` drives whole tours on every level with three players of the game's own, who are programs and not people. In January 2027, four or five tours each: on Easy a beginner comes first in 29 % of the races and last in 9 %; on Normal a beginner comes first in 14 % and last in 8 %, a middling player first in 35 % and a good one in 64 %; on Hard a good one comes first in 5 %. To try a level: `node scripts/levels.mjs 3 '{"nerve":1}'`, on top of Normal.
+- On Easy and Normal the rivals' speed follows the gap to the player (`follow` in `SKILL`, `easeFor` in `src/rival.js`). On Normal a rival far ahead goes down to half its speed. The option "Close racing" turns it off. Hard has none, and driving alone, where the best laps come from, has no rivals.
 
 ## Saved on your computer
 

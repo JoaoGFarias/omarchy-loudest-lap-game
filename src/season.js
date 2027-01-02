@@ -21,6 +21,12 @@ export const GUESTS = {
   mast: { called: 'Edda Lund', instead: 'marla', kind: 'stopgap', ways: { eager: 0.7, aim: 0.8, revenge: 1, shy: 0.4 } },
 };
 
+// Easier rivals are offered after two last places in a row, on any level but the easiest. lasts: how many it has been, or
+// REFUSED, which stays for the rest of the tour.
+export const REFUSED = -1;
+export const lastsAfter = (lasts, last, level) => (lasts === REFUSED ? REFUSED : last && level !== 'easy' ? lasts + 1 : 0);
+export const offersEasier = lasts => lasts >= 2;
+
 const NONE = () => Object.fromEntries(Object.keys(UPGRADES).map(k => [k, 0]));
 const whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 export const newSeason = () => ({
@@ -32,6 +38,7 @@ export const newSeason = () => ({
   charges: Object.fromEntries(SLOTS.map(s => [s, CHARGES])),
   places: STOPS.map(() => Array(RACES).fill(null)),
   told: 0,
+  lasts: 0,
 });
 
 // What was kept, if it is whole; or else null.
@@ -40,6 +47,7 @@ export function seasonFrom(data) {
     data?.v !== 1 ||
     !whole(data.money, 0, 1e9) ||
     !whole(data.told, 0, STOPS.length + 1) ||
+    !whole(data.lasts ?? 0, REFUSED, 1e9) ||
     !Array.isArray(data.owned) ||
     !data.owned.every(k => k in VANS) ||
     !data.owned.includes(data.van)

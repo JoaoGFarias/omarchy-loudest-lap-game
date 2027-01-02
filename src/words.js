@@ -203,6 +203,12 @@ const WORDS = {
     kFire: 'Fire: front, rear, boost',
     hintArms: '{F} front, {G} rear, {H} boost. Full again at the line.',
     optClose: 'Close racing',
+    kClose:
+      'On Easy and Normal, rivals far ahead slow down until you are closer, and those far behind hurry a little. Switch it off in the options.',
+    easier: 'Easier rivals {E}',
+    a_easier: 'Easier rivals',
+    easierSays: 'Last twice in a row. Easier rivals are there if you want them.',
+    easierDone: 'From the next race on, the rivals drive on this level: {level}.',
   },
   pt: {
     stop_drain: 'O Dreno',
@@ -407,6 +413,12 @@ const WORDS = {
     kFire: 'Disparar: frente, traseira, impulso',
     hintArms: '{F} frente, {G} traseira, {H} impulso. Recarrega na linha.',
     optClose: 'Corrida apertada',
+    kClose:
+      'No Fácil e no Normal, os rivais muito à frente diminuem até você chegar mais perto, e os muito atrás se apressam um pouco. Dá para desligar nas opções.',
+    easier: 'Rivais mais fáceis {E}',
+    a_easier: 'Rivais mais fáceis',
+    easierSays: 'Último duas vezes seguidas. Há rivais mais fáceis, se você quiser.',
+    easierDone: 'A partir da próxima corrida, os rivais dirigem neste nível: {level}.',
   },
   es: {
     stop_drain: 'El Desagüe',
@@ -611,6 +623,12 @@ const WORDS = {
     kFire: 'Disparar: delante, detrás, impulso',
     hintArms: '{F} delante, {G} detrás, {H} impulso. Se recarga en la meta.',
     optClose: 'Carrera reñida',
+    kClose:
+      'En Fácil y Normal, los rivales que van muy por delante frenan hasta que te acercas, y los que van muy por detrás se apuran un poco. Se apaga en las opciones.',
+    easier: 'Rivales más fáciles {E}',
+    a_easier: 'Rivales más fáciles',
+    easierSays: 'Último dos veces seguidas. Hay rivales más fáciles, si quieres.',
+    easierDone: 'Desde la próxima carrera, los rivales conducen en este nivel: {level}.',
   },
   fr: {
     stop_drain: 'La Vidange',
@@ -815,6 +833,12 @@ const WORDS = {
     kFire: 'Tirer : avant, arrière, élan',
     hintArms: '{F} avant, {G} arrière, {H} élan. Rechargé à la ligne.',
     optClose: 'Course serrée',
+    kClose:
+      'En Facile et en Normal, les rivaux loin devant ralentissent jusqu’à ce que vous approchiez, et ceux loin derrière se pressent un peu. Cela se coupe dans les options.',
+    easier: 'Rivaux plus faciles {E}',
+    a_easier: 'Rivaux plus faciles',
+    easierSays: 'Dernière place deux fois de suite. Des rivaux plus faciles sont là si vous voulez.',
+    easierDone: 'Dès la prochaine course, les rivaux roulent à ce niveau : {level}.',
   },
   de: {
     stop_drain: 'Der Abfluss',
@@ -1019,6 +1043,12 @@ const WORDS = {
     kFire: 'Feuern: vorn, hinten, Schub',
     hintArms: '{F} vorn, {G} hinten, {H} Schub. An der Linie wieder voll.',
     optClose: 'Knappe Rennen',
+    kClose:
+      'Auf Leicht und Normal werden Gegner weit vorn langsamer, bis du näher kommst, und die weit hinten beeilen sich etwas. In den Optionen lässt es sich abschalten.',
+    easier: 'Leichtere Gegner {E}',
+    a_easier: 'Leichtere Gegner',
+    easierSays: 'Zweimal hintereinander Letzter. Leichtere Gegner sind da, wenn du willst.',
+    easierDone: 'Ab dem nächsten Rennen fahren die Gegner auf dieser Stufe: {level}.',
   },
   zh: {
     stop_drain: '放水库',
@@ -1219,5 +1249,10 @@ const WORDS = {
     kFire: '发射：前方、后方、加速',
     hintArms: '{F} 前方，{G} 后方，{H} 加速。过线后装满。',
     optClose: '胶着比赛',
+    kClose: '在简单和普通难度下，遥遥领先的对手会放慢，直到你靠近；远远落后的会稍微加快。可以在选项里关掉。',
+    easier: '更容易的对手 {E}',
+    a_easier: '更容易的对手',
+    easierSays: '连续两次最后一名。想要的话，可以换更容易的对手。',
+    easierDone: '从下一场开始，对手的难度是：{level}。',
   },
 };

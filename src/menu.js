@@ -409,6 +409,10 @@ function screenInput(key) {
     toTitle();
     return true;
   }
+  if (has('easier') && !$('offer').hidden) {
+    takeEasier();
+    return true;
+  }
   if (key === 'n' && !$('other').hidden) {
     $('other').click();
     return true;

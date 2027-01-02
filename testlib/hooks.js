@@ -40,6 +40,9 @@ window.T = {
     tour.places = STOPS.map((_, i) => (i < STOPS.length - 1 ? [0, 0, null, null, null] : [0, 1, null, null, null]));
     leg = nextRace(tour);
   },
+  get tour() {
+    return tour;
+  },
   go,
   openPage,
   startRound,

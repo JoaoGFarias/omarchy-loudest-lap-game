@@ -1,4 +1,4 @@
-// How each level does over a whole tour: node scripts/levels.mjs [tours] [nerve,late,rough of a level to try]. Three players of the
+// How each level does over a whole tour: node scripts/levels.mjs [tours] [a level to try, as JSON, on top of Normal] [races at most]. Three players of the
 // game's own, from a beginner to somebody good, drive the tour: races in order, again where the next stop stays shut, paid for each, with parts bought as they can afford them.
 import { TRACKS, STOPS } from '../src/tracks.js';
 import { buildRoad } from '../src/road.js';
@@ -15,8 +15,8 @@ const PLAYERS = {
 
 const DT = 1 / 120;
 const tours = Number(process.argv[2] ?? 2);
-const [nerve, late, rough] = (process.argv[3] ?? '').split(',').map(Number);
-const levels = process.argv[3] ? { tried: { nerve, late, rough } } : SKILL;
+const levels = process.argv[3] ? { tried: { ...SKILL.normal, ...JSON.parse(process.argv[3]) } } : SKILL;
+const MOST = Number(process.argv[4] ?? 75); // races in a tour at most: three times as many as there are
 const roads = new Map(TRACKS.map(t => [t.id, buildRoad(t)]));
 
 function drive(tour, stop, n, how, skill, seed) {
@@ -36,7 +36,7 @@ function drive(tour, stop, n, how, skill, seed) {
         load: { front, rear, boost },
         tune: tuned(van, parts),
         charges: charges(CHARGES + RIVALS[stop]),
-        how: { ...skill, ways },
+        how: { nerve: skill.nerve, late: skill.late, rough: skill.rough, ways },
       };
     });
   field.push({ name: 'marla', human: true, kind: tour.van, load: LOAD, tune: tuned(tour.van, tour.parts), charges: tour.charges, how });
@@ -45,7 +45,7 @@ function drive(tour, stop, n, how, skill, seed) {
   const me = race.racers[3];
   race.count = 0;
   while (me.done === null && !race.over && race.time < 300) {
-    for (const r of race.racers) if (!r.human) drivers[r.i].ease = easeFor(race, r);
+    for (const r of race.racers) if (!r.human) drivers[r.i].ease = easeFor(race, r, skill.follow, seed);
     tick(
       race,
       race.racers.map((r, i) => think(drivers[i], r, DT, race)),
@@ -60,12 +60,12 @@ function drive(tour, stop, n, how, skill, seed) {
   return { place, racer: me, apart: (Math.abs(me.way - other.way) / (race.road.length * 4)) * race.time };
 }
 
-const MOST = 75; // races in a tour: three times as many as there are
 for (const [level, skill] of Object.entries(levels))
   for (const [name, how] of Object.entries(PLAYERS)) {
     const places = [0, 0, 0, 0];
     let all = 0;
     let close = 0;
+    let gaps = 0;
     let won = 0;
     for (let k = 1; k <= tours; k++) {
       const tour = newSeason();
@@ -75,6 +75,7 @@ for (const [level, skill] of Object.entries(levels))
         places[place]++;
         all++;
         if (apart < 3) close++;
+        gaps += apart;
         settleRace(tour, leg.stop, leg.n, place, { found: racer.money, kills: racer.kills });
         for (;;) {
           const part = Object.keys(UPGRADES)
@@ -86,6 +87,6 @@ for (const [level, skill] of Object.entries(levels))
       if (isWon(tour)) won++;
     }
     console.log(
-      `${level.padEnd(7)} ${name.padEnd(9)} places ${places.map(p => `${Math.round((100 * p) / all)}%`).join(' ')} | under 3 s apart ${Math.round((100 * close) / all)}% | tours won ${won} of ${tours}, in ${(all / tours).toFixed(0)} races each`,
+      `${level.padEnd(7)} ${name.padEnd(9)} places ${places.map(p => `${Math.round((100 * p) / all)}%`).join(' ')} | under 3 s apart ${Math.round((100 * close) / all)}%, mean ${(gaps / all).toFixed(1)} s | tours won ${won} of ${tours}, in ${(all / tours).toFixed(0)} races each`,
     );
   }

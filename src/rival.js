@@ -42,14 +42,20 @@ export const HABITS = {
   ines: ['longcase', 'howl', 'hum', 'overdrive'],
 };
 
-// The levels: how close to the limit they drive, how late they act, how much they miss.
+// The levels: how close to the limit they drive, how late they act, how much they miss. follow: see easeFor; none on Hard.
 export const SKILL = {
-  easy: { nerve: 0.8, late: 0.2, rough: 0.75 },
-  normal: { nerve: 0.96, late: 0.12, rough: 0.45 },
-  hard: { nerve: 1.12, late: 0.05, rough: 0.2 },
+  easy: { nerve: 0.8, late: 0.2, rough: 0.75, follow: { likes: [0], slow: 0.12, quick: 0.05, per: 0.0025, last: false } },
+  normal: {
+    nerve: 0.98,
+    late: 0.12,
+    rough: 0.45,
+    follow: { likes: [30, 10, -30, -40, -50], slow: 0.5, quick: 0.1, per: 0.02, last: true },
+  },
+  hard: { nerve: 1.12, late: 0.05, rough: 0.2, follow: null },
 };
 
 export const LEVELS = Object.keys(SKILL);
+export const easierThan = level => LEVELS[LEVELS.indexOf(level) - 1];
 // The level to start with. A new player gets a fair fight. A tour from before that, with no level kept beside it, was
 // driven on Easy, and stays there.
 export const levelFor = (chosen, onTour) => (LEVELS.includes(chosen) ? chosen : onTour ? 'easy' : 'normal');
@@ -230,11 +236,15 @@ function shoot(driver, racer, race, others, behind) {
   return out;
 }
 
-// Close racing: a rival far ahead of the players drives a little more carefully, one far behind a little less so. What
-// its van can do and what it carries stay the same, and on the last lap everybody is on their own.
-export function easeFor(race, racer) {
+// Close racing: each rival likes to be so many metres ahead of the first player (likes; below 0: behind), slows down when it is
+// further ahead than that and hurries when it is further behind. slow and quick: by how much at most; per: how much for a metre,
+// from the twelfth on; last: on the last lap too. What its van can do and what it carries stay the same. turn: a number for the
+// race. Each race takes as many of the distances as it has rivals, in a row, so some races are easier to win than others.
+export function easeFor(race, racer, follow, turn) {
   const mine = race.racers.filter(r => r.human && r.done === null);
-  if (!mine.length || racer.lap >= race.laps - 1) return 1;
-  const by = racer.way - Math.max(...mine.map(r => r.way));
-  return 1 - Math.max(-0.05, Math.min(0.12, (Math.abs(by) < 12 ? 0 : by - Math.sign(by) * 12) * 0.0025));
+  if (!follow || !mine.length || (!follow.last && racer.lap >= race.laps - 1)) return 1;
+  const { likes, slow, quick, per } = follow;
+  const seat = race.racers.filter(r => !r.human).indexOf(racer) + turn;
+  const by = racer.way - Math.max(...mine.map(r => r.way)) - likes[seat % likes.length];
+  return 1 - Math.max(-quick, Math.min(slow, (Math.abs(by) < 12 ? 0 : by - Math.sign(by) * 12) * per));
 }

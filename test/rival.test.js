@@ -1,5 +1,5 @@
 import { test, assert } from '../testlib/soft.js';
-import { newDriver, think, easeFor, levelFor, DRIVERS, HABITS, SKILL, LEVELS } from '../src/rival.js';
+import { newDriver, think, easeFor, easierThan, levelFor, DRIVERS, HABITS, SKILL, LEVELS } from '../src/rival.js';
 import { newRace, tick } from '../src/race.js';
 import { buildRoad, spot, onRoad, lineAt } from '../src/road.js';
 import { contest, BAND } from '../testlib/drives.js';
@@ -9,10 +9,17 @@ import { PARTS } from '../src/song.js';
 const DT = 1 / 120;
 test('the levels, from the gentlest on, and what a new player starts with', () => {
   assert.deepEqual(SKILL, {
-    easy: { nerve: 0.8, late: 0.2, rough: 0.75 },
-    normal: { nerve: 0.96, late: 0.12, rough: 0.45 },
-    hard: { nerve: 1.12, late: 0.05, rough: 0.2 },
+    easy: { nerve: 0.8, late: 0.2, rough: 0.75, follow: { likes: [0], slow: 0.12, quick: 0.05, per: 0.0025, last: false } },
+    normal: {
+      nerve: 0.98,
+      late: 0.12,
+      rough: 0.45,
+      follow: { likes: [30, 10, -30, -40, -50], slow: 0.5, quick: 0.1, per: 0.02, last: true },
+    },
+    hard: { nerve: 1.12, late: 0.05, rough: 0.2, follow: null },
   });
+  assert.equal(easierThan('hard'), 'normal');
+  assert.equal(easierThan('normal'), 'easy');
   assert.deepEqual(LEVELS, ['easy', 'normal', 'hard']);
   assert.equal(levelFor(undefined, false), 'normal');
   assert.equal(levelFor(undefined, true), 'easy', 'a tour from before stays as it was');
@@ -216,18 +223,18 @@ test('close racing holds back who is far ahead of the players, a little, and nev
   const race = field([[20], [90]]);
   race.racers[0].human = true;
   const [me, r] = race.racers;
-  assert.ok(easeFor(race, r) < 0.9 && easeFor(race, r) >= 0.85);
+  assert.ok(easeFor(race, r, SKILL.easy.follow, 0) < 0.9 && easeFor(race, r, SKILL.easy.follow, 0) >= 0.85);
   r.way = 25;
-  assert.equal(easeFor(race, r), 1);
+  assert.equal(easeFor(race, r, SKILL.easy.follow, 0), 1);
   r.way = -400;
-  assert.equal(easeFor(race, r), 1.05);
+  assert.equal(easeFor(race, r, SKILL.easy.follow, 0), 1.05);
   r.way = 400;
-  assert.equal(easeFor(race, r), 0.88);
+  assert.equal(easeFor(race, r, SKILL.easy.follow, 0), 0.88);
   r.lap = 3;
-  assert.equal(easeFor(race, r), 1);
+  assert.equal(easeFor(race, r, SKILL.easy.follow, 0), 1);
   r.lap = 0;
   me.done = 9;
-  assert.equal(easeFor(race, r), 1);
+  assert.equal(easeFor(race, r, SKILL.easy.follow, 0), 1);
 });
 
 test('four of them finish on every track, without getting stuck', () => {
@@ -308,7 +315,7 @@ test('close racing measures from the player in front, after twelve metres', () =
   const [a, r, b] = race.racers;
   const is = (way, ease) => {
     r.way = way;
-    assert.ok(Math.abs(easeFor(race, r) - ease) < 1e-9, `${way}: ${easeFor(race, r)}`);
+    assert.ok(Math.abs(easeFor(race, r, SKILL.easy.follow, 0) - ease) < 1e-9, `${way}: ${easeFor(race, r, SKILL.easy.follow, 0)}`);
   };
   a.human = b.human = true;
   a.way = 20;
@@ -316,4 +323,23 @@ test('close racing measures from the player in front, after twelve metres', () =
   is(82, 0.95);
   is(28, 1.025);
   is(61, 1);
+});
+
+test('on Normal each rival likes its own distance to the players, on the last lap too, and on Hard none does', () => {
+  const race = field([[20], [50], [50], [50]]);
+  const [me, ...rivals] = race.racers;
+  me.human = true;
+  const { follow } = SKILL.normal;
+  const all = turn => rivals.map(r => Math.round(easeFor(race, r, follow, turn) * 1000) / 1000);
+  assert.deepEqual(all(0), [1, 0.84, 0.5]);
+  rivals[1].way = 50;
+  rivals[2].way = 10;
+  assert.deepEqual(all(0), [1, 0.84, 0.84]);
+  assert.deepEqual(all(1), [0.84, 0.5, 0.64], 'another race, another order');
+  assert.deepEqual(all(3), [0.5, 0.5, 1.1], 'and round again');
+  rivals[0].lap = race.laps - 1;
+  assert.equal(all(1)[0], 0.84);
+  rivals[0].way = -400;
+  assert.equal(all(0)[0], 1.1);
+  for (const r of rivals) assert.equal(easeFor(race, r, SKILL.hard.follow, 0), 1);
 });

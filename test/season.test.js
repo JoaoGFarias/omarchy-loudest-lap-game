@@ -19,6 +19,9 @@ import {
   priceOf,
   raceAt,
   rivalParts,
+  lastsAfter,
+  offersEasier,
+  REFUSED,
   seasonFrom,
   settleRace,
   tuned,
@@ -200,6 +203,9 @@ test('a season that was kept is read again, and a broken one is refused', () => 
       s.told = -1;
     },
     s => {
+      s.lasts = -2;
+    },
+    s => {
       s.owned = 'stopgap';
     },
     s => {
@@ -247,4 +253,20 @@ test('a season that was kept is read again, and a broken one is refused', () => 
   ].entries())
     assert.equal(with_(f), null, `fault ${i}`);
   for (const data of [null, undefined, 3, 'x']) assert.equal(seasonFrom(data), null);
+});
+
+test('easier rivals are offered after two last places in a row, not on Easy, and not again once refused', () => {
+  const after = (list, level = 'normal', from = 0) => list.reduce((n, last) => lastsAfter(n, last, level), from);
+  assert.equal(newSeason().lasts, 0);
+  assert.equal(after([true]), 1);
+  assert.equal(after([true, true]), 2);
+  assert.equal(after([true, true, true], 'hard'), 3);
+  assert.equal(after([true, false, true]), 1);
+  assert.equal(after([true, true], 'easy'), 0);
+  assert.equal(after([true, false, true], 'normal', REFUSED), REFUSED);
+  assert.deepEqual([REFUSED, 0, 1, 2, 3].map(offersEasier), [false, false, false, true, true]);
+  const old = newSeason();
+  delete old.lasts;
+  assert.equal(seasonFrom(old), old, 'a tour from before this was counted');
+  assert.ok(seasonFrom({ ...newSeason(), lasts: REFUSED }));
 });
